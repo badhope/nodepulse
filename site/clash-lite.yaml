@@ -1,6 +1,6 @@
 # NodePulse 轻量订阅（延迟最低的前 30 个）
-# 生成时间: 2026-12-25T03:53:27+08:00
-# 节点: 30 个，覆盖 5 个地区
+# 生成时间: 2026-12-25T07:45:00+08:00
+# 节点: 30 个，覆盖 3 个地区
 # 策略组: PROXY(手动) / AUTO(自动测速) / 各地区分组
 # 来源: 公开 GitHub 订阅，仅做过存活探测；公共节点不要登录敏感账号、不要输入密码/验证码/绑卡。
 mixed-port: 7890
@@ -12,60 +12,33 @@ ipv6: false
 unified-delay: true
 tcp-concurrent: true
 proxies:
-- name: US-01
-  type: vmess
-  network: tcp
-  server: 50.3.39.35
+- alterId: 0
+  cipher: auto
+  name: US-01
   port: 1270
-  uuid: 5c040f1d-45db-43bd-8d46-e4950e433735
+  server: 172.111.38.232
+  servername: xmfhlpy.com
   skip-cert-verify: true
   tls: true
-  alterId: 0
-  cipher: auto
-- name: US-02
   type: vmess
-  network: tcp
-  server: 50.3.39.44
-  port: 1270
   uuid: 5c040f1d-45db-43bd-8d46-e4950e433735
-  skip-cert-verify: true
-  tls: true
-  alterId: 0
-  cipher: auto
+- cipher: aes-256-gcm
+  name: US-02
+  password: ZRpgaBeGxtENIXgvhpkZBKz9GnWRS2dYcx9O+a2iwN4=
+  port: 19999
+  server: 172.111.38.232
+  type: ss
 - name: US-03
-  type: vmess
-  network: tcp
-  server: 50.3.39.17
-  port: 1270
-  uuid: 5c040f1d-45db-43bd-8d46-e4950e433735
+  port: 443
+  server: 172.64.69.89
   skip-cert-verify: true
   tls: true
-  alterId: 0
-  cipher: auto
-- name: GB-01
-  type: vmess
-  network: tcp
-  server: 176.126.194.6
-  port: 11371
-  uuid: 5c040f1d-45db-43bd-8d46-e4950e433735
-  skip-cert-verify: true
-  tls: true
-  alterId: 0
-  cipher: auto
+  type: http
+  udp: true
 - name: US-04
   type: vmess
   network: tcp
-  server: 158.173.4.8
-  port: 1270
-  uuid: 5c040f1d-45db-43bd-8d46-e4950e433735
-  skip-cert-verify: true
-  tls: true
-  alterId: 0
-  cipher: auto
-- name: GB-02
-  type: vmess
-  network: tcp
-  server: 176.126.194.35
+  server: 172.111.38.11
   port: 1270
   uuid: 5c040f1d-45db-43bd-8d46-e4950e433735
   skip-cert-verify: true
@@ -73,27 +46,30 @@ proxies:
   alterId: 0
   cipher: auto
 - name: US-05
-  port: 443
-  server: 172.64.69.89
+  type: vmess
+  network: tcp
+  server: 185.230.230.6
+  port: 11371
+  uuid: 5c040f1d-45db-43bd-8d46-e4950e433735
   skip-cert-verify: true
   tls: true
-  type: http
-  udp: true
-- name: US-06
-  server: 45.43.206.17
-  port: 1270
-  type: vmess
-  uuid: 5c040f1d-45db-43bd-8d46-e4950e433735
   alterId: 0
   cipher: auto
-  tls: true
+- name: US-06
+  type: vmess
+  network: tcp
+  server: 67.220.95.24
+  port: 1270
+  uuid: 5c040f1d-45db-43bd-8d46-e4950e433735
   skip-cert-verify: true
-  servername: xmfhlpy.com
+  tls: true
+  alterId: 0
+  cipher: auto
 - name: US-07
   type: vmess
   network: tcp
-  server: 45.43.192.6
-  port: 11371
+  server: 185.230.230.8
+  port: 1270
   uuid: 5c040f1d-45db-43bd-8d46-e4950e433735
   skip-cert-verify: true
   tls: true
@@ -102,8 +78,8 @@ proxies:
 - name: US-08
   type: vmess
   network: tcp
-  server: 45.43.192.62
-  port: 1270
+  server: 185.230.230.15
+  port: 11371
   uuid: 5c040f1d-45db-43bd-8d46-e4950e433735
   skip-cert-verify: true
   tls: true
@@ -112,33 +88,29 @@ proxies:
 - name: US-09
   type: vmess
   network: tcp
-  server: 45.43.206.132
-  port: 11371
-  uuid: 5c040f1d-45db-43bd-8d46-e4950e433735
-  skip-cert-verify: true
-  tls: true
-  alterId: 0
-  cipher: auto
-- name: US-10
-  server: 158.173.4.209
-  port: 19999
-  type: ss
-  cipher: aes-256-gcm
-  password: ZRpgaBeGxtENIXgvhpkZBKz9GnWRS2dYcx9O+a2iwN4=
-- name: US-11
-  type: vmess
-  network: tcp
-  server: 45.43.192.44
+  server: 38.86.135.210
   port: 1270
   uuid: 5c040f1d-45db-43bd-8d46-e4950e433735
   skip-cert-verify: true
   tls: true
   alterId: 0
   cipher: auto
+- name: US-10
+  server: 185.230.230.18
+  port: 19999
+  type: ss
+  cipher: aes-256-gcm
+  password: ZRpgaBeGxtENIXgvhpkZBKz9GnWRS2dYcx9O+a2iwN4=
+- name: US-11
+  server: 45.86.51.18
+  port: 19999
+  type: ss
+  cipher: aes-256-gcm
+  password: ZRpgaBeGxtENIXgvhpkZBKz9GnWRS2dYcx9O+a2iwN4=
 - name: US-12
   type: vmess
   network: tcp
-  server: 50.3.39.26
+  server: 38.107.226.154
   port: 1270
   uuid: 5c040f1d-45db-43bd-8d46-e4950e433735
   skip-cert-verify: true
@@ -146,164 +118,148 @@ proxies:
   alterId: 0
   cipher: auto
 - name: US-13
-  server: 173.244.56.6
-  port: 443
-  type: ss
-  cipher: aes-128-gcm
-  password: shadowsocks
-- name: US-14
-  server: 173.244.56.9
-  port: 443
-  type: ss
-  cipher: aes-128-gcm
-  password: shadowsocks
-- name: US-15
   type: vmess
   network: tcp
-  server: 38.244.32.211
-  port: 31377
-  uuid: fdb9b176-6c0b-4a30-8302-f8960ae508a7
-  skip-cert-verify: true
-  alterId: 0
-  cipher: auto
-- cipher: aes-256-gcm
-  name: US-16
-  password: ZRpgaBeGxtENIXgvhpkZBKz9GnWRS2dYcx9O+a2iwN4=
-  port: 19999
-  server: 158.173.4.9
-  type: ss
-- name: US-17
-  type: vmess
-  network: tcp
-  server: 50.3.39.15
+  server: 45.86.51.6
   port: 11371
   uuid: 5c040f1d-45db-43bd-8d46-e4950e433735
   skip-cert-verify: true
   tls: true
   alterId: 0
   cipher: auto
-- name: US-18
-  server: 169.150.221.193
+- name: US-14
+  server: 185.155.103.209
   port: 19999
   type: ss
   cipher: aes-256-gcm
   password: ZRpgaBeGxtENIXgvhpkZBKz9GnWRS2dYcx9O+a2iwN4=
+- name: US-15
+  type: vmess
+  network: tcp
+  server: 67.220.85.46
+  port: 18000
+  uuid: f8c8dc3d-0d37-46b0-8b34-a7232882fcfe
+  udp: true
+  alterId: 0
+  cipher: aes-128-gcm
+- name: US-16
+  server: 193.151.163.18
+  port: 19999
+  type: ss
+  cipher: aes-256-gcm
+  password: ZRpgaBeGxtENIXgvhpkZBKz9GnWRS2dYcx9O+a2iwN4=
+- cipher: aes-256-gcm
+  name: US-17
+  password: ZRpgaBeGxtENIXgvhpkZBKz9GnWRS2dYcx9O+a2iwN4=
+  port: 19999
+  server: 38.99.82.25
+  type: ss
+- name: US-18
+  type: vmess
+  network: tcp
+  server: 216.106.183.18
+  port: 1270
+  uuid: 5c040f1d-45db-43bd-8d46-e4950e433735
+  skip-cert-verify: true
+  tls: true
+  alterId: 0
+  cipher: auto
 - name: US-19
-  server: 198.200.57.142
-  port: 22335
-  type: hysteria
-  auth_str: github.com/Alvin9999-newpac/fanqiang
-  auth-str: github.com/Alvin9999-newpac/fanqiang
-  up: 11
-  down: 55
-  sni: bing.com
-  skip-cert-verify: true
-  alpn:
-  - h3
-- type: hysteria
-  name: US-20
-  server: 38.6.222.132
-  port: 11008
-  password: dongtaiwang.com
-  tls: true
-  servername: bing.com
-  sni: bing.com
-  skip-cert-verify: true
-  alpn:
-  - h3
-  up: '11'
-  down: '55'
-  auth-str: dongtaiwang.com
-- name: PL-01
   type: vmess
   network: tcp
-  server: 185.122.130.15
-  port: 11371
-  uuid: 5c040f1d-45db-43bd-8d46-e4950e433735
-  skip-cert-verify: true
-  tls: true
-  alterId: 0
-  cipher: auto
-- name: PL-02
-  type: vmess
-  network: tcp
-  server: 185.122.130.24
-  port: 11371
-  uuid: 5c040f1d-45db-43bd-8d46-e4950e433735
-  skip-cert-verify: true
-  tls: true
-  alterId: 0
-  cipher: auto
-- name: IE-01
-  type: vmess
-  network: tcp
-  server: 185.204.92.15
-  port: 11371
-  uuid: 5c040f1d-45db-43bd-8d46-e4950e433735
-  skip-cert-verify: true
-  tls: true
-  alterId: 0
-  cipher: auto
-- name: PL-03
-  type: vmess
-  network: tcp
-  server: 185.122.130.17
+  server: 38.91.101.177
   port: 1270
   uuid: 5c040f1d-45db-43bd-8d46-e4950e433735
   skip-cert-verify: true
   tls: true
   alterId: 0
   cipher: auto
-- name: IE-02
+- name: US-20
   type: vmess
   network: tcp
-  server: 185.204.92.6
+  server: 38.91.101.225
   port: 11371
   uuid: 5c040f1d-45db-43bd-8d46-e4950e433735
   skip-cert-verify: true
   tls: true
   alterId: 0
   cipher: auto
-- name: PL-04
-  type: vmess
-  network: tcp
-  server: 185.122.130.8
-  port: 1270
-  uuid: 5c040f1d-45db-43bd-8d46-e4950e433735
-  skip-cert-verify: true
-  tls: true
-  alterId: 0
-  cipher: auto
-- name: PL-05
-  type: vmess
-  network: tcp
-  server: 185.122.130.6
-  port: 11371
-  uuid: 5c040f1d-45db-43bd-8d46-e4950e433735
-  skip-cert-verify: true
-  tls: true
-  alterId: 0
-  cipher: auto
+- cipher: aes-256-gcm
+  name: CA-01
+  password: zDNVedRFPQexG9v
+  port: 445
+  server: 51.222.12.127
+  type: ss
+- cipher: aes-256-gcm
+  name: CA-02
+  password: ZRpgaBeGxtENIXgvhpkZBKz9GnWRS2dYcx9O+a2iwN4=
+  port: 19999
+  server: 178.93.212.198
+  type: ss
 - name: UA-01
   type: vmess
   network: tcp
-  server: 92.113.194.8
+  server: 178.93.212.206
   port: 1270
   uuid: 5c040f1d-45db-43bd-8d46-e4950e433735
   skip-cert-verify: true
   tls: true
   alterId: 0
   cipher: auto
+- name: UA-02
+  type: vmess
+  network: tcp
+  server: 178.93.212.96
+  port: 11371
+  uuid: 5c040f1d-45db-43bd-8d46-e4950e433735
+  skip-cert-verify: true
+  tls: true
+  alterId: 0
+  cipher: auto
+- cipher: aes-256-gcm
+  name: CA-03
+  password: ZRpgaBeGxtENIXgvhpkZBKz9GnWRS2dYcx9O+a2iwN4=
+  port: 19999
+  server: 178.93.212.144
+  type: ss
+- name: CA-04
+  server: 178.93.212.108
+  port: 19999
+  type: ss
+  cipher: aes-256-gcm
+  password: ZRpgaBeGxtENIXgvhpkZBKz9GnWRS2dYcx9O+a2iwN4=
+- name: CA-05
+  server: 178.93.212.45
+  port: 19999
+  type: ss
+  cipher: aes-256-gcm
+  password: ZRpgaBeGxtENIXgvhpkZBKz9GnWRS2dYcx9O+a2iwN4=
+- name: CA-06
+  server: 178.93.212.162
+  port: 19999
+  type: ss
+  cipher: aes-256-gcm
+  password: ZRpgaBeGxtENIXgvhpkZBKz9GnWRS2dYcx9O+a2iwN4=
+- cipher: aes-256-gcm
+  name: CA-07
+  password: ZRpgaBeGxtENIXgvhpkZBKz9GnWRS2dYcx9O+a2iwN4=
+  port: 19999
+  server: 178.93.212.18
+  type: ss
+- cipher: aes-256-gcm
+  name: CA-08
+  password: ZRpgaBeGxtENIXgvhpkZBKz9GnWRS2dYcx9O+a2iwN4=
+  port: 19999
+  server: 178.93.212.36
+  type: ss
 proxy-groups:
 - name: PROXY
   type: select
   proxies:
   - AUTO
   - 🇺🇸 美国
-  - 🇬🇧 英国
+  - 🇨🇦 加拿大
   - 🇺🇦 乌克兰
-  - 🇵🇱 波兰
-  - 🇮🇪 爱尔兰
   - DIRECT
 - name: AUTO
   type: url-test
@@ -315,9 +271,7 @@ proxy-groups:
   - US-01
   - US-02
   - US-03
-  - GB-01
   - US-04
-  - GB-02
   - US-05
   - US-06
   - US-07
@@ -334,14 +288,16 @@ proxy-groups:
   - US-18
   - US-19
   - US-20
-  - PL-01
-  - PL-02
-  - IE-01
-  - PL-03
-  - IE-02
-  - PL-04
-  - PL-05
+  - CA-01
+  - CA-02
   - UA-01
+  - UA-02
+  - CA-03
+  - CA-04
+  - CA-05
+  - CA-06
+  - CA-07
+  - CA-08
 - name: 🇺🇸 美国
   type: url-test
   url: https://www.gstatic.com/generate_204
@@ -369,15 +325,21 @@ proxy-groups:
   - US-18
   - US-19
   - US-20
-- name: 🇬🇧 英国
+- name: 🇨🇦 加拿大
   type: url-test
   url: https://www.gstatic.com/generate_204
   interval: 300
   timeout: 5000
   tolerance: 80
   proxies:
-  - GB-01
-  - GB-02
+  - CA-01
+  - CA-02
+  - CA-03
+  - CA-04
+  - CA-05
+  - CA-06
+  - CA-07
+  - CA-08
 - name: 🇺🇦 乌克兰
   type: url-test
   url: https://www.gstatic.com/generate_204
@@ -386,27 +348,7 @@ proxy-groups:
   tolerance: 80
   proxies:
   - UA-01
-- name: 🇵🇱 波兰
-  type: url-test
-  url: https://www.gstatic.com/generate_204
-  interval: 300
-  timeout: 5000
-  tolerance: 80
-  proxies:
-  - PL-01
-  - PL-02
-  - PL-03
-  - PL-04
-  - PL-05
-- name: 🇮🇪 爱尔兰
-  type: url-test
-  url: https://www.gstatic.com/generate_204
-  interval: 300
-  timeout: 5000
-  tolerance: 80
-  proxies:
-  - IE-01
-  - IE-02
+  - UA-02
 rules:
 - DOMAIN-SUFFIX,cn,DIRECT
 - GEOIP,CN,DIRECT
