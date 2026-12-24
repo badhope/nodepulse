@@ -1,6 +1,6 @@
 # NodePulse 轻量订阅（延迟最低的前 30 个）
-# 生成时间: 2026-12-25T03:47:21+08:00
-# 节点: 30 个，覆盖 8 个地区
+# 生成时间: 2026-12-25T03:49:41+08:00
+# 节点: 30 个，覆盖 5 个地区
 # 策略组: PROXY(手动) / AUTO(自动测速) / 各地区分组
 # 来源: 公开 GitHub 订阅，仅做过存活探测；公共节点不要登录敏感账号、不要输入密码/验证码/绑卡。
 mixed-port: 7890
@@ -12,65 +12,20 @@ ipv6: false
 unified-delay: true
 tcp-concurrent: true
 proxies:
-- name: FR-01
-  server: 195.154.44.227
-  port: 55668
-  type: hysteria
-  auth_str: github.com/Alvin9999-newpac/fanqiang
-  auth-str: github.com/Alvin9999-newpac/fanqiang
-  up: 20
-  down: 20
-  skip-cert-verify: true
-  alpn:
-  - h3
-- type: hysteria
-  name: FR-02
-  server: 62.210.124.132
-  port: 24667
-  password: dongtaiwang.com
-  tls: true
-  servername: bing.com
-  sni: bing.com
-  skip-cert-verify: true
-  alpn:
-  - h3
-  up: '11'
-  down: '55'
-  auth-str: dongtaiwang.com
-- alpn:
-  - ''
-  alterId: 0
-  cipher: auto
-  name: DE-01
-  port: 4443
-  server: 57.131.151.126
-  skip-cert-verify: true
-  tls: false
-  type: vmess
-  udp: true
-  uuid: 34542a7b-a4a1-424b-a201-f1a442ebb903
-- alpn:
-  - h3
-  auth-str: dongtaiwang.com
-  auth_str: dongtaiwang.com
-  down: 55
-  name: FR-03
-  port: 36699
-  protocol: udp
-  server: 163.172.117.163
-  skip-cert-verify: true
-  type: hysteria
-  up: 11
-- alterId: 0
-  cipher: auto
-  name: DE-02
-  network: tcp
-  port: 4443
-  server: 57.131.151.126
-  tls: false
-  type: vmess
-  uuid: 34542a7b-a4a1-424b-a201-f1a442ebb903
 - name: US-01
+  port: 443
+  server: 172.64.69.89
+  skip-cert-verify: true
+  tls: true
+  type: http
+  udp: true
+- name: US-02
+  server: 169.197.142.68
+  port: 19999
+  type: ss
+  cipher: aes-256-gcm
+  password: ZRpgaBeGxtENIXgvhpkZBKz9GnWRS2dYcx9O+a2iwN4=
+- name: US-03
   server: 198.200.57.142
   port: 22335
   type: hysteria
@@ -82,58 +37,115 @@ proxies:
   skip-cert-verify: true
   alpn:
   - h3
-- alpn:
-  - h3
-  auth-str: dongtaiwang.com
-  down: 55 Mbps
-  name: FR-04
-  port: 33221
-  protocol: udp
-  server: 62.210.70.191
-  skip-cert-verify: true
-  sni: bing.com
-  type: hysteria
-  up: 11 Mbps
-- alpn:
-  - h3
-  auth-str: dongtaiwang.com
-  auth_str: dongtaiwang.com
-  down: 20
-  name: US-02
-  port: 20022
-  server: 137.175.82.42
-  skip-cert-verify: true
-  sni: bing.com
-  type: hysteria
-  up: 20
-- name: US-03
-  server: 137.175.82.41
-  port: 20022
-  type: hysteria
-  auth_str: dongtaiwang.com
-  auth-str: dongtaiwang.com
-  up: 11
-  down: 55
-  sni: bing.com
-  skip-cert-verify: true
-  alpn:
-  - h3
 - name: US-04
-  server: 137.175.82.44
-  port: 20022
-  type: hysteria
-  auth_str: dongtaiwang.com
-  auth-str: dongtaiwang.com
-  up: 11
-  down: 55
-  sni: bing.com
+  type: vmess
+  network: tcp
+  server: 169.197.142.22
+  port: 18000
+  uuid: f8c8dc3d-0d37-46b0-8b34-a7232882fcfe
   skip-cert-verify: true
-  alpn:
-  - h3
+  alterId: 0
+  cipher: auto
+- name: PL-01
+  type: vmess
+  network: tcp
+  server: 185.122.130.6
+  port: 11371
+  uuid: 5c040f1d-45db-43bd-8d46-e4950e433735
+  skip-cert-verify: true
+  tls: true
+  alterId: 0
+  cipher: auto
+- name: US-05
+  type: vmess
+  network: tcp
+  server: 45.43.206.132
+  port: 11371
+  uuid: 5c040f1d-45db-43bd-8d46-e4950e433735
+  skip-cert-verify: true
+  tls: true
+  alterId: 0
+  cipher: auto
+- name: US-06
+  server: 45.43.206.17
+  port: 1270
+  type: vmess
+  uuid: 5c040f1d-45db-43bd-8d46-e4950e433735
+  alterId: 0
+  cipher: auto
+  tls: true
+  skip-cert-verify: true
+  servername: xmfhlpy.com
+- name: US-07
+  type: vmess
+  network: tcp
+  server: 45.43.192.62
+  port: 1270
+  uuid: 5c040f1d-45db-43bd-8d46-e4950e433735
+  skip-cert-verify: true
+  tls: true
+  alterId: 0
+  cipher: auto
+- name: GB-01
+  type: vmess
+  network: tcp
+  server: 176.126.194.6
+  port: 11371
+  uuid: 5c040f1d-45db-43bd-8d46-e4950e433735
+  skip-cert-verify: true
+  tls: true
+  alterId: 0
+  cipher: auto
+- name: US-08
+  type: vmess
+  network: tcp
+  server: 45.43.192.44
+  port: 1270
+  uuid: 5c040f1d-45db-43bd-8d46-e4950e433735
+  skip-cert-verify: true
+  tls: true
+  alterId: 0
+  cipher: auto
+- cipher: aes-256-gcm
+  name: US-09
+  password: ZRpgaBeGxtENIXgvhpkZBKz9GnWRS2dYcx9O+a2iwN4=
+  port: 19999
+  server: 158.173.4.9
+  type: ss
+- name: US-10
+  type: vmess
+  network: tcp
+  server: 158.173.4.8
+  port: 1270
+  uuid: 5c040f1d-45db-43bd-8d46-e4950e433735
+  skip-cert-verify: true
+  tls: true
+  alterId: 0
+  cipher: auto
+- name: US-11
+  type: vmess
+  network: tcp
+  server: 45.43.192.6
+  port: 11371
+  uuid: 5c040f1d-45db-43bd-8d46-e4950e433735
+  skip-cert-verify: true
+  tls: true
+  alterId: 0
+  cipher: auto
+- name: US-12
+  type: vmess
+  network: tcp
+  server: 188.208.51.17
+  port: 1270
+  uuid: 5c040f1d-45db-43bd-8d46-e4950e433735
+  skip-cert-verify: true
+  tls: true
+  alterId: 0
+  cipher: auto
 - type: hysteria
-  name: US-05
-  server: 137.175.82.41
-  port: 20022
+  name: US-13
+  server: 38.6.222.132
+  port: 11008
   password: dongtaiwang.com
   tls: true
   servername: bing.com
@@ -144,213 +156,156 @@ proxies:
   up: '11'
   down: '55'
   auth-str: dongtaiwang.com
-- type: hysteria
-  name: US-06
-  server: 137.175.82.42
-  port: 20022
-  password: dongtaiwang.com
-  tls: true
-  servername: bing.com
-  sni: bing.com
-  skip-cert-verify: true
-  alpn:
-  - h3
-  up: '20'
-  down: '20'
-  auth-str: dongtaiwang.com
-- alterId: 0
-  cipher: auto
-  name: ES-01
-  port: 1270
-  server: 151.247.78.35
-  servername: xmfhlpy.com
-  skip-cert-verify: true
-  tls: true
+- name: US-14
+  server: 158.173.4.209
+  port: 19999
+  type: ss
+  cipher: aes-256-gcm
+  password: ZRpgaBeGxtENIXgvhpkZBKz9GnWRS2dYcx9O+a2iwN4=
+- name: US-15
+  server: 176.116.34.18
+  port: 19999
+  type: ss
+  cipher: aes-256-gcm
+  password: ZRpgaBeGxtENIXgvhpkZBKz9GnWRS2dYcx9O+a2iwN4=
+- name: GB-02
   type: vmess
-  udp: true
-  uuid: 5c040f1d-45db-43bd-8d46-e4950e433735
-- alterId: 0
-  cipher: auto
-  name: DE-03
-  port: 1270
-  server: 64.204.147.53
-  servername: xmfhlpy.com
-  skip-cert-verify: true
-  tls: true
-  type: vmess
-  udp: true
-  uuid: 5c040f1d-45db-43bd-8d46-e4950e433735
-- alterId: 0
-  cipher: auto
-  name: GB-01
-  port: 11371
-  server: 82.110.60.6
-  servername: xmfhlpy.com
-  skip-cert-verify: true
-  tls: true
-  type: vmess
-  udp: true
-  uuid: 5c040f1d-45db-43bd-8d46-e4950e433735
-- alterId: 0
-  cipher: auto
-  name: DE-04
-  port: 1270
-  server: 64.204.147.89
-  servername: xmfhlpy.com
-  skip-cert-verify: true
-  tls: true
-  type: vmess
-  udp: true
-  uuid: 5c040f1d-45db-43bd-8d46-e4950e433735
-- alterId: 0
-  cipher: auto
-  name: DE-05
-  port: 1270
-  server: 64.204.147.161
-  servername: xmfhlpy.com
-  skip-cert-verify: true
-  tls: true
-  type: vmess
-  udp: true
-  uuid: 5c040f1d-45db-43bd-8d46-e4950e433735
-- alterId: 0
-  cipher: auto
-  name: US-07
-  port: 1270
-  server: 68.67.199.44
-  servername: xmfhlpy.com
-  skip-cert-verify: true
-  tls: true
-  type: vmess
-  udp: true
-  uuid: 5c040f1d-45db-43bd-8d46-e4950e433735
-- alterId: 0
-  cipher: auto
-  name: DE-06
-  port: 11371
-  server: 64.204.147.69
-  servername: xmfhlpy.com
-  skip-cert-verify: true
-  tls: true
-  type: vmess
-  udp: true
-  uuid: 5c040f1d-45db-43bd-8d46-e4950e433735
-- alterId: 0
-  cipher: auto
-  name: IT-01
-  port: 11371
-  server: 202.50.253.69
-  servername: xmfhlpy.com
-  skip-cert-verify: true
-  tls: true
-  type: vmess
-  udp: true
-  uuid: 5c040f1d-45db-43bd-8d46-e4950e433735
-- alpn:
-  - h3
-  auth-str: dongtaiwang.com
-  down: 20 Mbps
-  name: US-08
-  port: 35678
-  protocol: udp
-  server: 204.202.24.21
-  skip-cert-verify: true
-  sni: www.bing.com
-  type: hysteria
-  up: 20 Mbps
-  x-toolall-mihomo: true
-- name: DE-07
-  password: 01a2471c-8430-7592-81d4-f7ae9bfa2a00
-  port: 443
-  server: de004.fjolskylduoryggisverndar.com
-  skip-cert-verify: true
-  type: anytls
-  udp: true
-- alterId: 0
-  cipher: auto
-  name: US-09
-  port: 1270
-  server: 188.208.48.8
-  servername: xmfhlpy.com
-  skip-cert-verify: true
-  tls: true
-  type: vmess
-  udp: true
-  uuid: 5c040f1d-45db-43bd-8d46-e4950e433735
-- client-fingerprint: chrome
-  name: DE-08
   network: tcp
-  password: ca71cf46-cebd-42f1-8c1f-42f60dac6246
-  port: 20003
-  server: sclass-c2.catcat321.com
-  skip-cert-verify: false
-  sni: hk.catxstar.com
-  type: trojan
-  udp: true
-- name: JP-01
-  password: ca71cf46-cebd-42f1-8c1f-42f60dac6246
-  port: 20003
-  server: sclass-c2.catcat321.com
-  skip-cert-verify: true
-  sni: hk.catxstar.com
-  type: trojan
-  udp: true
-- alterId: 0
-  cipher: auto
-  name: BR-01
-  port: 11371
-  server: 151.244.213.24
-  servername: xmfhlpy.com
+  server: 176.126.194.35
+  port: 1270
+  uuid: 5c040f1d-45db-43bd-8d46-e4950e433735
   skip-cert-verify: true
   tls: true
+  alterId: 0
+  cipher: auto
+- name: PL-02
   type: vmess
-  udp: true
+  network: tcp
+  server: 185.122.130.17
+  port: 1270
   uuid: 5c040f1d-45db-43bd-8d46-e4950e433735
-- name: DE-09
-  server: 34.241.244.177
+  skip-cert-verify: true
+  tls: true
+  alterId: 0
+  cipher: auto
+- name: US-16
+  type: vmess
+  network: tcp
+  server: 38.244.32.211
+  port: 31377
+  uuid: fdb9b176-6c0b-4a30-8302-f8960ae508a7
+  skip-cert-verify: true
+  alterId: 0
+  cipher: auto
+- name: US-17
+  type: vmess
+  network: tcp
+  server: 23.157.40.85
+  port: 1270
+  uuid: 5c040f1d-45db-43bd-8d46-e4950e433735
+  skip-cert-verify: true
+  tls: true
+  alterId: 0
+  cipher: auto
+- name: IE-01
+  type: vmess
+  network: tcp
+  server: 185.204.92.6
+  port: 11371
+  uuid: 5c040f1d-45db-43bd-8d46-e4950e433735
+  skip-cert-verify: true
+  tls: true
+  alterId: 0
+  cipher: auto
+- name: PL-03
+  type: vmess
+  network: tcp
+  server: 185.122.130.8
+  port: 1270
+  uuid: 5c040f1d-45db-43bd-8d46-e4950e433735
+  skip-cert-verify: true
+  tls: true
+  alterId: 0
+  cipher: auto
+- name: US-18
+  server: 185.122.130.9
+  port: 19999
+  type: ss
+  cipher: aes-256-gcm
+  password: ZRpgaBeGxtENIXgvhpkZBKz9GnWRS2dYcx9O+a2iwN4=
+- name: PL-04
+  type: vmess
+  network: tcp
+  server: 185.122.130.24
+  port: 11371
+  uuid: 5c040f1d-45db-43bd-8d46-e4950e433735
+  skip-cert-verify: true
+  tls: true
+  alterId: 0
+  cipher: auto
+- name: IE-02
+  type: vmess
+  network: tcp
+  server: 185.204.92.15
+  port: 11371
+  uuid: 5c040f1d-45db-43bd-8d46-e4950e433735
+  skip-cert-verify: true
+  tls: true
+  alterId: 0
+  cipher: auto
+- name: US-19
+  type: vmess
+  network: tcp
+  server: 176.116.34.6
+  port: 11371
+  uuid: 5c040f1d-45db-43bd-8d46-e4950e433735
+  skip-cert-verify: true
+  tls: true
+  alterId: 0
+  cipher: auto
+  delay: 1051
+- name: PL-05
+  type: vmess
+  network: tcp
+  server: 185.122.130.15
+  port: 11371
+  uuid: 5c040f1d-45db-43bd-8d46-e4950e433735
+  skip-cert-verify: true
+  tls: true
+  alterId: 0
+  cipher: auto
+- name: US-20
+  server: 173.244.56.6
   port: 443
   type: ss
-  cipher: 2022-blake3-chacha20-poly1305
-  password: ids8OqmKieWf4/K+wufhH7vs32vcCkKMzZfTm6z0KYs=
-  udp: true
-- cipher: aes-256-gcm
-  name: BR-02
-  password: ZRpgaBeGxtENIXgvhpkZBKz9GnWRS2dYcx9O+a2iwN4=
-  port: 19999
-  server: 151.244.213.27
-  type: ss
-  udp: true
-- cipher: aes-256-gcm
-  name: BR-03
-  password: ZRpgaBeGxtENIXgvhpkZBKz9GnWRS2dYcx9O+a2iwN4=
-  port: 19999
-  server: 151.244.213.9
-  type: ss
-  udp: true
-- alterId: 0
-  cipher: auto
-  name: BR-04
-  port: 11371
-  server: 151.244.213.51
-  servername: xmfhlpy.com
-  skip-cert-verify: true
+  cipher: aes-128-gcm
+  password: shadowsocks
+- name: CA-01
+  type: vless
+  network: ws
+  server: lfk45ky1.zibayeman.com
+  port: 8443
+  uuid: 75689fde-9424-4005-aece-5718bb202b8a
+  servername: lfk45ky1.zibayeman.com
+  skip-cert-verify: false
   tls: true
-  type: vmess
   udp: true
-  uuid: 5c040f1d-45db-43bd-8d46-e4950e433735
+  tfo: false
+  client-fingerprint: chrome
+  ws-opts:
+    headers:
+      Host: lfk45ky1.zibayeman.com
+    path: /
 proxy-groups:
 - name: PROXY
   type: select
   proxies:
   - AUTO
-  - 🇯🇵 日本
   - 🇺🇸 美国
   - 🇬🇧 英国
-  - 🇩🇪 德国
-  - 🇫🇷 法国
-  - 🇧🇷 巴西
-  - 🇪🇸 西班牙
-  - 🇮🇹 意大利
+  - 🇨🇦 加拿大
+  - 🇵🇱 波兰
+  - 🇮🇪 爱尔兰
   - DIRECT
 - name: AUTO
   type: url-test
@@ -359,44 +314,36 @@ proxy-groups:
   timeout: 5000
   tolerance: 80
   proxies:
-  - FR-01
-  - FR-02
-  - DE-01
-  - FR-03
-  - DE-02
   - US-01
-  - FR-04
   - US-02
   - US-03
   - US-04
+  - PL-01
   - US-05
   - US-06
-  - ES-01
-  - DE-03
-  - GB-01
-  - DE-04
-  - DE-05
   - US-07
-  - DE-06
-  - IT-01
+  - GB-01
   - US-08
-  - DE-07
   - US-09
-  - DE-08
-  - JP-01
-  - BR-01
-  - DE-09
-  - BR-02
-  - BR-03
-  - BR-04
-- name: 🇯🇵 日本
-  type: url-test
-  url: https://www.gstatic.com/generate_204
-  interval: 300
-  timeout: 5000
-  tolerance: 80
-  proxies:
-  - JP-01
+  - US-10
+  - US-11
+  - US-12
+  - US-13
+  - US-14
+  - US-15
+  - GB-02
+  - PL-02
+  - US-16
+  - US-17
+  - IE-01
+  - PL-03
+  - US-18
+  - PL-04
+  - IE-02
+  - US-19
+  - PL-05
+  - US-20
+  - CA-01
 - name: 🇺🇸 美国
   type: url-test
   url: https://www.gstatic.com/generate_204
@@ -413,6 +360,17 @@ proxy-groups:
   - US-07
   - US-08
   - US-09
+  - US-10
+  - US-11
+  - US-12
+  - US-13
+  - US-14
+  - US-15
+  - US-16
+  - US-17
+  - US-18
+  - US-19
+  - US-20
 - name: 🇬🇧 英国
   type: url-test
   url: https://www.gstatic.com/generate_204
@@ -421,60 +379,36 @@ proxy-groups:
   tolerance: 80
   proxies:
   - GB-01
-- name: 🇩🇪 德国
+  - GB-02
+- name: 🇨🇦 加拿大
   type: url-test
   url: https://www.gstatic.com/generate_204
   interval: 300
   timeout: 5000
   tolerance: 80
   proxies:
-  - DE-01
-  - DE-02
-  - DE-03
-  - DE-04
-  - DE-05
-  - DE-06
-  - DE-07
-  - DE-08
-  - DE-09
-- name: 🇫🇷 法国
+  - CA-01
+- name: 🇵🇱 波兰
   type: url-test
   url: https://www.gstatic.com/generate_204
   interval: 300
   timeout: 5000
   tolerance: 80
   proxies:
-  - FR-01
-  - FR-02
-  - FR-03
-  - FR-04
-- name: 🇧🇷 巴西
+  - PL-01
+  - PL-02
+  - PL-03
+  - PL-04
+  - PL-05
+- name: 🇮🇪 爱尔兰
   type: url-test
   url: https://www.gstatic.com/generate_204
   interval: 300
   timeout: 5000
   tolerance: 80
   proxies:
-  - BR-01
-  - BR-02
-  - BR-03
-  - BR-04
-- name: 🇪🇸 西班牙
-  type: url-test
-  url: https://www.gstatic.com/generate_204
-  interval: 300
-  timeout: 5000
-  tolerance: 80
-  proxies:
-  - ES-01
-- name: 🇮🇹 意大利
-  type: url-test
-  url: https://www.gstatic.com/generate_204
-  interval: 300
-  timeout: 5000
-  tolerance: 80
-  proxies:
-  - IT-01
+  - IE-01
+  - IE-02
 rules:
 - DOMAIN-SUFFIX,cn,DIRECT
 - GEOIP,CN,DIRECT
