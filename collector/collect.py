@@ -17,6 +17,7 @@ import sys
 import tempfile
 import time
 import urllib.parse
+import urllib.request
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -72,9 +73,10 @@ SOURCES = [
 REGION_ORDER = [
     "HK", "TW", "JP", "SG", "US", "GB", "DE", "FR", "NL", "CA", "AU", "KR",
     "RU", "IN", "TR", "BR", "UA", "ES", "IT", "PL", "MX", "SE", "CH", "FI",
-    "AR", "VN", "TH", "MY", "PH", "ID", "AE", "XX",
+    "AR", "VN", "TH", "MY", "PH", "ID", "AE", "CN", "XX",
 ]
-VERSION = "0.0.2"
+VERSION = "0.0.3"
+LITE_COUNT = 30
 
 SUPPORTED_TYPES = {
     "vmess", "vless", "trojan", "ss", "ssr", "hysteria", "hysteria2",
@@ -155,6 +157,60 @@ def detect_region(name: str) -> tuple[str, str, str]:
     return zh, code, flag
 
 
+def flag_for_code(code: str) -> str:
+    code = (code or "").upper()
+    if len(code) == 2 and all("A" <= c <= "Z" for c in code):
+        return chr(0x1F1E6 + ord(code[0]) - 65) + chr(0x1F1E6 + ord(code[1]) - 65)
+    return "🌐"
+
+
+def geolocate_servers(servers: list[str]) -> dict[str, tuple[str, str, str]]:
+    """Fill in regions for nodes whose names don't say where they are, using ip-api.com batch lookup."""
+    if not servers:
+        return {}
+    host_to_ip: dict[str, str] = {}
+    for server in servers:
+        s = str(server or "").strip().strip("[]")
+        try:
+            ip = str(ipaddress.ip_address(s))
+        except ValueError:
+            try:
+                ip = socket.gethostbyname(s)
+            except Exception:
+                continue
+        try:
+            if not ipaddress.ip_address(ip).is_global:
+                continue
+        except ValueError:
+            continue
+        host_to_ip[s] = ip
+    unique_ips = sorted(set(host_to_ip.values()))
+    geo_by_ip: dict[str, tuple[str, str, str]] = {}
+    for i in range(0, len(unique_ips), 100):
+        chunk = unique_ips[i:i + 100]
+        try:
+            req = urllib.request.Request(
+                "http://ip-api.com/batch?fields=status,country,countryCode&lang=zh-CN",
+                data=json.dumps(chunk).encode("utf-8"),
+                headers={"Content-Type": "application/json", "User-Agent": f"NodePulse/{VERSION}"},
+            )
+            with urllib.request.urlopen(req, timeout=25) as r:
+                rows = json.loads(r.read().decode("utf-8"))
+            for ip, row in zip(chunk, rows):
+                if isinstance(row, dict) and row.get("status") == "success" and row.get("countryCode"):
+                    code = str(row["countryCode"]).upper()
+                    zh = str(row.get("country") or code)
+                    if code == "TW":
+                        zh = "台湾"
+                    elif code == "HK":
+                        zh = "香港"
+                    geo_by_ip[ip] = (zh, code, flag_for_code(code))
+        except Exception as exc:
+            print(f"geo lookup failed: {type(exc).__name__}: {exc}"[:200], file=sys.stderr)
+            break
+    return {host: geo_by_ip[ip] for host, ip in host_to_ip.items() if ip in geo_by_ip}
+
+
 def is_public_server(server: str) -> bool:
     s = (server or "").strip().strip("[]")
     if not s or s.lower() in {"localhost", "0.0.0.0", "::", "::1"}:
@@ -186,7 +242,7 @@ def fetch_source(src: dict, timeout: int = 30) -> tuple[list[dict], dict]:
         r = requests.get(
             src["url"],
             timeout=timeout,
-            headers={"User-Agent": "NodePulse/0.0.2 (+https://github.com/badhope/nodepulse)"},
+            headers={"User-Agent": "NodePulse/0.0.3 (+https://github.com/badhope/nodepulse)"},
         )
         r.raise_for_status()
         text = r.text
@@ -400,7 +456,13 @@ def probe_nodes(proxies: list[dict], mihomo_bin: str, timeout_ms: int = 4000, wo
         shutil.rmtree(tmpdir, ignore_errors=True)
 
 
-def build_named_nodes(proxies: list[dict], probes: list[dict], max_alive: int = 200) -> tuple[list[dict], list[dict]]:
+def build_named_nodes(
+    proxies: list[dict],
+    probes: list[dict],
+    max_alive: int = 200,
+    geo: dict[str, tuple[str, str, str]] | None = None,
+    prev_streak: dict[str, int] | None = None,
+) -> tuple[list[dict], list[dict]]:
     """Pick the alive nodes, keeping a soft per-region quota so one country doesn't hog the list."""
     probe_map = {x["name"]: x["delay_ms"] for x in probes}
     alive = sorted(
@@ -413,6 +475,10 @@ def build_named_nodes(proxies: list[dict], probes: list[dict], max_alive: int = 
     region_counts: dict[str, int] = {}
     for p, delay in alive:
         zh, code, flag = detect_region(str(p.get("name") or ""))
+        if code == "XX" and geo:
+            hit = geo.get(str(p.get("server") or ""))
+            if hit:
+                zh, code, flag = hit
         row = (p, delay, zh, code, flag)
         if region_counts.get(zh, 0) < quota:
             region_counts[zh] = region_counts.get(zh, 0) + 1
@@ -424,6 +490,7 @@ def build_named_nodes(proxies: list[dict], probes: list[dict], max_alive: int = 
     picked = picked[:max_alive]
     picked.sort(key=lambda x: x[1])
 
+    prev_streak = prev_streak or {}
     code_counts: dict[str, int] = {}
     out_meta: list[dict] = []
     out_proxies: list[dict] = []
@@ -434,6 +501,7 @@ def build_named_nodes(proxies: list[dict], probes: list[dict], max_alive: int = 
         q = dict(p)
         q["name"] = clean_name
         out_proxies.append(q)
+        key = f"{p.get('type', '')}|{p.get('server', '')}|{p.get('port', 0)}"
         out_meta.append({
             "name": clean_name,
             "region": zh,
@@ -443,11 +511,16 @@ def build_named_nodes(proxies: list[dict], probes: list[dict], max_alive: int = 
             "server": p.get("server", ""),
             "port": p.get("port", 0),
             "delay_ms": int(delay),
+            "streak": int(prev_streak.get(key, 0)) + 1,
         })
     return out_proxies, out_meta
 
 
-def write_subscription(alive_proxies: list[dict], alive_meta: list[dict], dest: Path, generated_at: str) -> None:
+def streak_key(node: dict) -> str:
+    return f"{node.get('type', '')}|{node.get('server', '')}|{node.get('port', 0)}"
+
+
+def write_subscription(alive_proxies: list[dict], alive_meta: list[dict], dest: Path, generated_at: str, title: str = "NodePulse 自动收集订阅") -> None:
     names = [p["name"] for p in alive_proxies]
     meta_by_name = {m["name"]: m for m in alive_meta}
     by_region: dict[str, dict] = {}
@@ -506,7 +579,7 @@ def write_subscription(alive_proxies: list[dict], alive_meta: list[dict], dest: 
         ],
     }
     header = (
-        "# NodePulse 自动收集订阅\n"
+        f"# {title}\n"
         f"# 生成时间: {generated_at}\n"
         f"# 节点: {len(names)} 个，覆盖 {len(region_codes)} 个地区\n"
         "# 策略组: PROXY(手动) / AUTO(自动测速) / 各地区分组\n"
@@ -555,6 +628,7 @@ def build_snapshot(
     generated_at: str,
     probe_error: str,
     history: list[dict] | None = None,
+    lite_count: int = 0,
 ) -> dict:
     by_region, by_type = summarize_nodes(alive_meta)
     return {
@@ -565,11 +639,14 @@ def build_snapshot(
         "sources": source_infos,
         "total_collected": total_collected,
         "alive": len(alive_meta),
+        "stable": sum(1 for n in alive_meta if int(n.get("streak") or 1) >= 2),
         "by_region": by_region,
         "by_type": by_type,
         "history": history or [],
         "nodes": alive_meta,
         "subscription_path": "clash.yaml",
+        "lite_subscription_path": "clash-lite.yaml",
+        "lite_count": lite_count,
         "probe_error": probe_error,
         "note": "公开免费节点只做过延迟探测，随时可能失效；请勿用于登录敏感账号或输入支付信息。",
     }
@@ -629,10 +706,36 @@ def main() -> int:
         print("no valid proxies parsed", file=sys.stderr)
         return 1
 
+    data_path = site / "data.json"
+    old_snapshot: dict = {}
+    if data_path.exists():
+        try:
+            old_snapshot = json.loads(data_path.read_text("utf-8"))
+            if not isinstance(old_snapshot, dict):
+                old_snapshot = {}
+        except Exception:
+            old_snapshot = {}
+
     probes, probe_err = probe_nodes(
         proxies, mihomo_bin, timeout_ms=args.timeout_ms, workers=args.workers
     )
-    alive_proxies, alive_meta = build_named_nodes(proxies, probes, max_alive=args.max_alive)
+    # 名字里看不出地区的存活节点，按服务器 IP 归属补全
+    probe_names = {x["name"] for x in probes}
+    unknown_servers = sorted({
+        str(p.get("server") or "") for p in proxies
+        if p.get("name") in probe_names and detect_region(str(p.get("name") or ""))[1] == "XX"
+    })
+    geo = geolocate_servers(unknown_servers) if unknown_servers else {}
+    print(f"geo lookup: {len(geo)}/{len(unknown_servers)} unknown-region alive servers located")
+
+    prev_streak: dict[str, int] = {}
+    for n in (old_snapshot.get("nodes") or []):
+        if isinstance(n, dict) and n.get("server"):
+            prev_streak[streak_key(n)] = int(n.get("streak") or 1)
+
+    alive_proxies, alive_meta = build_named_nodes(
+        proxies, probes, max_alive=args.max_alive, geo=geo, prev_streak=prev_streak
+    )
     print(f"alive {len(alive_meta)} in {time.time() - started:.0f}s {('err=' + probe_err) if probe_err else ''}")
 
     # Write files only after a full successful-ish pass; if all probes fail, keep the old subscription intact.
@@ -641,25 +744,26 @@ def main() -> int:
         return 1
 
     generated_at = now_cst().isoformat(timespec="seconds")
-    data_path = site / "data.json"
-    history: list[dict] = []
-    if data_path.exists():
-        try:
-            old = json.loads(data_path.read_text("utf-8"))
-            history = [h for h in (old.get("history") or []) if isinstance(h, dict) and h.get("t")]
-        except Exception:
-            history = []
+    history: list[dict] = [h for h in (old_snapshot.get("history") or []) if isinstance(h, dict) and h.get("t")]
     history = [h for h in history if h.get("t") != generated_at][-95:]
-    history.append({"t": generated_at, "alive": len(alive_meta), "total": len(proxies)})
+    stable = sum(1 for n in alive_meta if int(n.get("streak") or 1) >= 2)
+    history.append({"t": generated_at, "alive": len(alive_meta), "total": len(proxies), "stable": stable})
 
+    lite_n = min(LITE_COUNT, len(alive_proxies))
     write_subscription(alive_proxies, alive_meta, site / "clash.yaml", generated_at)
-    snapshot = build_snapshot(source_infos, len(proxies), alive_meta, generated_at, probe_err, history=history)
+    write_subscription(
+        alive_proxies[:lite_n], alive_meta[:lite_n], site / "clash-lite.yaml", generated_at,
+        title=f"NodePulse 轻量订阅（延迟最低的前 {lite_n} 个）",
+    )
+    snapshot = build_snapshot(
+        source_infos, len(proxies), alive_meta, generated_at, probe_err, history=history, lite_count=lite_n
+    )
     data_path.write_text(json.dumps(snapshot, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     index = site / "index.html"
     if index.exists():
         if not inject_snapshot(index, snapshot):
             print("warning: snapshot marker not found in site/index.html", file=sys.stderr)
-    print(f"wrote {site / 'data.json'} and {site / 'clash.yaml'}")
+    print(f"wrote {site / 'data.json'}, {site / 'clash.yaml'} and {site / 'clash-lite.yaml'} (stable={stable})")
     return 0
 
 

@@ -59,8 +59,9 @@ jobs:
               "## NodePulse refresh", "",
               f"- 生成时间：{d.get('generated_at')}",
               f"- 累计收集：{d.get('total_collected')}",
-              f"- 当前存活：{d.get('alive')}",
+              f"- 当前存活：{d.get('alive')}（连存 ≥2 轮：{d.get('stable', 0)}）",
               f"- 覆盖地区：{len(d.get('by_region', []))}（{regions}）",
+              f"- 轻量订阅：clash-lite.yaml（{d.get('lite_count', 0)} 个）",
               f"- 历史采样：{len(d.get('history', []))}",
               "",
           ]
@@ -72,7 +73,7 @@ jobs:
         run: |
           git config user.name "nodepulse-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add site/data.json site/clash.yaml site/index.html
+          git add site/data.json site/clash.yaml site/clash-lite.yaml site/index.html
           if git diff --cached --quiet; then
             echo "no changes"
           else
