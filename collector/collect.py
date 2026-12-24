@@ -9,7 +9,6 @@ import hashlib
 import ipaddress
 import json
 import os
-import random
 import re
 import shutil
 import socket
@@ -446,10 +445,6 @@ def build_named_nodes(proxies: list[dict], probes: list[dict], max_alive: int = 
             "delay_ms": int(delay),
         })
     return out_proxies, out_meta
-
-
-def grouped_subscription_paths() -> list[dict]:
-    return []
 
 
 def write_subscription(alive_proxies: list[dict], alive_meta: list[dict], dest: Path, generated_at: str) -> None:
