@@ -1,0 +1,510 @@
+#!/usr/bin/env python3
+"""NodePulse collector: pull public Clash subscriptions, probe nodes with Mihomo, publish site data."""
+from __future__ import annotations
+
+import argparse
+import base64
+import concurrent.futures
+import hashlib
+import ipaddress
+import json
+import os
+import random
+import re
+import shutil
+import socket
+import subprocess
+import sys
+import tempfile
+import time
+import urllib.parse
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+import requests
+import yaml
+
+CST = timezone(timedelta(hours=8))
+
+SOURCES = [
+    {
+        "name": "ermaozi/get_subscribe",
+        "url": "https://raw.githubusercontent.com/ermaozi/get_subscribe/main/subscribe/clash.yml",
+    },
+    {
+        "name": "anaer/Sub",
+        "url": "https://raw.githubusercontent.com/anaer/Sub/main/clash.yaml",
+    },
+    {
+        "name": "ripaojiedian/freenode",
+        "url": "https://raw.githubusercontent.com/ripaojiedian/freenode/main/clash",
+    },
+    {
+        "name": "chengaopan/AutoMergePublicNodes",
+        "url": "https://raw.githubusercontent.com/chengaopan/AutoMergePublicNodes/master/list.yml",
+    },
+]
+
+SUPPORTED_TYPES = {
+    "vmess", "vless", "trojan", "ss", "ssr", "hysteria", "hysteria2",
+    "tuic", "wireguard", "http", "socks5", "snell", "anytls",
+}
+
+REGIONS = [
+    ("香港", "HK", ("香港", "Hong Kong", "HKG")),
+    ("台湾", "TW", ("台湾", "台灣", "Taiwan", "TWN")),
+    ("日本", "JP", ("日本", "Japan", "JPN", "东京", "大阪")),
+    ("新加坡", "SG", ("新加坡", "狮城", "Singapore", "SGP")),
+    ("美国", "US", ("美国", "美國", "United States", "USA", "洛杉矶", "纽约", "西雅图", "硅谷")),
+    ("德国", "DE", ("德国", "德國", "Germany", "DEU", "法兰克福")),
+    ("法国", "FR", ("法国", "法國", "France", "FRA")),
+    ("英国", "GB", ("英国", "英國", "United Kingdom", "Britain", "GBR")),
+    ("韩国", "KR", ("韩国", "韓國", "Korea", "KOR", "首尔")),
+    ("加拿大", "CA", ("加拿大", "Canada", "CAN")),
+    ("荷兰", "NL", ("荷兰", "荷蘭", "Netherlands", "NLD")),
+    ("俄罗斯", "RU", ("俄罗斯", "俄羅斯", "Russia", "RUS")),
+    ("印度", "IN", ("印度", "India", "IND")),
+    ("澳大利亚", "AU", ("澳大利亚", "澳洲", "Australia", "AUS")),
+    ("土耳其", "TR", ("土耳其", "Turkey", "TUR")),
+    ("巴西", "BR", ("巴西", "Brazil", "BRA")),
+    ("阿根廷", "AR", ("阿根廷", "Argentina", "ARG")),
+    ("越南", "VN", ("越南", "Vietnam", "VNM")),
+    ("泰国", "TH", ("泰国", "泰國", "Thailand", "THA")),
+    ("马来西亚", "MY", ("马来西亚", "馬來西亞", "Malaysia", "MYS")),
+    ("菲律宾", "PH", ("菲律宾", "菲律賓", "Philippines", "PHL")),
+    ("印尼", "ID", ("印尼", "印度尼西亚", "Indonesia", "IDN")),
+    ("波兰", "PL", ("波兰", "波蘭", "Poland", "POL")),
+    ("意大利", "IT", ("意大利", "Italy", "ITA")),
+    ("墨西哥", "MX", ("墨西哥", "Mexico", "MEX")),
+    ("芬兰", "FI", ("芬兰", "Finland", "FIN")),
+    ("瑞典", "SE", ("瑞典", "Sweden", "SWE")),
+    ("瑞士", "CH", ("瑞士", "Switzerland", "CHE")),
+    ("西班牙", "ES", ("西班牙", "Spain", "ESP")),
+    ("乌克兰", "UA", ("乌克兰", "Ukraine", "UKR")),
+    ("阿联酋", "AE", ("阿联酋", "UAE", "United Arab Emirates")),
+]
+
+FLAG_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+CODE_NAMES = {code: zh for zh, code, _ in REGIONS}
+
+
+def now_cst() -> datetime:
+    return datetime.now(CST)
+
+
+def flag_from_name(name: str) -> str | None:
+    """Extract a country code from a regional-indicator flag emoji, if present."""
+    chars = [c for c in name if 0x1F1E6 <= ord(c) <= 0x1F1FF]
+    if len(chars) >= 2:
+        a = chr(ord(chars[0]) - 0x1F1E6 + ord("A"))
+        b = chr(ord(chars[1]) - 0x1F1E6 + ord("A"))
+        code = a + b
+        if code in CODE_NAMES:
+            return code
+    return None
+
+
+def detect_region(name: str) -> tuple[str, str, str]:
+    code = flag_from_name(name)
+    if not code:
+        for _zh, c, words in REGIONS:
+            if any(w in name for w in words):
+                code = c
+                break
+    if not code:
+        # Avoid matching short codes inside unrelated words.
+        for _zh, c, _words in REGIONS:
+            if re.search(rf"(?<![A-Za-z]){re.escape(c)}(?![A-Za-z])", name, re.I):
+                code = c
+                break
+    if not code:
+        return "其他", "XX", "🌐"
+    zh = CODE_NAMES.get(code, code)
+    flag = chr(0x1F1E6 + ord(code[0]) - 65) + chr(0x1F1E6 + ord(code[1]) - 65)
+    return zh, code, flag
+
+
+def is_public_server(server: str) -> bool:
+    s = (server or "").strip().strip("[]")
+    if not s or s.lower() in {"localhost", "0.0.0.0", "::", "::1"}:
+        return False
+    if s.endswith(".local") or s.endswith(".lan"):
+        return False
+    try:
+        ip = ipaddress.ip_address(s)
+        return ip.is_global
+    except ValueError:
+        return True
+
+
+def decode_possible_base64(text: str) -> str | None:
+    compact = "".join(text.split())
+    if len(compact) < 24:
+        return None
+    try:
+        raw = base64.b64decode(compact + "=" * (-len(compact) % 4), validate=False)
+        out = raw.decode("utf-8", errors="ignore")
+        return out if "proxies:" in out else None
+    except Exception:
+        return None
+
+
+def fetch_source(src: dict, timeout: int = 30) -> tuple[list[dict], dict]:
+    info = {"name": src["name"], "url": src["url"], "ok": False, "count": 0, "error": ""}
+    try:
+        r = requests.get(
+            src["url"],
+            timeout=timeout,
+            headers={"User-Agent": "NodePulse/0.0.1 (+https://github.com/badhope/nodepulse)"},
+        )
+        r.raise_for_status()
+        text = r.text
+        try:
+            data = yaml.safe_load(text)
+        except Exception:
+            decoded = decode_possible_base64(text)
+            data = yaml.safe_load(decoded) if decoded else None
+        if not isinstance(data, dict) or not isinstance(data.get("proxies"), list):
+            # Some public feeds wrap the list under a different key.
+            if isinstance(data, dict):
+                candidates = [v for v in data.values() if isinstance(v, list) and v and isinstance(v[0], dict)]
+                proxies = candidates[0] if len(candidates) == 1 else []
+            else:
+                proxies = []
+        else:
+            proxies = data["proxies"]
+        rows = []
+        for item in proxies:
+            if isinstance(item, dict) and item.get("server"):
+                rows.append({k: v for k, v in item.items() if k not in ("dialer-proxy", "interface-name")})
+        info["ok"] = True
+        info["count"] = len(rows)
+        return rows, info
+    except Exception as exc:
+        info["error"] = f"{type(exc).__name__}: {exc}"[:240]
+        return [], info
+
+
+def normalize_proxies(rows_by_source: list[list[dict]], limit: int = 3500) -> list[dict]:
+    merged: list[dict] = []
+    seen: set[str] = set()
+    used_names: dict[str, int] = {}
+    for rows in rows_by_source:
+        for p in rows:
+            typ = str(p.get("type") or "").lower()
+            server = str(p.get("server") or "").strip()
+            port = p.get("port")
+            if typ not in SUPPORTED_TYPES or not server or not is_public_server(server):
+                continue
+            try:
+                port = int(port)
+            except (TypeError, ValueError):
+                continue
+            if not (0 < port < 65536):
+                continue
+            clean = dict(p)
+            clean["type"] = typ
+            clean["server"] = server
+            clean["port"] = port
+            name = str(clean.get("name") or "").replace("\n", " ").strip()[:80]
+            base_name = name or f"{typ}-{server}:{port}"
+            used = used_names.get(base_name, 0) + 1
+            used_names[base_name] = used
+            if used > 1:
+                suffix = f" · {used}"
+                clean["name"] = base_name[:80 - len(suffix)] + suffix
+            else:
+                clean["name"] = base_name
+            fingerprint = json.dumps(
+                {k: v for k, v in clean.items() if k != "name"},
+                ensure_ascii=False, sort_keys=True, default=str,
+            )
+            digest = hashlib.sha1(fingerprint.encode("utf-8")).hexdigest()
+            if digest in seen:
+                continue
+            seen.add(digest)
+            merged.append(clean)
+            if len(merged) >= limit:
+                return merged
+    return merged
+
+
+def free_port() -> int:
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        return int(s.getsockname()[1])
+
+
+def probe_config(proxies: list[dict], ctrl_port: int, mixed_port: int) -> dict:
+    names = [p["name"] for p in proxies]
+    return {
+        "mixed-port": mixed_port,
+        "allow-lan": False,
+        "bind-address": "127.0.0.1",
+        "mode": "rule",
+        "log-level": "warning",
+        "ipv6": False,
+        "unified-delay": True,
+        "tcp-concurrent": True,
+        "find-process-mode": "off",
+        "external-controller": f"127.0.0.1:{ctrl_port}",
+        "secret": "",
+        "dns": {
+            "enable": True,
+            "ipv6": False,
+            "enhanced-mode": "fake-ip",
+            "fake-ip-range": "198.18.0.1/16",
+            "default-nameserver": ["223.5.5.5", "119.29.29.29"],
+            "nameserver": ["223.5.5.5", "119.29.29.29"],
+            "proxy-server-nameserver": ["223.5.5.5", "119.29.29.29"],
+            "fake-ip-filter": ["*.lan", "*.local"],
+        },
+        "proxies": proxies,
+        "proxy-groups": [{"name": "PROBE", "type": "select", "proxies": names}],
+        "rules": ["MATCH,DIRECT"],
+    }
+
+
+def wait_controller(ctrl_port: int, proc: subprocess.Popen, timeout: float = 25.0) -> bool:
+    deadline = time.time() + timeout
+    while time.time() < deadline:
+        if proc.poll() is not None:
+            return False
+        try:
+            r = requests.get(f"http://127.0.0.1:{ctrl_port}/version", timeout=1)
+            if r.status_code == 200:
+                return True
+        except Exception:
+            pass
+        time.sleep(0.35)
+    return False
+
+
+def probe_nodes(proxies: list[dict], mihomo_bin: str, timeout_ms: int = 4000, workers: int = 64) -> tuple[list[dict], str]:
+    ctrl_port = free_port()
+    mixed_port = free_port()
+    tmpdir = Path(tempfile.mkdtemp(prefix="nodepulse-"))
+    cfg_path = tmpdir / "probe.yaml"
+    log_path = tmpdir / "mihomo.log"
+    try:
+        cfg_path.write_text(
+            yaml.safe_dump(probe_config(proxies, ctrl_port, mixed_port), allow_unicode=True, sort_keys=False),
+            encoding="utf-8",
+        )
+        with open(log_path, "wb") as log:
+            proc = subprocess.Popen(
+                [mihomo_bin, "-f", str(cfg_path), "-d", str(tmpdir)],
+                stdout=log, stderr=subprocess.STDOUT,
+            )
+        try:
+            if not wait_controller(ctrl_port, proc):
+                tail = log_path.read_text("utf-8", errors="ignore")[-800:]
+                return [], f"mihomo failed to start: {tail}"
+            test_url = "https://www.gstatic.com/generate_204"
+
+            def test_one(name: str) -> dict | None:
+                q = urllib.parse.quote(name, safe="")
+                u = (f"http://127.0.0.1:{ctrl_port}/proxies/{q}/delay"
+                     f"?timeout={timeout_ms}&url={urllib.parse.quote(test_url, safe='')}")
+                try:
+                    r = requests.get(u, timeout=timeout_ms / 1000 + 2.5)
+                    if r.status_code != 200:
+                        return None
+                    delay = r.json().get("delay")
+                    if isinstance(delay, (int, float)) and delay > 0:
+                        return {"name": name, "delay_ms": int(delay)}
+                except Exception:
+                    return None
+                return None
+
+            results: list[dict] = []
+            with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as ex:
+                futs = [ex.submit(test_one, p["name"]) for p in proxies]
+                for fut in concurrent.futures.as_completed(futs):
+                    r = fut.result()
+                    if r:
+                        results.append(r)
+            return results, ""
+        finally:
+            try:
+                proc.terminate()
+                proc.wait(timeout=4)
+            except Exception:
+                try:
+                    proc.kill()
+                except Exception:
+                    pass
+    finally:
+        shutil.rmtree(tmpdir, ignore_errors=True)
+
+
+def build_named_nodes(proxies: list[dict], probes: list[dict], max_alive: int = 120) -> tuple[list[dict], list[dict]]:
+    probe_map = {x["name"]: x["delay_ms"] for x in probes}
+    alive = sorted(
+        [(p, probe_map[p["name"]]) for p in proxies if p["name"] in probe_map],
+        key=lambda x: x[1],
+    )[:max_alive]
+
+    code_counts: dict[str, int] = {}
+    out_meta: list[dict] = []
+    out_proxies: list[dict] = []
+    for p, delay in alive:
+        zh, code, flag = detect_region(str(p.get("name") or ""))
+        idx = code_counts.get(code, 0) + 1
+        code_counts[code] = idx
+        clean_name = f"{code}-{idx:02d}"
+        q = dict(p)
+        q["name"] = clean_name
+        out_proxies.append(q)
+        out_meta.append({
+            "name": clean_name,
+            "region": zh,
+            "region_code": code,
+            "flag": flag,
+            "type": p.get("type", ""),
+            "server": p.get("server", ""),
+            "port": p.get("port", 0),
+            "delay_ms": int(delay),
+        })
+    return out_proxies, out_meta
+
+
+def grouped_subscription_paths() -> list[dict]:
+    return []
+
+
+def write_subscription(alive_proxies: list[dict], dest: Path, generated_at: str) -> None:
+    names = [p["name"] for p in alive_proxies]
+    cfg = {
+        "mixed-port": 7890,
+        "allow-lan": False,
+        "bind-address": "127.0.0.1",
+        "mode": "rule",
+        "log-level": "warning",
+        "ipv6": False,
+        "unified-delay": True,
+        "tcp-concurrent": True,
+        "proxies": alive_proxies,
+        "proxy-groups": [
+            {"name": "PROXY", "type": "select", "proxies": ["AUTO", *names]},
+            {
+                "name": "AUTO",
+                "type": "url-test",
+                "url": "https://www.gstatic.com/generate_204",
+                "interval": 300,
+                "timeout": 5000,
+                "tolerance": 80,
+                "proxies": names,
+            },
+        ],
+        "rules": ["MATCH,PROXY"],
+    }
+    header = (
+        "# NodePulse 自动收集订阅\n"
+        f"# 生成时间: {generated_at}\n"
+        "# 来源: 公开 GitHub 订阅，仅做过存活探测；公共节点不要登录敏感账号、不要输入密码/验证码/绑卡。\n"
+    )
+    dest.write_text(header + yaml.safe_dump(cfg, allow_unicode=True, sort_keys=False), encoding="utf-8")
+
+
+def build_snapshot(
+    source_infos: list[dict],
+    total_collected: int,
+    alive_meta: list[dict],
+    generated_at: str,
+    probe_error: str,
+) -> dict:
+    return {
+        "name": "NodePulse",
+        "version": "0.0.1",
+        "generated_at": generated_at,
+        "generated_unix": int(now_cst().timestamp()),
+        "sources": source_infos,
+        "total_collected": total_collected,
+        "alive": len(alive_meta),
+        "nodes": alive_meta,
+        "subscription_path": "clash.yaml",
+        "probe_error": probe_error,
+        "note": "公开免费节点只做过延迟探测，随时可能失效；请勿用于登录敏感账号或输入支付信息。",
+    }
+
+
+def inject_snapshot(html_path: Path, snapshot: dict) -> bool:
+    text = html_path.read_text("utf-8")
+    marker = re.compile(
+        r'(<script id="snapshot-data" type="application/json">)(.*?)(</script>)',
+        re.S,
+    )
+    payload = json.dumps(snapshot, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
+    m = marker.search(text)
+    if not m:
+        return False
+    html_path.write_text(marker.sub(lambda x: x.group(1) + payload + x.group(3), text, count=1), encoding="utf-8")
+    return True
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description="Refresh NodePulse subscription and site snapshot")
+    ap.add_argument("--project-root", default=str(Path(__file__).resolve().parent.parent))
+    ap.add_argument("--mihomo", default=os.environ.get("MIHOMO_BIN", ""))
+    ap.add_argument("--timeout-ms", type=int, default=4000)
+    ap.add_argument("--workers", type=int, default=64)
+    ap.add_argument("--max-alive", type=int, default=120)
+    args = ap.parse_args()
+
+    root = Path(args.project_root)
+    site = root / "site"
+    site.mkdir(parents=True, exist_ok=True)
+    mihomo_bin = args.mihomo or shutil.which("mihomo") or str(
+        root.parent / "muse-proxy" / "bin" / "mihomo"
+    )
+    if not Path(mihomo_bin).exists():
+        print(f"mihomo not found: {mihomo_bin}", file=sys.stderr)
+        return 2
+
+    started = time.time()
+    source_infos: list[dict] = []
+    rows_by_source: list[list[dict]] = []
+    with concurrent.futures.ThreadPoolExecutor(max_workers=4) as ex:
+        futs = [ex.submit(fetch_source, s) for s in SOURCES]
+        for fut in futs:
+            rows, info = fut.result()
+            rows_by_source.append(rows)
+            source_infos.append(info)
+            print(f"source {info['name']}: ok={info['ok']} count={info['count']} {('err=' + info['error']) if info['error'] else ''}")
+
+    if not any(info["ok"] for info in source_infos):
+        print("all sources failed — keeping previous site files", file=sys.stderr)
+        return 1
+
+    proxies = normalize_proxies(rows_by_source)
+    print(f"collected {len(proxies)} unique proxies")
+    if not proxies:
+        print("no valid proxies parsed", file=sys.stderr)
+        return 1
+
+    probes, probe_err = probe_nodes(
+        proxies, mihomo_bin, timeout_ms=args.timeout_ms, workers=args.workers
+    )
+    alive_proxies, alive_meta = build_named_nodes(proxies, probes, max_alive=args.max_alive)
+    print(f"alive {len(alive_meta)} in {time.time() - started:.0f}s {('err=' + probe_err) if probe_err else ''}")
+
+    # Write files only after a full successful-ish pass; if all probes fail, keep the old subscription intact.
+    if not alive_meta:
+        print("no alive nodes — keeping previous subscription and site files", file=sys.stderr)
+        return 1
+
+    generated_at = now_cst().isoformat(timespec="seconds")
+    write_subscription(alive_proxies, site / "clash.yaml", generated_at)
+    snapshot = build_snapshot(source_infos, len(proxies), alive_meta, generated_at, probe_err)
+    (site / "data.json").write_text(json.dumps(snapshot, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    index = site / "index.html"
+    if index.exists():
+        if not inject_snapshot(index, snapshot):
+            print("warning: snapshot marker not found in site/index.html", file=sys.stderr)
+    print(f"wrote {site / 'data.json'} and {site / 'clash.yaml'}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

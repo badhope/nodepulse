@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NodePulse · 节点脉搏</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%2317352d'/%3E%3Ccircle cx='32' cy='32' r='15' fill='none' stroke='%23f3efe4' stroke-width='2'/%3E%3Ccircle cx='32' cy='32' r='6' fill='%23c45a38'/%3E%3C/svg%3E">
+<meta name="description" content="公开 Clash 节点自动收集与存活探测，定时刷新可用的免费订阅。">
+<link rel="preconnect" href="https://miaoda.feishu.cn">
+<link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Serif+SC:wght@500;700;900&family=Noto+Sans+SC:wght@400;500;700&display=swap">
+<style>
+  :root {
+    --paper: #f3efe4;
+    --paper-deep: #e8e1d1;
+    --ink: #17352d;
+    --ink-soft: #3e5a51;
+    --muted: #75847b;
+    --line: rgba(23, 53, 45, .14);
+    --card: rgba(255, 253, 247, .72);
+    --accent: #c45a38;
+    --accent-soft: #f0d2c2;
+    --gold: #b8863b;
+    --green: #2a6b58;
+    --shadow: 0 18px 50px rgba(26, 48, 41, .08);
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    color: var(--ink);
+    background:
+      radial-gradient(circle at 8% 0%, rgba(196, 90, 56, .12), transparent 30rem),
+      radial-gradient(circle at 96% 8%, rgba(184, 134, 59, .12), transparent 28rem),
+      linear-gradient(180deg, #f8f5ec 0%, var(--paper) 64%, #e9e2d3 100%);
+    font-family: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+    min-height: 100vh;
+  }
+  body::before {
+    content: "";
+    position: fixed; inset: 0; pointer-events: none; opacity: .35; z-index: 10;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.055'/%3E%3C/svg%3E");
+  }
+  .wrap { width: min(1160px, calc(100% - 40px)); margin: 0 auto; position: relative; z-index: 1; }
+  header { padding: 34px 0 14px; display: flex; align-items: center; justify-content: space-between; gap: 20px; }
+  .brand { display: flex; align-items: center; gap: 12px; text-decoration: none; color: var(--ink); }
+  .brand-mark { width: 36px; height: 36px; border-radius: 50%; border: 1.5px solid var(--ink); display: grid; place-items: center; position: relative; }
+  .brand-mark::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 5px rgba(196, 90, 56, .14); }
+  .brand-mark::after { content: ""; position: absolute; inset: -5px; border-radius: 50%; border: 1px solid var(--line); }
+  .brand-name { font-family: "Noto Serif SC", "Songti SC", serif; font-weight: 900; font-size: 20px; letter-spacing: .04em; }
+  .brand-sub { font-size: 11px; color: var(--muted); letter-spacing: .18em; text-transform: uppercase; margin-top: 2px; }
+  .top-meta { font-size: 12px; color: var(--muted); text-align: right; line-height: 1.8; }
+  .top-status { display: inline-flex; align-items: center; gap: 7px; color: var(--green); font-weight: 700; }
+  .top-status::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #3c9d7b; box-shadow: 0 0 0 4px rgba(60, 157, 123, .13); }
+
+  .hero { padding: 54px 0 38px; display: grid; grid-template-columns: 1.35fr .65fr; gap: 42px; align-items: end; }
+  .eyebrow { display: flex; align-items: center; gap: 10px; color: var(--accent); font-size: 12px; letter-spacing: .24em; font-weight: 700; margin-bottom: 18px; }
+  .eyebrow::before { content: ""; width: 30px; height: 1px; background: var(--accent); }
+  h1 { font-family: "Noto Serif SC", "Songti SC", serif; font-size: clamp(56px, 8vw, 104px); line-height: .98; letter-spacing: -.03em; margin: 0 0 22px; font-weight: 900; }
+  h1 em { font-style: normal; color: var(--accent); }
+  .lede { max-width: 640px; font-size: 16px; line-height: 1.9; color: var(--ink-soft); margin: 0; }
+  .hero-note { border-left: 2px solid var(--gold); padding: 2px 0 2px 20px; font-size: 13px; color: var(--muted); line-height: 1.9; }
+  .hero-note strong { display: block; font-family: "Noto Serif SC", "Songti SC", serif; color: var(--ink); font-size: 18px; margin-bottom: 5px; }
+
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin: 12px 0 26px; }
+  .stat { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 20px 20px 18px; backdrop-filter: blur(10px); box-shadow: 0 8px 28px rgba(26, 48, 41, .04); }
+  .stat-label { font-size: 12px; color: var(--muted); letter-spacing: .08em; }
+  .stat-value { font-family: "Noto Serif SC", "Songti SC", serif; font-size: 36px; line-height: 1.15; margin-top: 7px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .stat-value small { font-family: inherit; font-size: 14px; color: var(--muted); font-weight: 500; margin-left: 4px; }
+  .stat-foot { font-size: 11px; color: var(--muted); margin-top: 6px; }
+
+  .subscription { background: var(--ink); color: #f8f2e6; border-radius: 24px; padding: 26px 28px; display: grid; grid-template-columns: 1fr auto; gap: 20px; align-items: center; box-shadow: var(--shadow); position: relative; overflow: hidden; }
+  .subscription::after { content: ""; position: absolute; right: -70px; top: -110px; width: 260px; height: 260px; border: 1px solid rgba(255,255,255,.12); border-radius: 50%; box-shadow: 0 0 0 35px rgba(255,255,255,.035), 0 0 0 70px rgba(255,255,255,.025); pointer-events: none; }
+  .sub-kicker { color: #d6b279; font-size: 11px; letter-spacing: .16em; margin-bottom: 7px; }
+  .sub-title { font-family: "Noto Serif SC", "Songti SC", serif; font-size: 22px; font-weight: 700; margin: 0 0 8px; }
+  .sub-url { display: inline-block; max-width: 100%; overflow-wrap: anywhere; background: rgba(255,255,255,.09); border: 1px solid rgba(255,255,255,.13); border-radius: 8px; padding: 8px 11px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; color: #f4ead8; }
+  .sub-desc { font-size: 12px; color: rgba(255,255,255,.58); margin: 10px 0 0; line-height: 1.7; }
+  .sub-actions { display: flex; flex-wrap: wrap; gap: 9px; justify-content: flex-end; position: relative; z-index: 1; }
+  .btn { border: 0; cursor: pointer; border-radius: 999px; padding: 11px 18px; font: inherit; font-size: 13px; font-weight: 700; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px; transition: transform .16s ease, opacity .16s ease, background .16s ease; white-space: nowrap; }
+  .btn:hover { transform: translateY(-1px); opacity: .92; }
+  .btn-primary { background: var(--accent); color: #fff8ee; }
+  .btn-outline { color: #f4ead8; border: 1px solid rgba(255,255,255,.25); background: transparent; }
+  .btn-ghost { background: var(--paper-deep); color: var(--ink); }
+  .btn:disabled { opacity: .5; cursor: default; transform: none; }
+
+  .section-head { display: flex; align-items: end; justify-content: space-between; gap: 20px; margin: 38px 0 16px; }
+  .section-head h2 { font-family: "Noto Serif SC", "Songti SC", serif; font-size: 28px; margin: 0; font-weight: 700; letter-spacing: -.01em; }
+  .section-head p { margin: 0; font-size: 12px; color: var(--muted); }
+  .toolbar { display: grid; grid-template-columns: 1fr auto auto auto; gap: 10px; margin-bottom: 16px; }
+  .search, .select { border: 1px solid var(--line); background: rgba(255,253,247,.8); color: var(--ink); border-radius: 12px; padding: 11px 14px; font: inherit; font-size: 13px; outline: none; }
+  .search:focus, .select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(196,90,56,.09); }
+  .search { width: 100%; }
+  .hint { font-size: 12px; color: var(--muted); margin: 0 0 18px; min-height: 20px; }
+
+  .nodes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+  .node { border: 1px solid var(--line); background: var(--card); border-radius: 16px; padding: 16px 17px; transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease; min-width: 0; }
+  .node:hover { transform: translateY(-2px); border-color: rgba(196, 90, 56, .35); box-shadow: 0 12px 30px rgba(26, 48, 41, .08); }
+  .node-top { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; }
+  .node-name { font-family: "Noto Serif SC", "Songti SC", serif; font-size: 21px; font-weight: 700; letter-spacing: .01em; }
+  .node-region { font-size: 12px; color: var(--muted); margin-top: 4px; }
+  .delay { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; font-weight: 700; padding: 5px 8px; border-radius: 999px; background: #e3efe9; color: var(--green); white-space: nowrap; }
+  .delay.mid { background: #f3e8cc; color: #866223; }
+  .delay.slow { background: #f2dcd3; color: #9d4b30; }
+  .node-bottom { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 15px; border-top: 1px dashed var(--line); padding-top: 11px; }
+  .badge { display: inline-flex; align-items: center; border: 1px solid var(--line); border-radius: 999px; padding: 4px 8px; font-size: 11px; color: var(--ink-soft); background: rgba(255,255,255,.38); }
+  .server { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: right; }
+  .empty { grid-column: 1 / -1; border: 1px dashed var(--line); border-radius: 18px; padding: 44px 20px; text-align: center; color: var(--muted); font-size: 14px; line-height: 1.9; }
+
+  footer { margin-top: 56px; padding: 26px 0 44px; border-top: 1px solid var(--line); display: grid; grid-template-columns: 1fr auto; gap: 26px; font-size: 12px; color: var(--muted); line-height: 1.9; }
+  footer strong { color: var(--ink-soft); font-weight: 700; }
+  .sources { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 10px; }
+  .source { border: 1px solid var(--line); border-radius: 999px; padding: 3px 9px; font-size: 11px; background: rgba(255,255,255,.25); }
+  .footer-right { text-align: right; }
+
+  .toast { position: fixed; left: 50%; bottom: 26px; transform: translate(-50%, 18px); background: var(--ink); color: #f8f2e6; border-radius: 999px; padding: 10px 17px; font-size: 12px; opacity: 0; pointer-events: none; transition: opacity .2s ease, transform .2s ease; z-index: 20; box-shadow: var(--shadow); max-width: calc(100% - 30px); }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  @media (max-width: 900px) {
+    .hero { grid-template-columns: 1fr; gap: 22px; padding-top: 34px; }
+    .stats { grid-template-columns: repeat(2, 1fr); }
+    .nodes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .subscription { grid-template-columns: 1fr; }
+    .sub-actions { justify-content: flex-start; }
+  }
+  @media (max-width: 620px) {
+    .wrap { width: min(100% - 26px, 1160px); }
+    header { padding-top: 20px; }
+    .top-meta { display: none; }
+    .hero { padding: 28px 0 24px; }
+    h1 { font-size: 60px; }
+    .stats { gap: 8px; }
+    .stat { padding: 14px 12px; border-radius: 14px; }
+    .stat-value { font-size: 28px; }
+    .stat-value small { font-size: 11px; }
+    .stat-foot { font-size: 10px; }
+    .subscription { padding: 20px 18px; border-radius: 18px; }
+    .toolbar { grid-template-columns: 1fr 1fr; }
+    .toolbar .search { grid-column: 1 / -1; }
+    .nodes { grid-template-columns: 1fr; }
+    footer { grid-template-columns: 1fr; gap: 12px; }
+    .footer-right { text-align: left; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <a class="brand" href="./" aria-label="NodePulse 首页">
+      <span class="brand-mark" aria-hidden="true"></span>
+      <span>
+        <span class="brand-name">节点脉搏</span>
+        <span class="brand-sub" style="display:block">NodePulse</span>
+      </span>
+    </a>
+    <div class="top-meta">
+      <div class="top-status">自动采集运行中</div>
+      <div>每 30 分钟重新拉取、探测、发布</div>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div>
+        <div class="eyebrow">FREE CLASH NODES · REFRESHED</div>
+        <h1>节点<br><em>脉搏</em></h1>
+        <p class="lede">把散落在公开订阅源里的节点收集起来，筛掉沉睡的，留下还在呼吸的。这里没有机场推荐，也不卖流量，只有一份定时刷新的公开 Clash 订阅。</p>
+      </div>
+      <div class="hero-note">
+        <strong>今日份的可用性，已经替你探过一遍。</strong>
+        公开节点由陌生人运营，只适合临时查资料、看资讯；别在上面登录账号、输入密码、验证码或支付信息。
+      </div>
+    </section>
+
+    <section class="stats" aria-label="采集概况">
+      <div class="stat">
+        <div class="stat-label">累计收集</div>
+        <div class="stat-value" id="stat-total">—</div>
+        <div class="stat-foot">来自公开 GitHub 订阅源</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">当前存活</div>
+        <div class="stat-value" id="stat-alive">—</div>
+        <div class="stat-foot">通过延迟探测的节点</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">上次刷新</div>
+        <div class="stat-value" id="stat-time" style="font-size:25px;line-height:1.5">—</div>
+        <div class="stat-foot">东八区时间 · 自动刷新</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">存活率</div>
+        <div class="stat-value" id="stat-rate">—</div>
+        <div class="stat-foot">免费公共节点的日常</div>
+      </div>
+    </section>
+
+    <section class="subscription" aria-label="Clash 订阅">
+      <div>
+        <div class="sub-kicker">ONE LINK, ALWAYS FRESH</div>
+        <h2 class="sub-title">把这一条地址放进 Clash / Mihomo</h2>
+        <div class="sub-url" id="sub-url">https://badhope.github.io/nodepulse/clash.yaml</div>
+        <p class="sub-desc">订阅文件只包含最近一次探测存活的节点；页面和订阅都由采集脚本重新生成，失效节点不会一直留着。</p>
+      </div>
+      <div class="sub-actions">
+        <button class="btn btn-primary" id="copy-sub" type="button">复制订阅链接</button>
+        <a class="btn btn-outline" href="clash.yaml" download>下载 clash.yaml</a>
+      </div>
+    </section>
+
+    <section>
+      <div class="section-head">
+        <h2>醒着的节点</h2>
+        <p id="visible-count">—</p>
+      </div>
+      <div class="toolbar">
+        <input class="search" id="search" type="search" placeholder="搜索节点、地区、IP 或协议…" autocomplete="off" aria-label="搜索节点">
+        <select class="select" id="filter-region" aria-label="按地区筛选"><option value="">全部地区</option></select>
+        <select class="select" id="filter-type" aria-label="按协议筛选"><option value="">全部协议</option></select>
+        <button class="btn btn-ghost" id="reload" type="button">重新读取数据</button>
+      </div>
+      <p class="hint" id="hint">正在读取最近一次采集结果…</p>
+      <div class="nodes" id="nodes"></div>
+    </section>
+  </main>
+
+  <footer>
+    <div>
+      <strong>数据从哪来</strong><br>
+      所有节点均收集自公开 GitHub 订阅源，再经过 Mihomo 延迟探测后发布。它们不属于本站，也不保证长期可用。
+      <div class="sources" id="sources"></div>
+    </div>
+    <div class="footer-right">
+      <strong>NodePulse · 0.0.1</strong><br>
+      定时刷新 · 不做登录 · 不保存访客数据<br>
+      免费公共节点有风险，请自行判断。
+    </div>
+  </footer>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script id="snapshot-data" type="application/json">{"name":"NodePulse","version":"0.0.1","generated_at":"2026-12-25T03:05:58+08:00","generated_unix":1798139258,"sources":[{"name":"ermaozi/get_subscribe","url":"https://raw.githubusercontent.com/ermaozi/get_subscribe/main/subscribe/clash.yml","ok":true,"count":380,"error":""},{"name":"anaer/Sub","url":"https://raw.githubusercontent.com/anaer/Sub/main/clash.yaml","ok":true,"count":2464,"error":""},{"name":"ripaojiedian/freenode","url":"https://raw.githubusercontent.com/ripaojiedian/freenode/main/clash","ok":true,"count":22,"error":""},{"name":"chengaopan/AutoMergePublicNodes","url":"https://raw.githubusercontent.com/chengaopan/AutoMergePublicNodes/master/list.yml","ok":true,"count":228,"error":""}],"total_collected":2861,"alive":32,"nodes":[{"name":"FR-01","region":"法国","region_code":"FR","flag":"🇫🇷","type":"hysteria","server":"163.172.117.163","port":36699,"delay_ms":156},{"name":"DE-01","region":"德国","region_code":"DE","flag":"🇩🇪","type":"vmess","server":"57.131.151.126","port":4443,"delay_ms":158},{"name":"FR-02","region":"法国","region_code":"FR","flag":"🇫🇷","type":"hysteria","server":"195.154.44.227","port":55668,"delay_ms":171},{"name":"XX-01","region":"其他","region_code":"XX","flag":"🌐","type":"hysteria","server":"62.210.70.191","port":33221,"delay_ms":173},{"name":"US-01","region":"美国","region_code":"US","flag":"🇺🇸","type":"hysteria","server":"198.200.57.142","port":22335,"delay_ms":182},{"name":"NL-01","region":"荷兰","region_code":"NL","flag":"🇳🇱","type":"http","server":"149.36.51.129","port":443,"delay_ms":195},{"name":"ES-01","region":"西班牙","region_code":"ES","flag":"🇪🇸","type":"vmess","server":"151.247.78.35","port":1270,"delay_ms":195},{"name":"DE-02","region":"德国","region_code":"DE","flag":"🇩🇪","type":"vmess","server":"95.177.109.35","port":1270,"delay_ms":198},{"name":"DE-03","region":"德国","region_code":"DE","flag":"🇩🇪","type":"ss","server":"95.177.109.35","port":19999,"delay_ms":202},{"name":"US-02","region":"美国","region_code":"US","flag":"🇺🇸","type":"hysteria","server":"137.175.82.44","port":20022,"delay_ms":211},{"name":"US-03","region":"美国","region_code":"US","flag":"🇺🇸","type":"vmess","server":"68.67.199.44","port":1270,"delay_ms":211},{"name":"DE-04","region":"德国","region_code":"DE","flag":"🇩🇪","type":"vmess","server":"64.204.147.53","port":1270,"delay_ms":221},{"name":"US-04","region":"美国","region_code":"US","flag":"🇺🇸","type":"hysteria","server":"204.202.24.21","port":35678,"delay_ms":226},{"name":"DE-05","region":"德国","region_code":"DE","flag":"🇩🇪","type":"vmess","server":"64.204.147.69","port":11371,"delay_ms":226},{"name":"DE-06","region":"德国","region_code":"DE","flag":"🇩🇪","type":"anytls","server":"de004.fjolskylduoryggisverndar.com","port":443,"delay_ms":233},{"name":"DE-07","region":"德国","region_code":"DE","flag":"🇩🇪","type":"vmess","server":"64.204.147.161","port":1270,"delay_ms":233},{"name":"IT-01","region":"意大利","region_code":"IT","flag":"🇮🇹","type":"vmess","server":"202.50.253.69","port":11371,"delay_ms":245},{"name":"DE-08","region":"德国","region_code":"DE","flag":"🇩🇪","type":"vmess","server":"64.204.147.89","port":1270,"delay_ms":249},{"name":"XX-02","region":"其他","region_code":"XX","flag":"🌐","type":"vmess","server":"82.110.60.6","port":11371,"delay_ms":252},{"name":"US-05","region":"美国","region_code":"US","flag":"🇺🇸","type":"hysteria","server":"137.175.82.42","port":20022,"delay_ms":275},{"name":"US-06","region":"美国","region_code":"US","flag":"🇺🇸","type":"vmess","server":"188.208.48.8","port":1270,"delay_ms":290},{"name":"US-07","region":"美国","region_code":"US","flag":"🇺🇸","type":"hysteria","server":"137.175.82.41","port":20022,"delay_ms":291},{"name":"DE-09","region":"德国","region_code":"DE","flag":"🇩🇪","type":"vless","server":"fi2.relayhub.icu","port":8443,"delay_ms":324},{"name":"BR-01","region":"巴西","region_code":"BR","flag":"🇧🇷","type":"ss","server":"151.244.213.27","port":19999,"delay_ms":328},{"name":"BR-02","region":"巴西","region_code":"BR","flag":"🇧🇷","type":"ss","server":"151.244.213.9","port":19999,"delay_ms":330},{"name":"BR-03","region":"巴西","region_code":"BR","flag":"🇧🇷","type":"vmess","server":"151.244.213.51","port":11371,"delay_ms":332},{"name":"BR-04","region":"巴西","region_code":"BR","flag":"🇧🇷","type":"vmess","server":"151.244.213.42","port":11371,"delay_ms":341},{"name":"RU-01","region":"俄罗斯","region_code":"RU","flag":"🇷🇺","type":"vless","server":"cdn.dobrotogether.fun","port":443,"delay_ms":346},{"name":"BR-05","region":"巴西","region_code":"BR","flag":"🇧🇷","type":"vmess","server":"151.244.213.24","port":11371,"delay_ms":348},{"name":"KR-01","region":"韩国","region_code":"KR","flag":"🇰🇷","type":"ss","server":"43.203.181.82","port":8443,"delay_ms":439},{"name":"US-08","region":"美国","region_code":"US","flag":"🇺🇸","type":"vless","server":"us1.relaysurf.icu","port":8443,"delay_ms":622},{"name":"DE-10","region":"德国","region_code":"DE","flag":"🇩🇪","type":"ss","server":"34.241.244.177","port":443,"delay_ms":859}],"subscription_path":"clash.yaml","probe_error":"","note":"公开免费节点只做过延迟探测，随时可能失效；请勿用于登录敏感账号或输入支付信息。"}</script>
+<script>
+const SUB_URL = "https://badhope.github.io/nodepulse/clash.yaml";
+let data = { generated_at: "", sources: [], total_collected: 0, alive: 0, nodes: [] };
+try { data = JSON.parse(document.getElementById("snapshot-data").textContent); } catch (e) {}
+let activeRegion = "", activeType = "", queryText = "";
+
+const el = (id) => document.getElementById(id);
+function showToast(msg) {
+  const t = el("toast"); t.textContent = msg; t.classList.add("show");
+  clearTimeout(window.__toastTimer);
+  window.__toastTimer = setTimeout(() => t.classList.remove("show"), 2200);
+}
+function formatTime(iso) {
+  if (!iso) return "—";
+  const d = new Date(iso);
+  if (isNaN(d)) return iso;
+  const p = (n) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+function delayClass(ms) { return ms <= 500 ? "" : ms <= 1100 ? "mid" : "slow"; }
+function renderStats() {
+  const total = Number(data.total_collected || 0);
+  const alive = Number(data.alive || (data.nodes || []).length || 0);
+  el("stat-total").textContent = total ? total.toLocaleString() : "—";
+  el("stat-alive").innerHTML = `${alive}<small>个</small>`;
+  el("stat-time").textContent = formatTime(data.generated_at);
+  el("stat-rate").textContent = total ? (alive * 100 / total).toFixed(1) + "%" : "—";
+  const s = el("sources");
+  s.innerHTML = "";
+  (data.sources || []).forEach(it => {
+    const i = document.createElement("span");
+    i.className = "source";
+    i.textContent = `${it.name || "source"} · ${it.ok === false ? "失败" : (it.count || 0)}`;
+    s.appendChild(i);
+  });
+}
+function populateFilters() {
+  const regions = new Set(), types = new Set();
+  (data.nodes || []).forEach(n => { if (n.region) regions.add(n.region); if (n.type) types.add(n.type); });
+  const fr = el("filter-region"), ft = el("filter-type");
+  const curR = fr.value, curT = ft.value;
+  fr.innerHTML = '<option value="">全部地区</option>';
+  [...regions].sort((a, b) => a.localeCompare(b, "zh")).forEach(r => { const o = document.createElement("option"); o.value = r; o.textContent = r; fr.appendChild(o); });
+  ft.innerHTML = '<option value="">全部协议</option>';
+  [...types].sort().forEach(t => { const o = document.createElement("option"); o.value = t; o.textContent = t; ft.appendChild(o); });
+  fr.value = curR; ft.value = curT;
+}
+function renderNodes() {
+  const box = el("nodes");
+  box.innerHTML = "";
+  const all = data.nodes || [];
+  const q = queryText.trim().toLowerCase();
+  const filtered = all.filter(n => {
+    if (activeRegion && n.region !== activeRegion) return false;
+    if (activeType && n.type !== activeType) return false;
+    if (!q) return true;
+    return [n.name, n.region, n.region_code, n.type, n.server, n.port, n.delay_ms].join(" ").toLowerCase().includes(q);
+  }).sort((a, b) => (a.delay_ms || 99999) - (b.delay_ms || 99999));
+  el("visible-count").textContent = `${filtered.length} / ${all.length} 个节点`;
+  if (!filtered.length) {
+    const empty = document.createElement("div");
+    empty.className = "empty";
+    empty.textContent = all.length ? "这个筛选条件下没有节点，换个关键词试试。" : "还没有存活节点。等下一轮采集刷新后再来看看。";
+    box.appendChild(empty);
+    return;
+  }
+  for (const n of filtered) {
+    const card = document.createElement("article");
+    card.className = "node";
+    const top = document.createElement("div"); top.className = "node-top";
+    const left = document.createElement("div");
+    const name = document.createElement("div"); name.className = "node-name";
+    name.textContent = `${n.flag || "🌐"} ${n.name}`;
+    const region = document.createElement("div"); region.className = "node-region";
+    region.textContent = `${n.region || "其他"} · ${n.type || "proxy"}`;
+    left.appendChild(name); left.appendChild(region);
+    const delay = document.createElement("span"); delay.className = "delay " + delayClass(n.delay_ms || 9999);
+    delay.textContent = `${n.delay_ms || "?"} ms`;
+    top.appendChild(left); top.appendChild(delay);
+    const bottom = document.createElement("div"); bottom.className = "node-bottom";
+    const badge = document.createElement("span"); badge.className = "badge";
+    badge.textContent = n.type || "proxy";
+    const server = document.createElement("span"); server.className = "server";
+    server.textContent = `${n.server}:${n.port}`;
+    bottom.appendChild(badge); bottom.appendChild(server);
+    card.appendChild(top); card.appendChild(bottom);
+    box.appendChild(card);
+  }
+}
+function render() {
+  renderStats();
+  populateFilters();
+  renderNodes();
+  const alive = Number(data.alive || (data.nodes || []).length || 0);
+  el("hint").textContent = alive
+    ? `最近一次采集在 ${formatTime(data.generated_at)} 完成。延迟为探测值，仅供参考；公共节点随时可能失效。`
+    : "还没有可展示的数据，等采集脚本跑完第一轮。";
+}
+async function reloadData(manual = false) {
+  try {
+    const r = await fetch(`./data.json?ts=${Date.now()}`, { cache: "no-store" });
+    if (!r.ok) throw new Error(String(r.status));
+    data = await r.json();
+    render();
+    if (manual) showToast("已读取最新采集结果");
+  } catch (e) {
+    if (manual) showToast("当前是内置快照，联网后再试");
+    else el("hint").textContent = "当前展示内置快照；部署到 GitHub Pages 后会读取最新 data.json。";
+  }
+}
+el("search").addEventListener("input", e => { queryText = e.target.value; renderNodes(); });
+el("filter-region").addEventListener("change", e => { activeRegion = e.target.value; renderNodes(); });
+el("filter-type").addEventListener("change", e => { activeType = e.target.value; renderNodes(); });
+el("reload").addEventListener("click", () => reloadData(true));
+el("copy-sub").addEventListener("click", async () => {
+  try {
+    await navigator.clipboard.writeText(SUB_URL);
+    showToast("订阅链接已复制");
+  } catch (e) {
+    const ta = document.createElement("textarea"); ta.value = SUB_URL; document.body.appendChild(ta); ta.select();
+    try { document.execCommand("copy"); showToast("订阅链接已复制"); } catch (_) { showToast("复制失败，请手动复制"); }
+    ta.remove();
+  }
+});
+render();
+reloadData(false);
+</script>
+</body>
+</html>
