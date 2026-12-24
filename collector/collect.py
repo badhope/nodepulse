@@ -43,7 +43,39 @@ SOURCES = [
         "name": "chengaopan/AutoMergePublicNodes",
         "url": "https://raw.githubusercontent.com/chengaopan/AutoMergePublicNodes/master/list.yml",
     },
+    {
+        "name": "peasoft/NoMoreWalls",
+        "url": "https://raw.githubusercontent.com/peasoft/NoMoreWalls/master/list.yml",
+    },
+    {
+        "name": "zhangkaiitugithub/passcro",
+        "url": "https://raw.githubusercontent.com/zhangkaiitugithub/passcro/main/speednodes.yaml",
+    },
+    {
+        "name": "ermaozi01/free_clash_vpn",
+        "url": "https://raw.githubusercontent.com/ermaozi01/free_clash_vpn/main/subscribe/clash.yml",
+    },
+    {
+        "name": "mahdibland/V2RayAggregator",
+        "url": "https://raw.githubusercontent.com/mahdibland/V2RayAggregator/master/Eternity.yml",
+    },
+    {
+        "name": "ts-sf/fly",
+        "url": "https://raw.githubusercontent.com/ts-sf/fly/main/clash",
+    },
+    {
+        "name": "free18/v2ray",
+        "url": "https://raw.githubusercontent.com/free18/v2ray/main/c.yaml",
+    },
 ]
+
+# 订阅策略组里地区的展示顺序：常用的放前面，其余按节点数排序。
+REGION_ORDER = [
+    "HK", "TW", "JP", "SG", "US", "GB", "DE", "FR", "NL", "CA", "AU", "KR",
+    "RU", "IN", "TR", "BR", "UA", "ES", "IT", "PL", "MX", "SE", "CH", "FI",
+    "AR", "VN", "TH", "MY", "PH", "ID", "AE", "XX",
+]
+VERSION = "0.0.2"
 
 SUPPORTED_TYPES = {
     "vmess", "vless", "trojan", "ss", "ssr", "hysteria", "hysteria2",
@@ -155,7 +187,7 @@ def fetch_source(src: dict, timeout: int = 30) -> tuple[list[dict], dict]:
         r = requests.get(
             src["url"],
             timeout=timeout,
-            headers={"User-Agent": "NodePulse/0.0.1 (+https://github.com/badhope/nodepulse)"},
+            headers={"User-Agent": "NodePulse/0.0.2 (+https://github.com/badhope/nodepulse)"},
         )
         r.raise_for_status()
         text = r.text
@@ -185,7 +217,7 @@ def fetch_source(src: dict, timeout: int = 30) -> tuple[list[dict], dict]:
         return [], info
 
 
-def normalize_proxies(rows_by_source: list[list[dict]], limit: int = 3500) -> list[dict]:
+def normalize_proxies(rows_by_source: list[list[dict]], limit: int = 6000) -> list[dict]:
     merged: list[dict] = []
     seen: set[str] = set()
     used_names: dict[str, int] = {}
@@ -281,25 +313,55 @@ def wait_controller(ctrl_port: int, proc: subprocess.Popen, timeout: float = 25.
 
 
 def probe_nodes(proxies: list[dict], mihomo_bin: str, timeout_ms: int = 4000, workers: int = 64) -> tuple[list[dict], str]:
-    ctrl_port = free_port()
-    mixed_port = free_port()
+    """Start a throwaway Mihomo, probe every proxy, and tolerate a few malformed entries.
+
+    A single unparsable proxy would normally make Mihomo refuse to start. When that
+    happens we drop the proxy named in the error log and retry, instead of losing
+    the whole refresh.
+    """
+    active = list(proxies)
     tmpdir = Path(tempfile.mkdtemp(prefix="nodepulse-"))
     cfg_path = tmpdir / "probe.yaml"
     log_path = tmpdir / "mihomo.log"
+    ctrl_port = free_port()
+    mixed_port = free_port()
+    proc: subprocess.Popen | None = None
+    dropped = 0
     try:
-        cfg_path.write_text(
-            yaml.safe_dump(probe_config(proxies, ctrl_port, mixed_port), allow_unicode=True, sort_keys=False),
-            encoding="utf-8",
-        )
-        with open(log_path, "wb") as log:
-            proc = subprocess.Popen(
-                [mihomo_bin, "-f", str(cfg_path), "-d", str(tmpdir)],
-                stdout=log, stderr=subprocess.STDOUT,
+        for _attempt in range(15):
+            cfg_path.write_text(
+                yaml.safe_dump(probe_config(active, ctrl_port, mixed_port), allow_unicode=True, sort_keys=False),
+                encoding="utf-8",
             )
+            with open(log_path, "wb") as log:
+                proc = subprocess.Popen(
+                    [mihomo_bin, "-f", str(cfg_path), "-d", str(tmpdir)],
+                    stdout=log, stderr=subprocess.STDOUT,
+                )
+            if wait_controller(ctrl_port, proc, timeout=35.0):
+                break
+            tail = log_path.read_text("utf-8", errors="ignore")[-2000:]
+            if proc.poll() is None:
+                proc.terminate()
+                try:
+                    proc.wait(timeout=3)
+                except Exception:
+                    proc.kill()
+            proc = None
+            hit = [p for p in active if p.get("name") and p["name"] in tail]
+            if not hit or len(active) <= 1:
+                return [], f"mihomo failed to start: {tail[-600:]}"
+            # Drop the longest matching name first; names are usually descriptive.
+            bad = max(hit, key=lambda x: len(x["name"]))
+            active = [p for p in active if p is not bad]
+            dropped += 1
+        else:
+            return [], "mihomo failed to start after dropping too many invalid proxies"
+
+        if dropped:
+            print(f"dropped {dropped} invalid proxies before probing")
+
         try:
-            if not wait_controller(ctrl_port, proc):
-                tail = log_path.read_text("utf-8", errors="ignore")[-800:]
-                return [], f"mihomo failed to start: {tail}"
             test_url = "https://www.gstatic.com/generate_204"
 
             def test_one(name: str) -> dict | None:
@@ -319,37 +381,54 @@ def probe_nodes(proxies: list[dict], mihomo_bin: str, timeout_ms: int = 4000, wo
 
             results: list[dict] = []
             with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as ex:
-                futs = [ex.submit(test_one, p["name"]) for p in proxies]
+                futs = [ex.submit(test_one, p["name"]) for p in active]
                 for fut in concurrent.futures.as_completed(futs):
                     r = fut.result()
                     if r:
                         results.append(r)
             return results, ""
         finally:
-            try:
-                proc.terminate()
-                proc.wait(timeout=4)
-            except Exception:
+            if proc is not None:
                 try:
-                    proc.kill()
+                    proc.terminate()
+                    proc.wait(timeout=4)
                 except Exception:
-                    pass
+                    try:
+                        proc.kill()
+                    except Exception:
+                        pass
     finally:
         shutil.rmtree(tmpdir, ignore_errors=True)
 
 
-def build_named_nodes(proxies: list[dict], probes: list[dict], max_alive: int = 120) -> tuple[list[dict], list[dict]]:
+def build_named_nodes(proxies: list[dict], probes: list[dict], max_alive: int = 200) -> tuple[list[dict], list[dict]]:
+    """Pick the alive nodes, keeping a soft per-region quota so one country doesn't hog the list."""
     probe_map = {x["name"]: x["delay_ms"] for x in probes}
     alive = sorted(
         [(p, probe_map[p["name"]]) for p in proxies if p["name"] in probe_map],
         key=lambda x: x[1],
-    )[:max_alive]
+    )
+    quota = max(8, max_alive // 10)
+    picked: list[tuple[dict, int, str, str, str]] = []
+    overflow: list[tuple[dict, int, str, str, str]] = []
+    region_counts: dict[str, int] = {}
+    for p, delay in alive:
+        zh, code, flag = detect_region(str(p.get("name") or ""))
+        row = (p, delay, zh, code, flag)
+        if region_counts.get(zh, 0) < quota:
+            region_counts[zh] = region_counts.get(zh, 0) + 1
+            picked.append(row)
+        else:
+            overflow.append(row)
+    if len(picked) < max_alive:
+        picked.extend(overflow[: max_alive - len(picked)])
+    picked = picked[:max_alive]
+    picked.sort(key=lambda x: x[1])
 
     code_counts: dict[str, int] = {}
     out_meta: list[dict] = []
     out_proxies: list[dict] = []
-    for p, delay in alive:
-        zh, code, flag = detect_region(str(p.get("name") or ""))
+    for p, delay, zh, code, flag in picked:
         idx = code_counts.get(code, 0) + 1
         code_counts[code] = idx
         clean_name = f"{code}-{idx:02d}"
@@ -373,8 +452,47 @@ def grouped_subscription_paths() -> list[dict]:
     return []
 
 
-def write_subscription(alive_proxies: list[dict], dest: Path, generated_at: str) -> None:
+def write_subscription(alive_proxies: list[dict], alive_meta: list[dict], dest: Path, generated_at: str) -> None:
     names = [p["name"] for p in alive_proxies]
+    meta_by_name = {m["name"]: m for m in alive_meta}
+    by_region: dict[str, dict] = {}
+    for p in alive_proxies:
+        m = meta_by_name[p["name"]]
+        slot = by_region.setdefault(m["region_code"], {"zh": m["region"], "flag": m["flag"], "names": []})
+        slot["names"].append(p["name"])
+
+    def region_sort_key(code: str):
+        if code in REGION_ORDER:
+            return (0, REGION_ORDER.index(code), 0, code)
+        return (1, 0, -len(by_region[code]["names"]), code)
+
+    region_codes = sorted(by_region, key=region_sort_key)
+    region_groups = [f"{by_region[c]['flag']} {by_region[c]['zh']}" for c in region_codes]
+    probe_url = "https://www.gstatic.com/generate_204"
+
+    groups: list[dict] = [
+        {"name": "PROXY", "type": "select", "proxies": ["AUTO", *region_groups, "DIRECT"]},
+        {
+            "name": "AUTO",
+            "type": "url-test",
+            "url": probe_url,
+            "interval": 300,
+            "timeout": 5000,
+            "tolerance": 80,
+            "proxies": names,
+        },
+    ]
+    for code in region_codes:
+        info = by_region[code]
+        groups.append({
+            "name": f"{info['flag']} {info['zh']}",
+            "type": "url-test",
+            "url": probe_url,
+            "interval": 300,
+            "timeout": 5000,
+            "tolerance": 80,
+            "proxies": info["names"],
+        })
     cfg = {
         "mixed-port": 7890,
         "allow-lan": False,
@@ -385,26 +503,54 @@ def write_subscription(alive_proxies: list[dict], dest: Path, generated_at: str)
         "unified-delay": True,
         "tcp-concurrent": True,
         "proxies": alive_proxies,
-        "proxy-groups": [
-            {"name": "PROXY", "type": "select", "proxies": ["AUTO", *names]},
-            {
-                "name": "AUTO",
-                "type": "url-test",
-                "url": "https://www.gstatic.com/generate_204",
-                "interval": 300,
-                "timeout": 5000,
-                "tolerance": 80,
-                "proxies": names,
-            },
+        "proxy-groups": groups,
+        "rules": [
+            "DOMAIN-SUFFIX,cn,DIRECT",
+            "GEOIP,CN,DIRECT",
+            "MATCH,PROXY",
         ],
-        "rules": ["MATCH,PROXY"],
     }
     header = (
         "# NodePulse 自动收集订阅\n"
         f"# 生成时间: {generated_at}\n"
+        f"# 节点: {len(names)} 个，覆盖 {len(region_codes)} 个地区\n"
+        "# 策略组: PROXY(手动) / AUTO(自动测速) / 各地区分组\n"
         "# 来源: 公开 GitHub 订阅，仅做过存活探测；公共节点不要登录敏感账号、不要输入密码/验证码/绑卡。\n"
     )
     dest.write_text(header + yaml.safe_dump(cfg, allow_unicode=True, sort_keys=False), encoding="utf-8")
+
+
+def summarize_nodes(alive_meta: list[dict]) -> tuple[list[dict], list[dict]]:
+    region_acc: dict[str, dict] = {}
+    type_acc: dict[str, int] = {}
+    for n in alive_meta:
+        code = n.get("region_code") or "XX"
+        slot = region_acc.setdefault(code, {
+            "region": n.get("region") or "其他",
+            "region_code": code,
+            "flag": n.get("flag") or "🌐",
+            "count": 0,
+            "delay_sum": 0,
+            "min_delay": n.get("delay_ms", 0),
+        })
+        slot["count"] += 1
+        slot["delay_sum"] += int(n.get("delay_ms") or 0)
+        slot["min_delay"] = min(slot["min_delay"], int(n.get("delay_ms") or 0))
+        t = str(n.get("type") or "proxy")
+        type_acc[t] = type_acc.get(t, 0) + 1
+    by_region = []
+    for code, slot in region_acc.items():
+        by_region.append({
+            "region": slot["region"],
+            "region_code": code,
+            "flag": slot["flag"],
+            "count": slot["count"],
+            "avg_delay": int(round(slot["delay_sum"] / slot["count"])),
+            "min_delay": slot["min_delay"],
+        })
+    by_region.sort(key=lambda x: (-x["count"], x["avg_delay"], x["region_code"]))
+    by_type = [{"type": t, "count": c} for t, c in sorted(type_acc.items(), key=lambda x: (-x[1], x[0]))]
+    return by_region, by_type
 
 
 def build_snapshot(
@@ -413,15 +559,20 @@ def build_snapshot(
     alive_meta: list[dict],
     generated_at: str,
     probe_error: str,
+    history: list[dict] | None = None,
 ) -> dict:
+    by_region, by_type = summarize_nodes(alive_meta)
     return {
         "name": "NodePulse",
-        "version": "0.0.1",
+        "version": VERSION,
         "generated_at": generated_at,
         "generated_unix": int(now_cst().timestamp()),
         "sources": source_infos,
         "total_collected": total_collected,
         "alive": len(alive_meta),
+        "by_region": by_region,
+        "by_type": by_type,
+        "history": history or [],
         "nodes": alive_meta,
         "subscription_path": "clash.yaml",
         "probe_error": probe_error,
@@ -449,7 +600,7 @@ def main() -> int:
     ap.add_argument("--mihomo", default=os.environ.get("MIHOMO_BIN", ""))
     ap.add_argument("--timeout-ms", type=int, default=4000)
     ap.add_argument("--workers", type=int, default=64)
-    ap.add_argument("--max-alive", type=int, default=120)
+    ap.add_argument("--max-alive", type=int, default=200)
     args = ap.parse_args()
 
     root = Path(args.project_root)
@@ -495,9 +646,20 @@ def main() -> int:
         return 1
 
     generated_at = now_cst().isoformat(timespec="seconds")
-    write_subscription(alive_proxies, site / "clash.yaml", generated_at)
-    snapshot = build_snapshot(source_infos, len(proxies), alive_meta, generated_at, probe_err)
-    (site / "data.json").write_text(json.dumps(snapshot, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    data_path = site / "data.json"
+    history: list[dict] = []
+    if data_path.exists():
+        try:
+            old = json.loads(data_path.read_text("utf-8"))
+            history = [h for h in (old.get("history") or []) if isinstance(h, dict) and h.get("t")]
+        except Exception:
+            history = []
+    history = [h for h in history if h.get("t") != generated_at][-95:]
+    history.append({"t": generated_at, "alive": len(alive_meta), "total": len(proxies)})
+
+    write_subscription(alive_proxies, alive_meta, site / "clash.yaml", generated_at)
+    snapshot = build_snapshot(source_infos, len(proxies), alive_meta, generated_at, probe_err, history=history)
+    data_path.write_text(json.dumps(snapshot, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     index = site / "index.html"
     if index.exists():
         if not inject_snapshot(index, snapshot):

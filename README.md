@@ -2,28 +2,36 @@
 
 把公开订阅源里的 Clash 节点收集起来，筛掉沉睡的，留下还在呼吸的。
 
-NodePulse 是一个自动刷新的免费节点站：每 30 分钟从公开 GitHub 订阅源拉取节点，合并去重，用 Mihomo 逐节点测延迟，只发布存活的节点，并同时生成一份可以直接导入 Clash / Mihomo 的订阅文件。
+NodePulse 是一个自动刷新的免费节点站：每 30 分钟从 10 个公开 GitHub 订阅源拉取节点，合并去重，用 Mihomo 逐节点测延迟，只发布存活的节点，并同时生成一份可以直接导入 Clash / Mihomo 的订阅文件。
 
 - 站点：https://badhope.github.io/nodepulse/
 - Clash 订阅：https://badhope.github.io/nodepulse/clash.yaml
-- 版本：0.0.1
+- 版本：0.0.2
 
 ## 它做什么
 
-1. 并发拉取 4 个公开订阅源，兼容 YAML 与 Base64 编码的订阅。
+1. 并发拉取 10 个公开订阅源，兼容 YAML 与 Base64 编码的订阅。
 2. 清洗节点名称，过滤私网/本机地址，按协议指纹去重，并保证节点名唯一。
-3. 生成临时 Mihomo 配置，通过本地控制接口逐节点探测 `https://www.gstatic.com/generate_204`。
-4. 按延迟排序，选出存活节点，重命名成 `US-01`、`DE-01` 这样的短名。
-5. 写入 `site/clash.yaml` 与 `site/data.json`，同时把快照嵌入 `site/index.html`，让页面即使不能 `fetch` 也能先显示上一轮结果。
-6. GitHub Actions 每 30 分钟重复以上流程，并把 `site/` 发布到 GitHub Pages。
+3. 生成临时 Mihomo 配置，通过本地控制接口逐节点探测 `https://www.gstatic.com/generate_204`；个别格式有问题的节点会让 Mihomo 拒绝启动，脚本会自动剔除错误日志里点名的节点后重试。
+4. 按延迟排序，选出存活节点（默认最多 200 个）；每个地区有软配额，避免被单一国家刷屏。
+5. 重命名成 `US-01`、`DE-01` 这样的短名，并写出一份按地区分组的 `clash.yaml`：
+   - `PROXY`：手动总入口，含 `AUTO`、各地区分组与 `DIRECT`
+   - `AUTO`：全部节点自动测速
+   - `🇺🇸 美国`、`🇩🇪 德国`……：每个地区一个 url-test 分组
+   - 规则：国内域名 / `GEOIP,CN` 直连，其余走 `PROXY`
+6. 写入 `site/clash.yaml` 与 `site/data.json`（含地区分布、协议分布和最近 96 次存活历史），同时把快照嵌入 `site/index.html`，页面即使不能 `fetch` 也能先显示上一轮结果。
+7. GitHub Actions 每 30 分钟重复以上流程，把运行摘要写进 Actions 页面，并把 `site/` 发布到 GitHub Pages。
 
 ## 页面
 
-- 暗纸色与墨绿、衬线标题的静态页面，不依赖任何前端框架。
-- 统计卡片显示累计收集、当前存活、上次刷新与存活率。
-- 支持按地区、协议筛选和按名称/地区/IP/协议搜索。
-- 提供订阅链接复制与 `clash.yaml` 下载。
-- 移动端自适应。
+- 纸色与墨绿、衬线标题的静态页面，不依赖任何前端框架。
+- 统计卡片：累计收集、当前存活、上次刷新（附「x 分钟前」并自动更新）、存活率；超过 2 小时未刷新会标红提示。
+- 存活趋势条：最近 96 次采集的存活数量，悬停可看每次的时间与数量。
+- 地区分布胶囊：显示每个地区的节点数与平均延迟，点一下即可只看该地区。
+- 支持按地区、协议筛选，按名称/地区/IP/协议搜索，以及按延迟、地区、协议、名称排序。
+- 点击节点名可复制（方便在 Clash 里搜索选择）。
+- 「三步用起来」与常见问题，说明导入方法与使用风险。
+- 提供订阅链接复制与 `clash.yaml` 下载，移动端自适应。
 
 ## 本地运行
 
@@ -31,7 +39,7 @@ NodePulse 是一个自动刷新的免费节点站：每 30 分钟从公开 GitHu
 
 ```bash
 python3 -m pip install -r collector/requirements.txt
-python3 collector/collect.py --mihomo /path/to/mihomo --max-alive 120
+python3 collector/collect.py --mihomo /path/to/mihomo --max-alive 200
 ```
 
 常用参数：
@@ -42,7 +50,7 @@ python3 collector/collect.py --mihomo /path/to/mihomo --max-alive 120
 | `--mihomo` | `MIHOMO_BIN` 环境变量 | Mihomo 可执行文件路径 |
 | `--timeout-ms` | `4000` | 单节点延迟探测超时 |
 | `--workers` | `64` | 并发探测线程数 |
-| `--max-alive` | `120` | 最多保留的存活节点数 |
+| `--max-alive` | `200` | 最多保留的存活节点数 |
 
 如果所有订阅源都请求失败，或者没有任何节点通过探测，脚本会保留上一版 `clash.yaml` 与页面数据并返回非零，不会用空结果覆盖线上订阅。
 
@@ -52,7 +60,7 @@ python3 collector/collect.py --mihomo /path/to/mihomo --max-alive 120
 collector/collect.py          采集、去重、Mihomo 探测与写出
 collector/requirements.txt    Python 依赖
 site/index.html               静态页面（内联样式与脚本）
-site/data.json                最近一次采集快照（自动生成）
+site/data.json                最近一次采集快照（自动生成，含历史）
 site/clash.yaml               Clash / Mihomo 订阅（自动生成）
 .github/workflows/refresh.yml 定时采集与 Pages 部署
 ```
@@ -63,8 +71,30 @@ site/clash.yaml               Clash / Mihomo 订阅（自动生成）
 - [anaer/Sub](https://github.com/anaer/Sub)
 - [ripaojiedian/freenode](https://github.com/ripaojiedian/freenode)
 - [chengaopan/AutoMergePublicNodes](https://github.com/chengaopan/AutoMergePublicNodes)
+- [peasoft/NoMoreWalls](https://github.com/peasoft/NoMoreWalls)
+- [zhangkaiitugithub/passcro](https://github.com/zhangkaiitugithub/passcro)
+- [ermaozi01/free_clash_vpn](https://github.com/ermaozi01/free_clash_vpn)
+- [mahdibland/V2RayAggregator](https://github.com/mahdibland/V2RayAggregator)
+- [ts-sf/fly](https://github.com/ts-sf/fly)
+- [free18/v2ray](https://github.com/free18/v2ray)
 
 这些节点来自公开网络，不属于本项目，也不保证长期可用。NodePulse 只做收集、去重与延迟探测，不托管、不运营任何节点。
+
+## 更新记录
+
+### 0.0.2 · 2026-12-25
+
+- 订阅源从 4 个增加到 10 个，单轮唯一节点从约 2,860 个提升到约 3,240 个。
+- 默认最多保留 200 个存活节点，并为每个地区设置软配额（`max-alive / 10`，至少 8 个）。
+- `clash.yaml` 增加按地区划分的 url-test 分组，`PROXY` 里可以直接挑地区；补上国内直连规则。
+- 探测阶段遇到无法解析的节点时自动剔除并重试，不再因为一个坏节点丢掉整轮。
+- 快照新增地区分布（`by_region`）、协议分布（`by_type`）与最近 96 次存活历史（`history`）。
+- 页面新增存活趋势、地区分布胶囊、排序下拉、节点名复制、数据新鲜度提示、使用步骤与常见问题。
+- Actions 增加运行摘要（`GITHUB_STEP_SUMMARY`）。
+
+### 0.0.1 · 2026-12-25
+
+- 首个版本：4 个订阅源、Mihomo 探测、GitHub Pages 自动刷新。
 
 ## 免责声明
 

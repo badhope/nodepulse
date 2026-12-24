@@ -23,7 +23,7 @@ concurrency:
 jobs:
   refresh:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -47,7 +47,26 @@ jobs:
       - name: Collect and probe nodes
         env:
           MIHOMO_BIN: /usr/local/bin/mihomo
-        run: python3 collector/collect.py --project-root "$GITHUB_WORKSPACE" --max-alive 120
+        run: python3 collector/collect.py --project-root "$GITHUB_WORKSPACE" --max-alive 200
+
+      - name: Write run summary
+        run: |
+          python3 - <<'PY'
+          import json, os
+          d = json.load(open("site/data.json", encoding="utf-8"))
+          regions = "、".join(f"{r['region']} {r['count']}" for r in d.get("by_region", [])[:8])
+          lines = [
+              "## NodePulse refresh", "",
+              f"- 生成时间：{d.get('generated_at')}",
+              f"- 累计收集：{d.get('total_collected')}",
+              f"- 当前存活：{d.get('alive')}",
+              f"- 覆盖地区：{len(d.get('by_region', []))}（{regions}）",
+              f"- 历史采样：{len(d.get('history', []))}",
+              "",
+          ]
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:
+              f.write("\n".join(lines))
+          PY
 
       - name: Commit refreshed snapshot
         run: |
