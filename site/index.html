@@ -406,7 +406,7 @@ function formatShort(iso) {
 function minutesAgo() {
   const t = Number(data.generated_unix || 0) || (data.generated_at ? new Date(data.generated_at).getTime() / 1000 : 0);
   if (!t) return null;
-  return Math.max(0, Math.round(Date.now() / 1000 - t));
+  return Math.max(0, Math.round((Date.now() / 1000 - t) / 60));
 }
 function agoText(min) {
   if (min == null) return "";
