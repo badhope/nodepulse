@@ -472,12 +472,11 @@ function renderSpark() {
     return;
   }
   const vals = hist.map(h => Number(h.alive || 0));
-  const max = Math.max(...vals), min = Math.min(...vals);
-  const span = Math.max(1, max - min);
+  const max = Math.max(...vals, 1), min = Math.min(...vals);
   hist.forEach(h => {
     const bar = document.createElement("i");
     const v = Number(h.alive || 0);
-    bar.style.height = `${Math.max(8, Math.round((v - min) / span * 76 + 16))}%`;
+    bar.style.height = `${Math.max(6, Math.round(v / max * 100))}%`;
     bar.title = `${formatShort(h.t)} · 存活 ${v} / 收集 ${h.total || "—"}`;
     box.appendChild(bar);
   });
