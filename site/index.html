@@ -91,6 +91,7 @@
   .kpi-label { font-size: 12px; color: var(--muted); letter-spacing: .06em; }
   .kpi-value { font-family: "Noto Serif SC", "Songti SC", serif; font-size: 32px; line-height: 1.15; margin-top: 6px; font-weight: 700; font-variant-numeric: tabular-nums; }
   .kpi-value small { font-family: inherit; font-size: 13px; color: var(--muted); font-weight: 500; margin-left: 3px; }
+  .kpi-value.text { font-size: 24px; }
   .kpi-foot { font-size: 11px; color: var(--muted); margin-top: 5px; line-height: 1.5; }
 
   /* ===== 按钮 ===== */
@@ -224,6 +225,24 @@
   .mismatch-chip { appearance: none; border: 1px solid rgba(196, 90, 56, .35); background: #f7e6db; color: #8a3d24; border-radius: 999px; padding: 4px 10px; font: inherit; font-size: 11px; cursor: pointer; }
   .mismatch-chip:hover { background: #f0d8c8; }
 
+  /* ===== 地区 ===== */
+  .region-toolbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin: 2px 0 14px; }
+  .region-toolbar .meta { font-size: 12px; color: var(--muted); }
+  .region-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .region-card { appearance: none; font: inherit; color: inherit; text-align: left; background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 16px 18px 13px; cursor: pointer; display: flex; flex-direction: column; gap: 12px; transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease; min-width: 0; }
+  .region-card:hover { transform: translateY(-2px); border-color: rgba(196, 90, 56, .35); box-shadow: 0 12px 30px rgba(26, 48, 41, .08); }
+  .rg-top { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+  .rg-name { font-family: "Noto Serif SC", "Songti SC", serif; font-size: 21px; font-weight: 700; white-space: nowrap; }
+  .rg-name em { font-style: normal; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; color: var(--muted); font-weight: 500; margin-left: 5px; letter-spacing: .06em; }
+  .rg-count { font-size: 12px; color: var(--muted); white-space: nowrap; }
+  .rg-metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+  .rg-metric { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .rg-metric b { font-family: "Noto Serif SC", "Songti SC", serif; font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.2; white-space: nowrap; }
+  .rg-metric b small { font-family: inherit; font-size: 11px; color: var(--muted); font-weight: 500; margin-left: 1px; }
+  .rg-metric > span { font-size: 11px; color: var(--muted); }
+  .rg-foot { display: flex; justify-content: space-between; align-items: center; gap: 10px; border-top: 1px dashed var(--line); padding-top: 9px; font-size: 11px; color: var(--muted); }
+  .rg-foot b { color: var(--accent); font-weight: 700; white-space: nowrap; }
+
   /* ===== 订阅 ===== */
   .subscription { background: var(--ink); color: #f8f2e6; border-radius: 24px; padding: 26px 28px; display: grid; grid-template-columns: 1fr auto; gap: 20px; align-items: center; box-shadow: var(--shadow); position: relative; overflow: hidden; }
   .subscription::after { content: ""; position: absolute; right: -70px; top: -110px; width: 260px; height: 260px; border: 1px solid rgba(255,255,255,.12); border-radius: 50%; box-shadow: 0 0 0 35px rgba(255,255,255,.035), 0 0 0 70px rgba(255,255,255,.025); pointer-events: none; }
@@ -304,6 +323,7 @@
     .rank-exit { grid-area: exit; }
     .rank-svc { grid-area: svc; align-items: flex-end; }
     .rank-delay { display: none; }
+    .region-grid { grid-template-columns: 1fr; }
   }
   @media (max-width: 760px) {
     .topbar-inner { flex-wrap: wrap; gap: 6px 12px; padding: 10px 0 8px; }
@@ -320,7 +340,9 @@
     .kpi { padding: 12px 13px; border-radius: 14px; }
     .kpi-value { font-size: 26px; }
     .kpi-value small { font-size: 11px; }
+    .kpi-value.text { font-size: 18px; }
     .kpi-foot { font-size: 10px; }
+    .rg-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px; }
     .quick-bar .btn { flex: 1 1 calc(50% - 5px); }
     .quick-bar .label { flex: 1 0 100%; }
     .subscription { padding: 20px 18px; border-radius: 18px; }
@@ -349,6 +371,7 @@
     <nav class="nav" aria-label="主导航">
       <a class="tab active" href="#overview" data-view="overview">总览</a>
       <a class="tab" href="#nodes" data-view="nodes">节点<span class="cnt" id="tab-count-nodes"></span></a>
+      <a class="tab" href="#regions" data-view="regions">地区</a>
       <a class="tab" href="#check" data-view="check">体检</a>
       <a class="tab" href="#subscribe" data-view="subscribe">订阅</a>
       <a class="tab" href="#faq" data-view="faq">问答</a>
@@ -422,7 +445,7 @@
       <div class="panel">
         <div class="panel-head">
           <span class="panel-title">地区分布</span>
-          <span class="panel-meta">点一下只看这个地区</span>
+          <span class="panel-meta">点一下只看这个地区 · <a class="panel-link" href="#regions">按地区看 →</a></span>
         </div>
         <div class="region-chips" id="region-chips"></div>
       </div>
@@ -504,6 +527,29 @@
     <div class="nodes" id="nodes"></div>
   </section>
 
+  <!-- ================= 地区 ================= -->
+  <section class="view" data-view="regions" hidden>
+    <div class="view-head">
+      <div>
+        <div class="eyebrow">REGIONS</div>
+        <h1>按地区，翻着看</h1>
+        <p class="page-sub">每个地区的节点数、延迟、纯净分与服务可通情况一目了然；点卡片直接筛出该地区的节点。</p>
+      </div>
+      <div class="head-meta" id="region-head-meta">—</div>
+    </div>
+    <div class="kpis kpis-4" id="region-summary" aria-label="地区概况"></div>
+    <div class="region-toolbar">
+      <span class="meta" id="region-meta">—</span>
+      <select class="select" id="region-sort" aria-label="地区排序方式">
+        <option value="count">节点数从多到少</option>
+        <option value="delay">平均延迟从低到高</option>
+        <option value="purity">平均纯净分从高到低</option>
+        <option value="name">按地区名称</option>
+      </select>
+    </div>
+    <div class="region-grid" id="region-grid"></div>
+  </section>
+
   <!-- ================= 体检 ================= -->
   <section class="view" data-view="check" hidden>
     <div class="view-head">
@@ -560,6 +606,12 @@
         </select>
         <select class="select" id="check-service" aria-label="排行按服务筛选">
           <option value="">全部服务</option>
+        </select>
+        <select class="select" id="check-sort" aria-label="排行排序方式">
+          <option value="purity-desc">纯净度从高到低</option>
+          <option value="purity-asc">纯净度从低到高</option>
+          <option value="delay">延迟从低到高</option>
+          <option value="svc">可通服务从多到少</option>
         </select>
         <label class="toggle"><input type="checkbox" id="check-mismatch"> 只看地区不一致</label>
       </div>
@@ -699,7 +751,7 @@
       <div class="sources" id="sources"></div>
     </div>
     <div class="footer-right">
-      <strong>NodePulse · 0.0.5</strong><br>
+      <strong>NodePulse · 0.0.6</strong><br>
       定时刷新 · 不做登录 · 不保存访客数据<br>
       免费公共节点有风险，请自行判断。
     </div>
@@ -729,12 +781,16 @@ const SERVICES = [
 ];
 const GRADE_RANK = { A: 4, B: 3, C: 2, D: 1 };
 const GRADE_LABEL = { A: "A 级 · 纯净", B: "B 级 · 良好", C: "C 级 · 一般", D: "D 级 · 较差" };
-const VIEWS = ["overview", "nodes", "check", "subscribe", "faq"];
+const VIEWS = ["overview", "nodes", "regions", "check", "subscribe", "faq"];
+const SORT_MODES = ["delay", "delay-desc", "purity", "streak", "region", "type", "name"];
+const CHECK_SORTS = ["purity-desc", "purity-asc", "delay", "svc"];
+const REGION_SORTS = ["count", "delay", "purity", "name"];
 let data = { generated_at: "", sources: [], total_collected: 0, alive: 0, stable: 0, nodes: [], by_region: [], by_type: [], history: [] };
 try { data = JSON.parse(document.getElementById("snapshot-data").textContent); } catch (e) {}
 let activeRegion = "", activeType = "", queryText = "", sortMode = "delay", minStreak = 0, minGrade = "", activeService = "";
 let pageLimit = PAGE_SIZE;
-let checkGrade = "", checkService = "", checkMismatch = false, checkLimit = CHECK_PAGE_SIZE;
+let checkGrade = "", checkService = "", checkMismatch = false, checkLimit = CHECK_PAGE_SIZE, checkSort = "purity-desc";
+let regionSort = "count";
 
 const el = (id) => document.getElementById(id);
 function showToast(msg) {
@@ -810,19 +866,90 @@ function getQuality() {
   return computeQuality();
 }
 
-/* ===== 视图切换 ===== */
-function viewFromHash() {
-  const h = (location.hash || "").replace(/^#/, "");
-  return VIEWS.includes(h) ? h : "overview";
+/* ===== 视图切换（hash 路由 + 可分享筛选） ===== */
+function parseHash() {
+  const raw = (location.hash || "").replace(/^#/, "");
+  const cut = raw.indexOf("?");
+  const viewPart = cut >= 0 ? raw.slice(0, cut) : raw;
+  const query = cut >= 0 ? raw.slice(cut + 1) : "";
+  return { view: VIEWS.includes(viewPart) ? viewPart : "overview", params: new URLSearchParams(query) };
+}
+function nodesHash() {
+  const p = new URLSearchParams();
+  if (activeRegion) p.set("region", activeRegion);
+  if (activeType) p.set("type", activeType);
+  if (minGrade) p.set("grade", minGrade);
+  if (minStreak) p.set("streak", String(minStreak));
+  if (activeService) p.set("service", activeService);
+  if (sortMode && sortMode !== "delay") p.set("sort", sortMode);
+  if (queryText.trim()) p.set("q", queryText.trim());
+  const qs = p.toString();
+  return "#nodes" + (qs ? "?" + qs : "");
+}
+function checkHash() {
+  const p = new URLSearchParams();
+  if (checkGrade) p.set("grade", checkGrade);
+  if (checkService) p.set("service", checkService);
+  if (checkMismatch) p.set("mismatch", "1");
+  if (checkSort && checkSort !== "purity-desc") p.set("sort", checkSort);
+  const qs = p.toString();
+  return "#check" + (qs ? "?" + qs : "");
+}
+function regionsHash() {
+  return "#regions" + (regionSort && regionSort !== "count" ? "?sort=" + regionSort : "");
+}
+let __nodesHashTimer = null;
+function updateNodesHash() {
+  clearTimeout(__nodesHashTimer);
+  __nodesHashTimer = setTimeout(() => {
+    if (parseHash().view !== "nodes") return;
+    const h = nodesHash();
+    if (location.hash !== h) history.replaceState(null, "", h);
+  }, 160);
+}
+function updateCheckHash() {
+  if (parseHash().view !== "check") return;
+  const h = checkHash();
+  if (location.hash !== h) history.replaceState(null, "", h);
+}
+function applyHashState(view, params) {
+  if (view === "nodes") {
+    activeRegion = params.get("region") || "";
+    activeType = params.get("type") || "";
+    minGrade = ["A", "B", "C"].includes(params.get("grade") || "") ? params.get("grade") : "";
+    minStreak = Math.max(0, Math.min(9, Number(params.get("streak")) || 0));
+    activeService = SERVICES.some(s => s.id === params.get("service")) ? params.get("service") : "";
+    sortMode = SORT_MODES.includes(params.get("sort")) ? params.get("sort") : "delay";
+    queryText = params.get("q") || "";
+    pageLimit = PAGE_SIZE;
+    syncFilterControls();
+    renderRegionChips(); renderQuality(); renderFilterSummary(); renderNodes();
+  } else if (view === "check") {
+    checkGrade = ["A", "B", "C"].includes(params.get("grade") || "") ? params.get("grade") : "";
+    checkService = SERVICES.some(s => s.id === params.get("service")) ? params.get("service") : "";
+    checkMismatch = params.get("mismatch") === "1";
+    checkSort = CHECK_SORTS.includes(params.get("sort")) ? params.get("sort") : "purity-desc";
+    checkLimit = CHECK_PAGE_SIZE;
+    el("check-grade").value = checkGrade;
+    el("check-service").value = checkService;
+    el("check-mismatch").checked = checkMismatch;
+    el("check-sort").value = checkSort;
+    renderCheck();
+  } else if (view === "regions") {
+    regionSort = REGION_SORTS.includes(params.get("sort")) ? params.get("sort") : "count";
+    el("region-sort").value = regionSort;
+    renderRegions();
+  }
 }
 function applyView() {
-  const v = viewFromHash();
-  document.querySelectorAll(".view").forEach(sec => { sec.hidden = sec.dataset.view !== v; });
+  const { view, params } = parseHash();
+  document.querySelectorAll(".view").forEach(sec => { sec.hidden = sec.dataset.view !== view; });
   document.querySelectorAll(".tab").forEach(t => {
-    const on = t.dataset.view === v;
+    const on = t.dataset.view === view;
     t.classList.toggle("active", on);
     if (on) t.setAttribute("aria-current", "page"); else t.removeAttribute("aria-current");
   });
+  applyHashState(view, params);
   window.scrollTo(0, 0);
 }
 
@@ -977,6 +1104,107 @@ function renderQuality() {
   });
 }
 
+/* ===== 地区视图 ===== */
+function regionStats() {
+  const acc = {};
+  (data.nodes || []).forEach(n => {
+    const key = n.region || "其他";
+    let s = acc[key];
+    if (!s) s = acc[key] = { region: key, code: n.region_code || "XX", flag: n.flag || "🌐", count: 0, delay_sum: 0, min_delay: null, purity_sum: 0, purity_n: 0, a: 0, svc_sum: 0, svc_n: 0, mismatch: 0 };
+    s.count++;
+    if (Number(n.delay_ms)) {
+      s.delay_sum += Number(n.delay_ms);
+      s.min_delay = s.min_delay == null ? Number(n.delay_ms) : Math.min(s.min_delay, Number(n.delay_ms));
+    }
+    if (typeof n.purity === "number") { s.purity_sum += n.purity; s.purity_n++; }
+    if (n.grade === "A") s.a++;
+    if (Array.isArray(n.svc)) { s.svc_sum += n.svc.length; s.svc_n++; }
+    if (n.mismatch) s.mismatch++;
+  });
+  return Object.values(acc).map(s => ({
+    region: s.region, code: s.code, flag: s.flag, count: s.count,
+    avg_delay: s.delay_sum && s.count ? Math.round(s.delay_sum / s.count) : null,
+    min_delay: s.min_delay,
+    avg_purity: s.purity_n ? Math.round(s.purity_sum / s.purity_n) : null,
+    a_count: s.a,
+    avg_svc: s.svc_n ? s.svc_sum / s.svc_n : null,
+    mismatch: s.mismatch,
+  }));
+}
+function renderRegions() {
+  const stats = regionStats();
+  const sumBox = el("region-summary");
+  sumBox.innerHTML = "";
+  const grid = el("region-grid");
+  grid.innerHTML = "";
+  if (!stats.length) {
+    el("region-head-meta").textContent = "每 30 分钟更新";
+    el("region-meta").textContent = "还没有地区数据。";
+    grid.innerHTML = '<div class="empty">还没有可展示的地区数据，等下一轮采集刷新。</div>';
+    return;
+  }
+  const byCount = stats.slice().sort((a, b) => b.count - a.count || (a.avg_delay == null ? 9999 : a.avg_delay) - (b.avg_delay == null ? 9999 : b.avg_delay));
+  const byDelay = stats.filter(r => r.avg_delay != null).sort((a, b) => a.avg_delay - b.avg_delay);
+  const byPurity = stats.filter(r => r.avg_purity != null).sort((a, b) => b.avg_purity - a.avg_purity || b.count - a.count);
+  const totalNodes = stats.reduce((s, r) => s + r.count, 0);
+  const cards = [
+    { label: "覆盖地区", value: String(stats.length), unit: "个", foot: `共 ${totalNodes} 个存活节点` },
+    { label: "节点最多", value: `${byCount[0].flag} ${byCount[0].region}`, foot: `${byCount[0].count} 个节点 · 均 ${byCount[0].avg_delay == null ? "—" : byCount[0].avg_delay + " ms"}`, text: true },
+    { label: "延迟最低", value: byDelay[0] ? `${byDelay[0].flag} ${byDelay[0].region}` : "—", foot: byDelay[0] ? `平均 ${byDelay[0].avg_delay} ms · 最低 ${byDelay[0].min_delay} ms` : "暂无延迟数据", text: true },
+    { label: "纯净分最高", value: byPurity[0] ? `${byPurity[0].flag} ${byPurity[0].region}` : "—", foot: byPurity[0] ? `平均 ${byPurity[0].avg_purity} 分 · A 级 ${byPurity[0].a_count} 个` : "暂无体检数据", text: true },
+  ];
+  cards.forEach(c => {
+    const k = document.createElement("div"); k.className = "kpi";
+    const lb = document.createElement("div"); lb.className = "kpi-label"; lb.textContent = c.label;
+    const val = document.createElement("div"); val.className = "kpi-value" + (c.text ? " text" : "");
+    val.textContent = c.value;
+    if (c.unit) { const u = document.createElement("small"); u.textContent = c.unit; val.appendChild(u); }
+    const ft = document.createElement("div"); ft.className = "kpi-foot"; ft.textContent = c.foot;
+    k.append(lb, val, ft);
+    sumBox.appendChild(k);
+  });
+  const cmp = {
+    count: (a, b) => b.count - a.count || (a.avg_delay == null ? 9999 : a.avg_delay) - (b.avg_delay == null ? 9999 : b.avg_delay),
+    delay: (a, b) => (a.avg_delay == null ? 9999 : a.avg_delay) - (b.avg_delay == null ? 9999 : b.avg_delay),
+    purity: (a, b) => (b.avg_purity == null ? -1 : b.avg_purity) - (a.avg_purity == null ? -1 : a.avg_purity),
+    name: (a, b) => a.region.localeCompare(b.region, "zh"),
+  };
+  const list = stats.slice().sort(cmp[regionSort] || cmp.count);
+  el("region-head-meta").textContent = `数据来自 ${formatTime(data.generated_at)}`;
+  el("region-meta").textContent = `共 ${list.length} 个地区 · 点卡片查看该地区的节点`;
+  list.forEach(st => {
+    const card = document.createElement("button");
+    card.type = "button"; card.className = "region-card";
+    card.title = `只看 ${st.region} 的节点`;
+    const top = document.createElement("span"); top.className = "rg-top";
+    const nm = document.createElement("span"); nm.className = "rg-name";
+    nm.textContent = `${st.flag} ${st.region}`;
+    const code = document.createElement("em"); code.textContent = st.code; nm.appendChild(code);
+    const cnt = document.createElement("span"); cnt.className = "rg-count"; cnt.textContent = `${st.count} 个节点`;
+    top.append(nm, cnt);
+    const metrics = document.createElement("span"); metrics.className = "rg-metrics";
+    const metric = (v, unit, label) => {
+      const d = document.createElement("span"); d.className = "rg-metric";
+      const b = document.createElement("b"); b.textContent = v;
+      if (unit) { const u = document.createElement("small"); u.textContent = unit; b.appendChild(u); }
+      const s = document.createElement("span"); s.textContent = label;
+      d.append(b, s); metrics.appendChild(d);
+    };
+    metric(st.avg_delay == null ? "—" : String(st.avg_delay), "ms", "平均延迟");
+    metric(st.min_delay == null ? "—" : String(st.min_delay), "ms", "最低延迟");
+    metric(st.avg_purity == null ? "—" : String(st.avg_purity), "", "平均纯净分");
+    metric(st.avg_svc == null ? "—" : st.avg_svc.toFixed(1), "/12", "平均可通");
+    const foot = document.createElement("span"); foot.className = "rg-foot";
+    const left = document.createElement("span");
+    left.textContent = `A 级 ${st.a_count} 个` + (st.mismatch ? ` · 地区不一致 ${st.mismatch} 个` : "");
+    const right = document.createElement("b"); right.textContent = "查看节点 →";
+    foot.append(left, right);
+    card.append(top, metrics, foot);
+    card.addEventListener("click", () => showNodes({ region: st.region }));
+    grid.appendChild(card);
+  });
+}
+
 /* ===== 节点列表 ===== */
 function populateFilters() {
   const regions = new Set(), types = new Set();
@@ -1006,6 +1234,7 @@ function resetNodeFilters() {
   pageLimit = PAGE_SIZE;
   syncFilterControls();
   renderRegionChips(); renderQuality(); renderFilterSummary(); renderNodes();
+  updateNodesHash();
 }
 function showNodes(patch) {
   if (patch && "region" in patch) activeRegion = patch.region;
@@ -1017,7 +1246,8 @@ function showNodes(patch) {
   renderQuality();
   renderFilterSummary();
   renderNodes();
-  if (location.hash !== "#nodes") location.hash = "#nodes";
+  const h = nodesHash();
+  if (location.hash !== h) location.hash = h;
 }
 function renderFilterSummary() {
   const box = el("filter-summary");
@@ -1184,6 +1414,7 @@ function renderCheck() {
       el("check-service").value = checkService;
       checkLimit = CHECK_PAGE_SIZE;
       renderCheck();
+      updateCheckHash();
     });
     bars.appendChild(b);
   });
@@ -1192,7 +1423,13 @@ function renderCheck() {
   if (checkGrade) list = list.filter(n => (GRADE_RANK[n.grade] || 0) >= GRADE_RANK[checkGrade]);
   if (checkService) list = list.filter(n => Array.isArray(n.svc) && n.svc.includes(checkService));
   if (checkMismatch) list = list.filter(n => n.mismatch);
-  list.sort((a, b) => (b.purity == null ? -1 : b.purity) - (a.purity == null ? -1 : a.purity) || (a.delay_ms || 99999) - (b.delay_ms || 99999));
+  const checkCmp = {
+    "purity-desc": (a, b) => (b.purity == null ? -1 : b.purity) - (a.purity == null ? -1 : a.purity) || (a.delay_ms || 99999) - (b.delay_ms || 99999),
+    "purity-asc": (a, b) => (a.purity == null ? 999 : a.purity) - (b.purity == null ? 999 : b.purity) || (a.delay_ms || 99999) - (b.delay_ms || 99999),
+    "delay": (a, b) => (a.delay_ms || 99999) - (b.delay_ms || 99999) || (b.purity == null ? -1 : b.purity) - (a.purity == null ? -1 : a.purity),
+    "svc": (a, b) => (Array.isArray(b.svc) ? b.svc.length : -1) - (Array.isArray(a.svc) ? a.svc.length : -1) || (b.purity == null ? -1 : b.purity) - (a.purity == null ? -1 : a.purity),
+  };
+  list.sort(checkCmp[checkSort] || checkCmp["purity-desc"]);
   const shown = Math.min(list.length, checkLimit);
   el("check-count").textContent = `${list.length} / ${total} 个节点` + (list.length > shown ? ` · 已显示前 ${shown} 个` : "");
   const box = el("check-list");
@@ -1345,10 +1582,16 @@ function renderSources() {
 function render() {
   populateFilters();
   syncFilterControls();
+  el("check-grade").value = checkGrade;
+  el("check-service").value = checkService;
+  el("check-mismatch").checked = checkMismatch;
+  el("check-sort").value = checkSort;
+  el("region-sort").value = regionSort;
   renderOverview();
   renderRegionChips();
   renderSpark();
   renderQuality();
+  renderRegions();
   renderFilterSummary();
   renderNodes();
   renderCheck();
@@ -1381,16 +1624,25 @@ async function copyText(text, okMsg, fallback) {
 }
 
 /* ===== 事件绑定 ===== */
-el("search").addEventListener("input", e => { queryText = e.target.value; pageLimit = PAGE_SIZE; renderFilterSummary(); renderNodes(); });
-el("filter-region").addEventListener("change", e => { activeRegion = e.target.value; pageLimit = PAGE_SIZE; renderRegionChips(); renderFilterSummary(); renderNodes(); });
-el("filter-type").addEventListener("change", e => { activeType = e.target.value; pageLimit = PAGE_SIZE; renderFilterSummary(); renderNodes(); });
-el("filter-grade").addEventListener("change", e => { minGrade = e.target.value || ""; pageLimit = PAGE_SIZE; renderQuality(); renderFilterSummary(); renderNodes(); });
-el("filter-streak").addEventListener("change", e => { minStreak = Number(e.target.value) || 0; pageLimit = PAGE_SIZE; renderFilterSummary(); renderNodes(); });
-el("sort").addEventListener("change", e => { sortMode = e.target.value; pageLimit = PAGE_SIZE; renderNodes(); });
-el("check-grade").addEventListener("change", e => { checkGrade = e.target.value || ""; checkLimit = CHECK_PAGE_SIZE; renderCheck(); });
-el("check-service").addEventListener("change", e => { checkService = e.target.value || ""; checkLimit = CHECK_PAGE_SIZE; renderCheck(); });
-el("check-mismatch").addEventListener("change", e => { checkMismatch = e.target.checked; checkLimit = CHECK_PAGE_SIZE; renderCheck(); });
+el("search").addEventListener("input", e => { queryText = e.target.value; pageLimit = PAGE_SIZE; renderFilterSummary(); renderNodes(); updateNodesHash(); });
+el("filter-region").addEventListener("change", e => { activeRegion = e.target.value; pageLimit = PAGE_SIZE; renderRegionChips(); renderFilterSummary(); renderNodes(); updateNodesHash(); });
+el("filter-type").addEventListener("change", e => { activeType = e.target.value; pageLimit = PAGE_SIZE; renderFilterSummary(); renderNodes(); updateNodesHash(); });
+el("filter-grade").addEventListener("change", e => { minGrade = e.target.value || ""; pageLimit = PAGE_SIZE; renderQuality(); renderFilterSummary(); renderNodes(); updateNodesHash(); });
+el("filter-streak").addEventListener("change", e => { minStreak = Number(e.target.value) || 0; pageLimit = PAGE_SIZE; renderFilterSummary(); renderNodes(); updateNodesHash(); });
+el("sort").addEventListener("change", e => { sortMode = e.target.value; pageLimit = PAGE_SIZE; renderNodes(); updateNodesHash(); });
+el("check-grade").addEventListener("change", e => { checkGrade = e.target.value || ""; checkLimit = CHECK_PAGE_SIZE; renderCheck(); updateCheckHash(); });
+el("check-service").addEventListener("change", e => { checkService = e.target.value || ""; checkLimit = CHECK_PAGE_SIZE; renderCheck(); updateCheckHash(); });
+el("check-sort").addEventListener("change", e => { checkSort = e.target.value || "purity-desc"; checkLimit = CHECK_PAGE_SIZE; renderCheck(); updateCheckHash(); });
+el("check-mismatch").addEventListener("change", e => { checkMismatch = e.target.checked; checkLimit = CHECK_PAGE_SIZE; renderCheck(); updateCheckHash(); });
 el("check-more").addEventListener("click", () => { checkLimit += CHECK_PAGE_SIZE; renderCheck(); });
+el("region-sort").addEventListener("change", e => {
+  regionSort = e.target.value || "count";
+  renderRegions();
+  if (parseHash().view === "regions") {
+    const h = regionsHash();
+    if (location.hash !== h) history.replaceState(null, "", h);
+  }
+});
 el("reload").addEventListener("click", () => reloadData(true));
 el("copy-sub").addEventListener("click", () => copyText(SUB_URL, "订阅链接已复制", "复制失败，请手动复制"));
 el("copy-lite").addEventListener("click", () => copyText(LITE_URL, "轻量订阅链接已复制", "轻量订阅：" + LITE_URL));
