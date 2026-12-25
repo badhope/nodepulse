@@ -128,7 +128,7 @@ REGION_ORDER = [
     "RU", "IN", "TR", "BR", "UA", "ES", "IT", "PL", "MX", "SE", "CH", "FI",
     "AR", "VN", "TH", "MY", "PH", "ID", "AE", "CN", "XX",
 ]
-VERSION = "0.0.8"
+VERSION = "0.0.9"
 LITE_COUNT = 30
 
 # 体检：每批交给同一个 Mihomo 实例的存活节点数（每个节点开一个本地 mixed 监听口用于取出口 IP）
@@ -237,31 +237,109 @@ def flag_for_code(code: str) -> str:
     return "🌐"
 
 
-def ip_api_batch(ips: list[str], fields: str, timeout: int = 25) -> list[dict]:
-    """Query ip-api.com's free batch endpoint; returns one dict per input IP ({} on failure)."""
+def ip_api_batch(ips: list[str], fields: str, timeout: int = 10) -> list[dict]:
+    """Query ip-api.com's free batch endpoint; returns one dict per input IP ({} on failure).
+
+    Each chunk is tried twice. After two consecutive chunk failures the service is treated as down,
+    and the remaining IPs come back as {} immediately so the caller can fall back to another provider
+    instead of stalling on timeouts for minutes.
+    """
     out: list[dict] = []
+    consec_fail = 0
+    down = False
     for i in range(0, len(ips), 100):
         chunk = ips[i:i + 100]
-        try:
-            req = urllib.request.Request(
-                f"http://ip-api.com/batch?fields={fields}&lang=zh-CN",
-                data=json.dumps(chunk).encode("utf-8"),
-                headers={"Content-Type": "application/json", "User-Agent": f"NodePulse/{VERSION}"},
-            )
-            with urllib.request.urlopen(req, timeout=timeout) as r:
-                rows = json.loads(r.read().decode("utf-8"))
-            if isinstance(rows, list) and len(rows) == len(chunk):
-                out.extend(row if isinstance(row, dict) else {} for row in rows)
-            else:
-                out.extend({} for _ in chunk)
-        except Exception as exc:
-            print(f"ip-api batch failed: {type(exc).__name__}: {exc}"[:200], file=sys.stderr)
+        if down:
             out.extend({} for _ in chunk)
+            continue
+        ok = False
+        last_err: Exception | None = None
+        for attempt in range(2):
+            try:
+                req = urllib.request.Request(
+                    f"http://ip-api.com/batch?fields={fields}&lang=zh-CN",
+                    data=json.dumps(chunk).encode("utf-8"),
+                    headers={"Content-Type": "application/json", "User-Agent": f"NodePulse/{VERSION}"},
+                )
+                with urllib.request.urlopen(req, timeout=timeout) as r:
+                    rows = json.loads(r.read().decode("utf-8"))
+                if isinstance(rows, list) and len(rows) == len(chunk):
+                    out.extend(row if isinstance(row, dict) else {} for row in rows)
+                    ok = True
+                    break
+                last_err = ValueError(f"unexpected batch response ({type(rows).__name__})")
+            except Exception as exc:
+                last_err = exc
+            time.sleep(0.6 if attempt == 0 else 0)
+        if ok:
+            consec_fail = 0
+        else:
+            print(f"ip-api batch failed: {type(last_err).__name__}: {last_err}"[:200], file=sys.stderr)
+            out.extend({} for _ in chunk)
+            consec_fail += 1
+            if consec_fail >= 2:
+                down = True
     return out
 
 
+def ipwho_lookup(ips: list[str], workers: int = 12, timeout: float = 8.0) -> dict[str, dict]:
+    """Fallback geolocation via ipwho.is (HTTPS, no key); returns ip-api-shaped rows. Best effort."""
+    if not ips:
+        return {}
+    headers = {"User-Agent": f"NodePulse/{VERSION} (+https://github.com/badhope/nodepulse)"}
+
+    def one(ip: str) -> tuple[str, dict]:
+        try:
+            r = requests.get(f"https://ipwho.is/{ip}", timeout=timeout, headers=headers)
+            if r.status_code != 200:
+                return ip, {}
+            d = r.json()
+            if not isinstance(d, dict) or not d.get("success") or not d.get("country_code"):
+                return ip, {}
+            conn = d.get("connection") or {}
+            asn = conn.get("asn")
+            org = str(conn.get("org") or conn.get("isp") or "")
+            return ip, {
+                "status": "success",
+                "country": d.get("country") or "",
+                "countryCode": str(d.get("country_code") or "").upper(),
+                "isp": str(conn.get("isp") or org),
+                "org": org,
+                "as": (f"AS{asn} {org}".strip() if asn else ""),
+                "asname": org,
+                "proxy": False,
+                "hosting": str(conn.get("type") or "").lower() == "hosting",
+                "mobile": False,
+                "query": ip,
+                "_via": "ipwho.is",
+            }
+        except Exception:
+            return ip, {}
+
+    out: dict[str, dict] = {}
+    with concurrent.futures.ThreadPoolExecutor(max_workers=min(workers, len(ips))) as ex:
+        for ip, row in ex.map(one, ips):
+            if row:
+                out[ip] = row
+    return out
+
+
+def locate_ips(ips: list[str], fields: str) -> list[dict]:
+    """ip-api batch first; whatever it fails to answer is retried through ipwho.is."""
+    rows = ip_api_batch(ips, fields)
+    missing = [ip for ip, row in zip(ips, rows) if row.get("status") != "success"]
+    if missing:
+        fb = ipwho_lookup(missing)
+        print(f"ip-api missed {len(missing)}/{len(ips)} IPs, ipwho.is answered {len(fb)}")
+        rows = [
+            (fb.get(ip) or row) if row.get("status") != "success" else row
+            for ip, row in zip(ips, rows)
+        ]
+    return rows
+
+
 def geolocate_servers(servers: list[str]) -> dict[str, tuple[str, str, str]]:
-    """Fill in regions for nodes whose names don't say where they are, using ip-api.com batch lookup."""
+    """Fill in regions for nodes whose names don't say where they are (ip-api batch, ipwho.is fallback)."""
     if not servers:
         return {}
     host_to_ip: dict[str, str] = {}
@@ -282,11 +360,11 @@ def geolocate_servers(servers: list[str]) -> dict[str, tuple[str, str, str]]:
         host_to_ip[s] = ip
     unique_ips = sorted(set(host_to_ip.values()))
     geo_by_ip: dict[str, tuple[str, str, str]] = {}
-    rows = ip_api_batch(unique_ips, "status,country,countryCode")
+    rows = locate_ips(unique_ips, "status,country,countryCode")
     for ip, row in zip(unique_ips, rows):
         if row.get("status") == "success" and row.get("countryCode"):
             code = str(row["countryCode"]).upper()
-            zh = str(row.get("country") or code)
+            zh = CODE_NAMES.get(code) or str(row.get("country") or code)
             if code == "TW":
                 zh = "台湾"
             elif code == "HK":
@@ -569,7 +647,7 @@ def lookup_exit_info(ips: list[str]) -> dict[str, dict]:
         return {}
     fields = "status,country,countryCode,isp,org,as,asname,proxy,hosting,mobile,query"
     out: dict[str, dict] = {}
-    for ip, row in zip(ips, ip_api_batch(ips, fields)):
+    for ip, row in zip(ips, locate_ips(ips, fields)):
         if row.get("status") == "success":
             out[ip] = row
     return out
