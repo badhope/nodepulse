@@ -1,6 +1,6 @@
 # NodePulse 轻量订阅（延迟最低的前 30 个）
-# 生成时间: 2026-12-25T11:29:41+08:00
-# 节点: 30 个，覆盖 6 个地区
+# 生成时间: 2026-12-25T11:36:25+08:00
+# 节点: 30 个，覆盖 7 个地区
 # 策略组: PROXY(手动) / AUTO(自动测速) / 各地区分组
 # 来源: 公开 GitHub 订阅，仅做过存活探测；公共节点不要登录敏感账号、不要输入密码/验证码/绑卡。
 mixed-port: 7890
@@ -13,185 +13,248 @@ unified-delay: true
 tcp-concurrent: true
 proxies:
 - name: US-01
-  type: vmess
-  network: tcp
-  server: 129.146.143.80
-  port: 48111
-  uuid: d4603cc2-e0ee-4651-83f5-1db5b7168177
-  tls: false
-  alterId: 0
-  cipher: auto
+  server: 162.243.146.243
+  port: 443
+  type: http
+  username: testuser1
+  password: e4b72b531a2d10900519
+  tls: true
+  skip-cert-verify: true
+  udp: true
 - name: US-02
-  type: vmess
-  network: tcp
-  server: 50.3.39.44
-  port: 1270
-  uuid: 5c040f1d-45db-43bd-8d46-e4950e433735
+  password: ''
+  port: 443
+  server: 172.64.69.89
   skip-cert-verify: true
+  sub_tag: K001-260618
   tls: true
-  alterId: 0
-  cipher: auto
+  type: http
+  username: ''
+  udp: true
 - name: US-03
-  type: vmess
-  network: tcp
-  server: 50.3.39.26
-  port: 1270
-  uuid: 5c040f1d-45db-43bd-8d46-e4950e433735
-  skip-cert-verify: true
-  tls: true
-  alterId: 0
-  cipher: auto
-- cipher: aes-256-gcm
-  name: US-04
+  cipher: aes-256-gcm
   password: ZRpgaBeGxtENIXgvhpkZBKz9GnWRS2dYcx9O+a2iwN4=
   port: 19999
-  server: 158.173.4.9
+  server: 167.88.61.58
+  sub_tag: A004-260618
   type: ss
-- name: US-05
-  server: 138.199.35.205
-  port: 9002
-  type: http
-  username: 'null'
-  password: 'null'
-  tls: true
-  skip-cert-verify: true
   udp: true
-- name: US-06
-  server: 138.199.35.197
-  port: 9002
-  type: http
-  username: 'null'
-  password: None
+- name: US-04
+  cipher: aes-256-gcm
+  password: ZRpgaBeGxtENIXgvhpkZBKz9GnWRS2dYcx9O+a2iwN4=
+  port: 19999
+  server: 169.197.142.68
+  sub_tag: B007-260618
+  type: ss
+  udp: true
+- name: US-05
+  alterId: 0
+  cipher: auto
+  network: tcp
+  port: 11371
+  server: 172.252.128.15
+  skip-cert-verify: false
+  sub_tag: A004-260618
   tls: true
+  type: vmess
+  udp: true
+  uuid: 5c040f1d-45db-43bd-8d46-e4950e433735
+  xudp: true
+  packet-encoding: xudp
+  servername: xmfhlpy.com
+- name: US-06
+  password: ''
+  port: 443
+  server: 172.64.68.89
   skip-cert-verify: true
+  sub_tag: K001-260618
+  tls: true
+  type: http
+  username: ''
   udp: true
 - name: US-07
-  server: 138.199.35.202
-  port: 9002
-  type: http
-  tls: true
-  skip-cert-verify: true
+  cipher: rc4-md5
+  password: 14fFPrbezE3HDZzsMOr6
+  port: 8080
+  server: 107.155.57.11
+  sub_tag: M003-260806
+  type: ss
   udp: true
 - name: US-08
-  server: 138.199.35.196
-  port: 9002
-  type: http
-  password: None
-  tls: true
-  skip-cert-verify: true
+  alterId: 0
+  cipher: auto
+  network: tcp
+  port: 18000
+  server: 169.197.142.22
+  skip-cert-verify: false
+  sub_tag: A004-260618
+  tls: false
+  type: vmess
   udp: true
+  uuid: f8c8dc3d-0d37-46b0-8b34-a7232882fcfe
+  xudp: true
+  packet-encoding: xudp
+  servername: v2ray1.dozapp.xyz
 - name: US-09
-  server: 138.199.35.213
-  port: 9002
-  type: http
-  tls: true
-  skip-cert-verify: true
-  udp: true
-- name: US-10
-  server: 138.199.35.198
-  port: 9002
-  type: http
-  username: 'null'
-  password: 'null'
-  tls: true
-  skip-cert-verify: true
-  udp: true
-- name: US-11
-  server: 138.199.35.208
-  port: 9002
-  type: http
-  tls: true
-  skip-cert-verify: true
-  udp: true
-- name: US-12
-  server: 138.199.35.216
-  port: 9002
-  type: http
-  username: 'null'
-  password: None
-  tls: true
-  skip-cert-verify: true
-  udp: true
-- name: US-13
-  port: 9443
-  server: 38.95.111.226
-  skip-cert-verify: true
-  tls: true
-  type: http
-- name: US-14
-  password: None
-  port: 9002
-  server: 138.199.35.216
-  skip-cert-verify: true
+  password: e4b72b531a2d10900519
+  port: 443
+  server: 162.243.146.243
+  sni: a2f392f3.acsnet.co
   sub_tag: R002-260618
   tls: true
   type: http
+  username: testuser1
   udp: true
-  username: 'null'
-  x-toolall-mihomo: true
-- name: US-15
-  port: 9002
-  server: 138.199.35.209
-  skip-cert-verify: true
+- client-fingerprint: chrome
+  flow: xtls-rprx-vision
+  name: US-10
+  network: tcp
+  port: 52014
+  reality-opts:
+    public-key: JUkCK2CiHZ92Em3r49FEwQ8HXflDOnPXYWnrSmDG22s
+    short-id: d4b7e8c1a9f2b3e5
+  server: 23.157.40.70
+  servername: cloudflare.com
   tls: true
-  type: http
+  type: vless
+  udp: true
+  uuid: 652c1a22-1b2a-42f0-8b01-16de5ca99da3
+- client-fingerprint: random
+  flow: xtls-rprx-vision
+  name: US-11
+  network: tcp
+  port: 52014
+  reality-opts:
+    public-key: JUkCK2CiHZ92Em3r49FEwQ8HXflDOnPXYWnrSmDG22s
+    short-id: d4b7e8c1a9f2b3e5
+  server: 23.157.40.70
+  servername: cloudflare.com
+  tls: true
+  type: vless
+  udp: true
+  uuid: 652c1a22-1b2a-42f0-8b01-16de5ca99da3
+- client-fingerprint: chrome
+  flow: xtls-rprx-vision
+  name: US-12
+  network: tcp
+  port: 52014
+  reality-opts:
+    public-key: JUkCK2CiHZ92Em3r49FEwQ8HXflDOnPXYWnrSmDG22s
+    short-id: d4b7e8c1a9f2b3e5
+  server: 172.252.128.34
+  servername: cloudflare.com
+  tls: true
+  type: vless
+  udp: true
+  uuid: 652c1a22-1b2a-42f0-8b01-16de5ca99da3
+- client-fingerprint: chrome
+  flow: xtls-rprx-vision
+  name: US-13
+  network: tcp
+  port: 52014
+  reality-opts:
+    public-key: JUkCK2CiHZ92Em3r49FEwQ8HXflDOnPXYWnrSmDG22s
+    short-id: d4b7e8c1a9f2b3e5
+  server: 172.252.128.25
+  servername: cloudflare.com
+  tls: true
+  type: vless
+  udp: true
+  uuid: 652c1a22-1b2a-42f0-8b01-16de5ca99da3
+- alterId: 0
+  cipher: auto
+  name: US-14
+  network: raw
+  port: 11371
+  server: 172.252.128.15
+  servername: xmfhlpy.com
+  skip-cert-verify: false
+  tls: true
+  type: vmess
+  udp: true
+  uuid: 5c040f1d-45db-43bd-8d46-e4950e433735
+- cipher: rc4-md5
+  name: US-15
+  password: 14fFPrbezE3HDZzsMOr6
+  port: 8080
+  server: 107.155.57.11
+  type: ss
+  udp: true
 - name: US-16
-  port: 9002
-  server: 138.199.35.198
+  port: 443
+  server: 172.64.69.89
   skip-cert-verify: true
-  tls: true
-  type: http
-- name: US-17
-  password: 'null'
-  port: 9002
-  server: 138.199.35.216
-  skip-cert-verify: true
-  sub_tag: R002-260618
   tls: true
   type: http
   udp: true
-  username: 'null'
+  x-toolall-mihomo: true
+- name: US-17
+  password: ''
+  port: 443
+  server: 172.64.68.89
+  skip-cert-verify: true
+  sub_tag: K001-260618
+  tls: true
+  type: http
+  udp: true
+  username: ''
   x-toolall-mihomo: true
 - name: US-18
-  password: 'null'
-  port: 9002
-  server: 138.199.35.195
+  port: 443
+  server: 172.64.68.89
   skip-cert-verify: true
-  sni: 138.199.35.195
+  tls: true
+  type: http
+- name: US-19
+  password: e4b72b531a2d10900519
+  port: 443
+  server: 162.243.146.243
+  sni: a2f392f3.acsnet.co
   sub_tag: R002-260618
   tls: true
   type: http
   udp: true
-  username: 'null'
-  x-toolall-mihomo: true
-- name: US-19
-  port: 9002
-  server: 138.199.35.200
-  skip-cert-verify: true
-  tls: true
-  type: http
-  udp: true
+  username: testuser1
   x-toolall-mihomo: true
 - name: US-20
-  password: test123
-  port: 1080
-  server: 23.158.200.158
-  sub_tag: R002-260618
-  type: socks5
-  udp: true
-  username: test123
-  x-toolall-mihomo: true
-- name: GB-01
   type: vmess
   network: tcp
-  server: 176.126.194.35
+  server: 23.157.40.85
   port: 1270
   uuid: 5c040f1d-45db-43bd-8d46-e4950e433735
   skip-cert-verify: true
   tls: true
   alterId: 0
   cipher: auto
-- name: SG-01
+- encryption: none
+  name: SG-01
+  network: ws
+  port: 8080
+  server: 104.21.70.21
+  servername: xstack.mahanfixe.workers.dev
+  tls: false
+  type: vless
+  uuid: a8b1d666-d3ba-4b17-90c4-ba7514c74f78
+  ws-opts:
+    headers:
+      Host: xstack.mahanfixe.workers.dev
+    path: /xiron
+- type: vless
+  name: CA-01
+  server: 104.21.70.21
+  port: 8080
+  uuid: a8b1d666-d3ba-4b17-90c4-ba7514c74f78
+  udp: true
+  tls: false
+  servername: xstack.mahanfixe.workers.dev
+  sni: xstack.mahanfixe.workers.dev
+  skip-cert-verify: false
+  network: ws
+  ws-opts:
+    path: /xiron
+    headers:
+      Host: xstack.mahanfixe.workers.dev
+- name: SG-02
   network: ws
   port: 8080
   server: 104.26.13.31
@@ -219,86 +282,65 @@ proxies:
     headers:
       Host: idb8onmvbntuyt5t7t6cejfw8vlrb.pages.dev
     path: /vl/9yvcoLdzdOXLUYfH7r5gwJhu1CHrj
-- client-fingerprint: chrome
-  name: GB-02
-  network: ws
-  port: 443
-  server: 162.159.153.4
-  tls: true
-  type: vless
-  udp: true
-  uuid: f2a73750-3087-48ff-a763-1348c15dce68
-  ws-opts:
-    headers:
-      Host: rAyAn-007.mAxImA.DpDnS.OrG
-      User-Agent: Mozilla/5.0 (Unknown; Linux) AppleWebKit/538.1 (KHTML, like Gecko)
-        Chrome/v1.0.0 Safari/538.1
-    path: /
-  xudp: true
-  servername: rAyAn-007.mAxImA.DpDnS.OrG
-- encryption: none
-  name: SG-02
-  network: ws
-  port: 8080
-  server: 104.21.70.21
-  servername: xstack.mahanfixe.workers.dev
-  tls: false
-  type: vless
-  uuid: a8b1d666-d3ba-4b17-90c4-ba7514c74f78
-  ws-opts:
-    headers:
-      Host: xstack.mahanfixe.workers.dev
-    path: /xiron
-- name: DE-01
-  server: time.is
-  port: 443
-  type: vless
-  uuid: 54a84681-99f5-4cff-b42a-832746b0877d
-  tls: true
-  servername: xx.jimobenpao.com
-  client-fingerprint: chrome
-  network: ws
-  ws-opts:
-    path: /
-    headers:
-      Host: xx.jimobenpao.com
-  udp: true
-- name: SG-03
-  server: 172.64.152.138
-  port: 443
-  type: vless
-  uuid: 54a84681-99f5-4cff-b42a-832746b0877d
-  tls: true
-  alpn:
+- alpn:
   - http/1.1
-  servername: xx.jimobenpao.com
   client-fingerprint: chrome
+  name: SG-03
   network: ws
+  port: 443
+  server: 104.18.37.154
+  servername: xx.jimobenpao.com
+  tls: true
+  type: vless
+  udp: true
+  uuid: 54a84681-99f5-4cff-b42a-832746b0877d
   ws-opts:
-    path: /
     headers:
       Host: xx.jimobenpao.com
-  udp: true
+    path: /
 - type: vless
-  name: CA-01
-  server: 104.21.70.21
-  port: 8080
-  uuid: a8b1d666-d3ba-4b17-90c4-ba7514c74f78
+  name: FR-01
+  server: ld.235231.xyz
+  port: 443
+  uuid: 65d3f9b3-d289-4a8e-9c87-90bba156de30
   udp: true
-  tls: false
-  servername: xstack.mahanfixe.workers.dev
-  sni: xstack.mahanfixe.workers.dev
+  tls: true
+  servername: ld.235231.xyz
+  sni: ld.235231.xyz
   skip-cert-verify: false
   network: ws
   ws-opts:
-    path: /xiron
+    path: /fp=chrome
     headers:
-      Host: xstack.mahanfixe.workers.dev
-- client-fingerprint: chrome
-  name: SG-04
+      Host: ld.235231.xyz
+- name: CA-02
+  alpn:
+  - h3
+  client-fingerprint: chrome
   network: ws
   port: 443
-  server: 104.18.40.199
+  server: 162.159.153.184
+  sub_tag: M003-260806
+  tls: true
+  type: vless
+  udp: true
+  uuid: c98a16e4-0dc5-42f0-b3db-30f04525c123
+  ws-opts:
+    headers:
+      Host: vless2-8vx.pages.dev
+      User-Agent: Mozilla/5.0 (Linux; Android 8.0.0; ANE-LX3 Build/HUAWEIANE-LX3)
+        AppleWebKit/537.36 (KHTML, like Gecko) Chrome/69.0.3497.100 Mobile Safari/537.36
+    path: /
+  xudp: true
+  packet-encoding: xudp
+  servername: vless2-8vx.pages.dev
+- alpn:
+  - http/1.1
+  client-fingerprint: chrome
+  name: NL-01
+  network: ws
+  port: 443
+  server: icook.hk
   servername: xx.jimobenpao.com
   tls: true
   type: vless
@@ -308,24 +350,31 @@ proxies:
     headers:
       Host: xx.jimobenpao.com
     path: /
-- client-fingerprint: chrome
-  encryption: none
-  name: GB-03
-  network: ws
-  port: 443
-  server: 162.159.152.4
+- name: GB-01
+  type: vmess
+  network: tcp
+  server: 176.126.194.35
+  port: 1270
+  uuid: 5c040f1d-45db-43bd-8d46-e4950e433735
+  skip-cert-verify: true
   tls: true
-  type: vless
+  alterId: 0
+  cipher: auto
+- type: vless
+  name: FR-02
+  server: 188.114.97.6
+  port: 443
+  uuid: 87c467e9-f0af-4b03-8fbd-65fd375d3a26
   udp: true
-  uuid: f2a73750-3087-48ff-a763-1348c15dce68
+  tls: true
+  servername: pmpmppm.pages.dev
+  sni: pmpmppm.pages.dev
+  skip-cert-verify: false
+  network: ws
   ws-opts:
+    path: /?ed=2048
     headers:
-      Host: rAyAn-007.mAxImA.DpDnS.OrG
-      User-Agent: Mozilla/5.0 (Windows NT 6.2; Win64; x64) AppleWebKit/537.36 (KHTML,
-        like Gecko) Chrome/69.0.3497.100 Safari/537.36
-    path: /
-  xudp: true
-  servername: rAyAn-007.mAxImA.DpDnS.OrG
+      Host: pmpmppm.pages.dev
 proxy-groups:
 - name: PROXY
   type: select
@@ -334,7 +383,8 @@ proxy-groups:
   - 🇸🇬 新加坡
   - 🇺🇸 美国
   - 🇬🇧 英国
-  - 🇩🇪 德国
+  - 🇫🇷 法国
+  - 🇳🇱 荷兰
   - 🇨🇦 加拿大
   - 🇧🇷 巴西
   - DIRECT
@@ -365,16 +415,16 @@ proxy-groups:
   - US-18
   - US-19
   - US-20
-  - GB-01
   - SG-01
-  - BR-01
-  - GB-02
-  - SG-02
-  - DE-01
-  - SG-03
   - CA-01
-  - SG-04
-  - GB-03
+  - SG-02
+  - BR-01
+  - SG-03
+  - FR-01
+  - CA-02
+  - NL-01
+  - GB-01
+  - FR-02
 - name: 🇸🇬 新加坡
   type: url-test
   url: https://www.gstatic.com/generate_204
@@ -385,7 +435,6 @@ proxy-groups:
   - SG-01
   - SG-02
   - SG-03
-  - SG-04
 - name: 🇺🇸 美国
   type: url-test
   url: https://www.gstatic.com/generate_204
@@ -421,16 +470,23 @@ proxy-groups:
   tolerance: 80
   proxies:
   - GB-01
-  - GB-02
-  - GB-03
-- name: 🇩🇪 德国
+- name: 🇫🇷 法国
   type: url-test
   url: https://www.gstatic.com/generate_204
   interval: 300
   timeout: 5000
   tolerance: 80
   proxies:
-  - DE-01
+  - FR-01
+  - FR-02
+- name: 🇳🇱 荷兰
+  type: url-test
+  url: https://www.gstatic.com/generate_204
+  interval: 300
+  timeout: 5000
+  tolerance: 80
+  proxies:
+  - NL-01
 - name: 🇨🇦 加拿大
   type: url-test
   url: https://www.gstatic.com/generate_204
@@ -439,6 +495,7 @@ proxy-groups:
   tolerance: 80
   proxies:
   - CA-01
+  - CA-02
 - name: 🇧🇷 巴西
   type: url-test
   url: https://www.gstatic.com/generate_204
