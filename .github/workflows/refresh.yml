@@ -33,6 +33,8 @@ jobs:
         with:
           # 固定拉 main 的最新提交：schedule 事件排队久了之后默认 checkout 会停在触发时的旧 SHA，导致提交推不上去。
           ref: main
+          # 拉全量历史；默认的浅克隆（depth=1）下，Gitee/GitCode 上的旧 commit 不在本地历史里，镜像 push 会被判成 non-fast-forward。
+          fetch-depth: 0
 
       - name: Set up Python
         uses: actions/setup-python@v5
