@@ -202,8 +202,9 @@ REGION_ORDER = [
     "RU", "IN", "TR", "BR", "UA", "ES", "IT", "PL", "MX", "SE", "CH", "FI",
     "AR", "VN", "TH", "MY", "PH", "ID", "AE", "CN", "XX",
 ]
-VERSION = "0.0.13"
+VERSION = "0.0.14"
 LITE_COUNT = 30
+GEO_LOOKUP_LIMIT = 300
 
 # 体检：每批交给同一个 Mihomo 实例的存活节点数（每个节点开一个本地 mixed 监听口用于取出口 IP）
 QUALITY_BATCH = 50
@@ -1263,30 +1264,50 @@ def build_named_nodes(
         rows.append((p, delay, zh, code, flag))
     picked_idx: set[int] = set()
     region_counts: dict[str, int] = {}
-    # 1) 保底：每个地区先留 floor 个名额（取该地区延迟最低的；「其他/未知」不占保底）
-    for i, (_p, _delay, zh, code, _flag) in enumerate(rows):
+    seen_endpoints: set[tuple[str, int]] = set()
+
+    def endpoint_of(p: dict) -> tuple[str, int]:
+        return str(p.get("server") or "").lower(), int(p.get("port") or 0)
+
+    # 1) 保底：每个地区先留 floor 个名额（取该地区延迟最低的；「其他/未知」不占保底；同一 server:port 只留最快的）
+    for i, (p, _delay, zh, code, _flag) in enumerate(rows):
         if len(picked_idx) >= max_alive:
             break
         if code == "XX":
             continue
+        ep = endpoint_of(p)
+        if ep in seen_endpoints:
+            continue
         if region_counts.get(zh, 0) < floor:
             picked_idx.add(i)
+            seen_endpoints.add(ep)
             region_counts[zh] = region_counts.get(zh, 0) + 1
-    # 2) 剩余名额按延迟全局排序，受每地区 quota 上限约束
-    for i, (_p, _delay, zh, _code, _flag) in enumerate(rows):
+    # 2) 剩余名额按延迟全局排序，受每地区 quota 上限约束（「其他/未知」同样跳过，除非名额有富余到第 3 步）
+    for i, (p, _delay, zh, code, _flag) in enumerate(rows):
         if len(picked_idx) >= max_alive:
             break
-        if i in picked_idx:
+        if i in picked_idx or code == "XX":
+            continue
+        ep = endpoint_of(p)
+        if ep in seen_endpoints:
             continue
         if region_counts.get(zh, 0) < quota:
             picked_idx.add(i)
+            seen_endpoints.add(ep)
             region_counts[zh] = region_counts.get(zh, 0) + 1
-    # 3) 仍然不足时按延迟补齐（忽略地区上限）
+    # 3) 仍然不足时按延迟补齐（忽略地区上限与「其他」限制，但仍不让同一 server:port 重复占位）
     if len(picked_idx) < max_alive:
-        for i in range(len(rows)):
+        for i, (p, _delay, zh, _code, _flag) in enumerate(rows):
             if len(picked_idx) >= max_alive:
                 break
+            if i in picked_idx:
+                continue
+            ep = endpoint_of(p)
+            if ep in seen_endpoints:
+                continue
             picked_idx.add(i)
+            seen_endpoints.add(ep)
+            region_counts[zh] = region_counts.get(zh, 0) + 1
     picked = [rows[i] for i in sorted(picked_idx)]
     picked.sort(key=lambda x: x[1])
 
@@ -1522,14 +1543,25 @@ def main() -> int:
     probes, probe_err = probe_nodes(
         proxies, mihomo_bin, timeout_ms=args.timeout_ms, workers=args.workers
     )
-    # 名字里看不出地区的存活节点，按服务器 IP 归属补全
-    probe_names = {x["name"] for x in probes}
-    unknown_servers = sorted({
-        str(p.get("server") or "") for p in proxies
-        if p.get("name") in probe_names and detect_region(str(p.get("name") or ""))[1] == "XX"
-    })
+    # 名字里看不出地区的存活节点，按服务器 IP 归属补全。
+    # 存活节点可能有几千个，但最终只留 200 个，没必要全查（全查还会撞 ipwho.is 的限流，把出口体检也拖挂）；
+    # 只查延迟最低的前 GEO_LOOKUP_LIMIT 个未知地区服务器，够覆盖最终入选名额。
+    probe_map = {x["name"]: x["delay_ms"] for x in probes}
+    unknown_delay: dict[str, int] = {}
+    unknown_total = 0
+    for p in proxies:
+        delay = probe_map.get(p.get("name"))
+        if delay is None or detect_region(str(p.get("name") or ""))[1] != "XX":
+            continue
+        server = str(p.get("server") or "")
+        unknown_total += 1
+        if server and (server not in unknown_delay or delay < unknown_delay[server]):
+            unknown_delay[server] = delay
+    unknown_servers = [s for s, _ in sorted(unknown_delay.items(), key=lambda kv: kv[1])[:GEO_LOOKUP_LIMIT]]
     geo = geolocate_servers(unknown_servers) if unknown_servers else {}
-    print(f"geo lookup: {len(geo)}/{len(unknown_servers)} unknown-region alive servers located")
+    print(
+        f"geo lookup: {len(geo)}/{len(unknown_servers)} of {unknown_total} unknown-region alive servers located"
+    )
 
     prev_streak: dict[str, int] = {}
     for n in (old_snapshot.get("nodes") or []):
