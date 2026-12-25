@@ -1,8 +1,11 @@
 name: Refresh nodes
 
 on:
+  # 主力刷新靠香港机上的 nodepulse-dispatch.timer 每 30 分钟调 workflow_dispatch。
+  # GitHub 自带的 schedule 在个人公开仓经常延迟数小时才触发（0.0.17 实测只跑了 21:41 / 05:42 / 13:31 三次），
+  # 这里只留每 6 小时一次当兜底，避免延误；不再是主时钟。
   schedule:
-    - cron: "7,37 * * * *"
+    - cron: "23 */6 * * *"
   workflow_dispatch:
   push:
     branches: [main]
@@ -27,6 +30,9 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          # 固定拉 main 的最新提交：schedule 事件排队久了之后默认 checkout 会停在触发时的旧 SHA，导致提交推不上去。
+          ref: main
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -82,10 +88,27 @@ jobs:
           git add site/data.json site/clash.yaml site/clash-lite.yaml site/index.html
           if git diff --cached --quiet; then
             echo "no changes"
-          else
-            git commit -m "chore: refresh nodes $(TZ=Asia/Shanghai date '+%Y-%m-%d %H:%M')"
-            git push
+            exit 0
           fi
+          msg="chore: refresh nodes $(TZ=Asia/Shanghai date '+%Y-%m-%d %H:%M')"
+          mkdir -p /tmp/np-snapshot
+          cp site/data.json site/clash.yaml site/clash-lite.yaml site/index.html /tmp/np-snapshot/
+          git commit -m "$msg"
+          if git push; then
+            exit 0
+          fi
+          # 推送被别的 run 抢先（比如手动刷新刚推过一条）：把本次生成的快照重新盖回最新 main 上再推，避免 rebase 冲突。
+          echo "push rejected, re-applying snapshot on latest main"
+          git fetch origin main
+          git reset --hard origin/main
+          cp /tmp/np-snapshot/* site/
+          git add site/data.json site/clash.yaml site/clash-lite.yaml site/index.html
+          if git diff --cached --quiet; then
+            echo "already up to date after re-apply"
+            exit 0
+          fi
+          git commit -m "$msg"
+          git push
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3

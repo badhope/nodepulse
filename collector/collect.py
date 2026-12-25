@@ -283,7 +283,7 @@ REGION_ORDER = [
     "RU", "IN", "TR", "BR", "UA", "ES", "IT", "PL", "MX", "SE", "CH", "FI",
     "AR", "VN", "TH", "MY", "PH", "ID", "AE", "CN", "XX",
 ]
-VERSION = "0.0.17"
+VERSION = "0.0.18"
 LITE_COUNT = 30
 GEO_LOOKUP_LIMIT = 300
 EXIT_CHECK_PER_REGION = 25
@@ -1312,71 +1312,83 @@ def collect_quality(
     timeout_ms: int = 4000,
     workers: int = 64,
 ) -> dict:
-    """节点体检：真实出口 IP、归属与纯净度（Scamalytics 欺诈分）、服务连通，写进 alive_meta。"""
+    """节点体检：真实出口 IP、归属与纯净度（Scamalytics 欺诈分）、服务连通，写进 alive_meta。
+
+    扩源到 55 个后偶尔有几个节点在体检时 trace 没应答（0.0.17 去掉 77,979 候选后 200 个存活里 185 个已测）。
+    这里把没拿到 trace 的节点单独收集起来，换一批新的本地监听口再补测一次（trace 超时也放宽到 15 秒）。
+    """
     traces: dict[str, dict] = {}
     svc_ok: dict[str, set[str]] = {}
-    for start in range(0, len(alive_proxies), QUALITY_BATCH):
-        batch = alive_proxies[start:start + QUALITY_BATCH]
-        ctrl_port = free_port()
-        ports = [free_port() for _ in batch]
-        tmpdir = Path(tempfile.mkdtemp(prefix="nodepulse-q-"))
-        cfg_path = tmpdir / "quality.yaml"
-        cfg = probe_config(batch, ctrl_port, free_port())
-        # 每个节点一个本地 mixed 监听口，固定走该节点，用来取真实出口信息
-        cfg["listeners"] = [
-            {"name": f"npq{i}", "type": "mixed", "port": port, "listen": "127.0.0.1", "proxy": p["name"]}
-            for i, (p, port) in enumerate(zip(batch, ports))
-        ]
-        cfg["rules"] = ["MATCH,DIRECT"]
-        cfg_path.write_text(dump_yaml(cfg), encoding="utf-8")
-        proc = subprocess.Popen(
-            [mihomo_bin, "-f", str(cfg_path), "-d", str(tmpdir)],
-            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-        )
-        try:
-            if not wait_controller(ctrl_port, proc, timeout=30.0):
-                print(f"quality: mihomo failed to start for batch {start}", file=sys.stderr)
-                continue
 
-            def check_one(p: dict, port: int) -> tuple[str, dict | None, set[str]]:
-                name = p["name"]
-                tr = trace_exit(port)
-                ok: set[str] = set()
-                q = urllib.parse.quote(name, safe="")
-                delay_url = f"http://127.0.0.1:{ctrl_port}/proxies/{q}/delay"
-                for svc in SERVICES:
+    def run_pass(pool: list[dict], trace_timeout: float = 10.0) -> None:
+        for start in range(0, len(pool), QUALITY_BATCH):
+            batch = pool[start:start + QUALITY_BATCH]
+            ctrl_port = free_port()
+            ports = [free_port() for _ in batch]
+            tmpdir = Path(tempfile.mkdtemp(prefix="nodepulse-q-"))
+            cfg_path = tmpdir / "quality.yaml"
+            cfg = probe_config(batch, ctrl_port, free_port())
+            # 每个节点一个本地 mixed 监听口，固定走该节点，用来取真实出口信息
+            cfg["listeners"] = [
+                {"name": f"npq{i}", "type": "mixed", "port": port, "listen": "127.0.0.1", "proxy": p["name"]}
+                for i, (p, port) in enumerate(zip(batch, ports))
+            ]
+            cfg["rules"] = ["MATCH,DIRECT"]
+            cfg_path.write_text(dump_yaml(cfg), encoding="utf-8")
+            proc = subprocess.Popen(
+                [mihomo_bin, "-f", str(cfg_path), "-d", str(tmpdir)],
+                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+            )
+            try:
+                if not wait_controller(ctrl_port, proc, timeout=30.0):
+                    print(f"quality: mihomo failed to start for batch {start}", file=sys.stderr)
+                    continue
+
+                def check_one(p: dict, port: int) -> tuple[str, dict | None, set[str]]:
+                    name = p["name"]
+                    tr = trace_exit(port, timeout=trace_timeout)
+                    ok: set[str] = set()
+                    q = urllib.parse.quote(name, safe="")
+                    delay_url = f"http://127.0.0.1:{ctrl_port}/proxies/{q}/delay"
+                    for svc in SERVICES:
+                        try:
+                            r = requests.get(
+                                delay_url,
+                                params={"timeout": timeout_ms, "url": svc["url"]},
+                                timeout=timeout_ms / 1000 + 3.0,
+                            )
+                            if r.status_code == 200 and (r.json().get("delay") or 0) > 0:
+                                ok.add(svc["id"])
+                        except Exception:
+                            pass
+                    return name, tr, ok
+
+                with concurrent.futures.ThreadPoolExecutor(max_workers=min(workers, len(batch))) as ex:
+                    futs = [ex.submit(check_one, p, port) for p, port in zip(batch, ports)]
+                    for fut in concurrent.futures.as_completed(futs):
+                        try:
+                            name, tr, ok = fut.result()
+                        except Exception:
+                            continue
+                        svc_ok[name] = ok
+                        if tr:
+                            traces[name] = tr
+            finally:
+                try:
+                    proc.terminate()
+                    proc.wait(timeout=4)
+                except Exception:
                     try:
-                        r = requests.get(
-                            delay_url,
-                            params={"timeout": timeout_ms, "url": svc["url"]},
-                            timeout=timeout_ms / 1000 + 3.0,
-                        )
-                        if r.status_code == 200 and (r.json().get("delay") or 0) > 0:
-                            ok.add(svc["id"])
+                        proc.kill()
                     except Exception:
                         pass
-                return name, tr, ok
+                shutil.rmtree(tmpdir, ignore_errors=True)
 
-            with concurrent.futures.ThreadPoolExecutor(max_workers=min(workers, len(batch))) as ex:
-                futs = [ex.submit(check_one, p, port) for p, port in zip(batch, ports)]
-                for fut in concurrent.futures.as_completed(futs):
-                    try:
-                        name, tr, ok = fut.result()
-                    except Exception:
-                        continue
-                    svc_ok[name] = ok
-                    if tr:
-                        traces[name] = tr
-        finally:
-            try:
-                proc.terminate()
-                proc.wait(timeout=4)
-            except Exception:
-                try:
-                    proc.kill()
-                except Exception:
-                    pass
-            shutil.rmtree(tmpdir, ignore_errors=True)
+    run_pass(alive_proxies)
+    missed = [p for p in alive_proxies if p["name"] not in traces]
+    if missed:
+        print(f"quality retry: {len(missed)} nodes did not answer trace, retrying once")
+        run_pass(missed, trace_timeout=15.0)
 
     exit_ips = sorted({tr["ip"] for tr in traces.values() if tr.get("ip")})
     infos = lookup_exit_info(exit_ips)

@@ -7,7 +7,7 @@ NodePulse 是一个自动刷新的免费节点站：每 30 分钟从 55 个公�
 - 站点：https://badhope.github.io/nodepulse/
 - Clash 订阅：https://badhope.github.io/nodepulse/clash.yaml
 - 轻量订阅（延迟最低的前 30 个）：https://badhope.github.io/nodepulse/clash-lite.yaml
-- 版本：0.0.17
+- 版本：0.0.18
 
 ## 它做什么
 
@@ -30,7 +30,7 @@ NodePulse 是一个自动刷新的免费节点站：每 30 分钟从 55 个公�
    - 规则：国内域名 / `GEOIP,CN` 直连，其余走 `PROXY`
 9. 另写一份轻量订阅 `clash-lite.yaml`：只取延迟最低的前 30 个节点，分组与规则同上。
 10. 写入 `site/clash.yaml`、`site/clash-lite.yaml` 与 `site/data.json`（含地区分布、协议分布、连续存活轮数、体检汇总和最近 96 次存活历史），同时把快照嵌入 `site/index.html`，页面即使不能 `fetch` 也能先显示上一轮结果。
-11. GitHub Actions 每 30 分钟重复以上流程，把运行摘要写进 Actions 页面，并把 `site/` 发布到 GitHub Pages。
+11. 刷新时钟：香港机上的 systemd 定时器 `nodepulse-dispatch.timer`（脚本 `/opt/nodepulse-dispatch/dispatch.sh`）每 30 分钟调用一次 GitHub API `workflow_dispatch`，触发 Actions 重复以上流程并把运行摘要写进 Actions 页面、把 `site/` 发布到 GitHub Pages；workflow 里仍保留一条每 6 小时一次的 `schedule` 兜底（GitHub 个人公开仓的 schedule 实测会延迟数小时，不能当主力时钟）。
 
 ## 页面
 
@@ -142,6 +142,12 @@ site/clash-lite.yaml          轻量订阅：前 30 个最低延迟节点（自�
 这些节点来自公开网络，不属于本项目，也不保证长期可用。NodePulse 只做收集、去重与延迟探测，不托管、不运营任何节点。
 
 ## 更新记录
+
+### 0.0.18 · 2026-12-26
+
+- 修「每 30 分钟刷新」名不副实：GitHub Actions 的 `schedule` 在个人公开仓会延迟数小时（0.0.17 上线后 13:41→21:41 之间 8 小时没有一次定时触发，实际只跑了 21:41 / 05:42 / 13:31 三轮）。现在由香港机上的 systemd 定时器 `nodepulse-dispatch.timer` 每 30 分钟调一次 GitHub `workflow_dispatch` 当主时钟（脚本与 token 放在 `/opt/nodepulse-dispatch/`，不依赖其它项目的服务）；workflow 的 `schedule` 改成每 6 小时一次的兜底，cron 表达式同步写进 README。
+- workflow 并发竞态加固：`Checkout` 固定 `ref: main`，避免 `schedule` 排队较久后 checkout 停留在旧 SHA 导致 push 被拒（0.0.17 的 05:42 定时 run 失败就是这个问题）；「Commit refreshed snapshot」在 push 被抢先时把本次快照文件重新盖到最新 `origin/main` 上再提交推送，不依赖 rebase 解冲突。
+- 体检补测：`collect_quality` 对第一遍 trace 没应答的节点（0.0.17 有 15/200 个）单独换新监听口再补测一次，trace 超时放宽到 15 秒；未能补测的才会保持「未知」。
 
 ### 0.0.17 · 2026-12-25
 
