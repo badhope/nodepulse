@@ -110,6 +110,23 @@ jobs:
           git commit -m "$msg"
           git push
 
+      - name: Mirror to Gitee and GitCode
+        env:
+          GITEE_TOKEN: ${{ secrets.GITEE_TOKEN }}
+          GITCODE_TOKEN: ${{ secrets.GITCODE_TOKEN }}
+        run: |
+          # 公开仓三端同步：GitHub 是主端，Gitee / GitCode 跟着同一条 main（token 存在仓库 Secrets，不写进日志）。
+          if [ -n "${GITEE_TOKEN:-}" ]; then
+            for i in 1 2 3; do
+              git push -q "https://badhope:${GITEE_TOKEN}@gitee.com/badhope/nodepulse.git" HEAD:main && break || sleep 5
+            done || echo "::warning::Gitee mirror push failed"
+          fi
+          if [ -n "${GITCODE_TOKEN:-}" ]; then
+            for i in 1 2 3; do
+              git push -q "https://badhope:${GITCODE_TOKEN}@gitcode.com/badhope/nodepulse.git" HEAD:main && break || sleep 5
+            done || echo "::warning::GitCode mirror push failed"
+          fi
+
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:

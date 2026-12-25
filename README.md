@@ -145,7 +145,7 @@ site/clash-lite.yaml          轻量订阅：前 30 个最低延迟节点（自�
 
 ### 0.0.18 · 2026-12-26
 
-- 修「每 30 分钟刷新」名不副实：GitHub Actions 的 `schedule` 在个人公开仓会延迟数小时（0.0.17 上线后 13:41→21:41 之间 8 小时没有一次定时触发，实际只跑了 21:41 / 05:42 / 13:31 三轮）。现在由香港机上的 systemd 定时器 `nodepulse-dispatch.timer` 每 30 分钟调一次 GitHub `workflow_dispatch` 当主时钟（脚本与 token 放在 `/opt/nodepulse-dispatch/`，不依赖其它项目的服务）；workflow 的 `schedule` 改成每 6 小时一次的兜底，cron 表达式同步写进 README。
+- 修「每 30 分钟刷新」名不副实：GitHub Actions 的 `schedule` 在个人公开仓会延迟数小时（0.0.17 上线后 13:41→21:41 之间 8 小时没有一次定时触发，实际只跑了 21:41 / 05:42 / 13:31 三轮）。现在由香港机上的 systemd 定时器 `nodepulse-dispatch.timer` 每 30 分钟调一次 GitHub `workflow_dispatch` 当主时钟（脚本与 token 放在 `/opt/nodepulse-dispatch/`，不依赖其它项目的服务）；workflow 的 `schedule` 改成每 6 小时一次的兜底，cron 表达式同步写进 README。每次刷新提交后 workflow 还会用仓库 Secrets 里的 Gitee / GitCode token 自动把 `main` 镜像推到两端（失败只打 warning，不阻塞 Pages 部署），三端不再依赖手动补推。
 - workflow 并发竞态加固：`Checkout` 固定 `ref: main`，避免 `schedule` 排队较久后 checkout 停留在旧 SHA 导致 push 被拒（0.0.17 的 05:42 定时 run 失败就是这个问题）；「Commit refreshed snapshot」在 push 被抢先时把本次快照文件重新盖到最新 `origin/main` 上再提交推送，不依赖 rebase 解冲突。
 - 体检补测：`collect_quality` 对第一遍 trace 没应答的节点（0.0.17 有 15/200 个）单独换新监听口再补测一次，trace 超时放宽到 15 秒；未能补测的才会保持「未知」。
 
