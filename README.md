@@ -7,7 +7,7 @@ NodePulse 是一个自动刷新的免费节点站：每 30 分钟从 23 个公�
 - 站点：https://badhope.github.io/nodepulse/
 - Clash 订阅：https://badhope.github.io/nodepulse/clash.yaml
 - 轻量订阅（延迟最低的前 30 个）：https://badhope.github.io/nodepulse/clash-lite.yaml
-- 版本：0.0.7
+- 版本：0.0.8
 
 ## 它做什么
 
@@ -15,7 +15,7 @@ NodePulse 是一个自动刷新的免费节点站：每 30 分钟从 23 个公�
 2. 清洗节点名称，过滤私网/本机地址，按协议指纹去重，并保证节点名唯一。
 3. 生成临时 Mihomo 配置，通过本地控制接口逐节点探测 `https://www.gstatic.com/generate_204`；个别格式有问题的节点会让 Mihomo 拒绝启动，脚本会自动剔除错误日志里点名的节点后重试。
 4. 名字里看不出地区的存活节点，用服务器 IP 通过 ip-api.com 批量归属补全地区。
-5. 按延迟排序，选出存活节点（默认最多 200 个）；每个地区有软配额，避免被单一国家刷屏；并按 `type|server|port` 指纹对比上一轮快照，记录每个节点连续存活的轮数 `streak`。
+5. 选出存活节点（默认最多 200 个）：先给每个地区留 4 个保底名额，其余按延迟排序、每地区不超过软配额（20 个），避免单一国家刷屏、也避免扩源后小地区被全部挤掉；并按 `type|server|port` 指纹对比上一轮快照，记录每个节点连续存活的轮数 `streak`。
 6. 给每个存活节点做一次「体检」：
    - 每 50 个节点起一个临时 Mihomo，并为每个节点开一个本地 mixed 监听口，固定走该节点访问 Cloudflare trace，取真实出口 IP 与出口国家；
    - 用出口 IP 查 ip-api（ISP、ASN、机房 `hosting` / 代理 `proxy` / 移动 `mobile` 标记）；
@@ -110,6 +110,10 @@ site/clash-lite.yaml          轻量订阅：前 30 个最低延迟节点（自�
 
 ## 更新记录
 
+### 0.0.8 · 2026-12-25
+
+- 存活节点挑选加入「地区保底」：每个地区先留 `max(3, max-alive / 50)` 个名额（默认 4 个，取该地区延迟最低的节点），剩余名额再按延迟全局排序、受每地区 20 个的软配额约束；扩源到 10,500 个候选后地区覆盖从 19 个回升，香港、韩国等小地区不再被全部挤掉。
+
 ### 0.0.7 · 2026-12-25
 
 - 订阅源从 10 个扩到 23 个：新增 Barabama/FreeNodes、Au1rxx/free-vpn-subscriptions、VPN-Subcription-Links/ClashX-V2Ray-TopFreeProxy、Ruk1ng001/freeSub、shaoyouvip/free、kooker/FreeSubsCheck、haiwanai/free-nodes、xyfqzy/free-nodes、lemonnova/free-clash-nodes、awesome-vpn/awesome-vpn、zhuhaiuk/free-nodes、ghostLL/free-nodes、sunmiao4458/free-proxy-airport，均核实仍在每日/每小时更新。
@@ -150,7 +154,7 @@ site/clash-lite.yaml          轻量订阅：前 30 个最低延迟节点（自�
 ### 0.0.2 · 2026-12-25
 
 - 订阅源从 4 个增加到 10 个，单轮唯一节点从约 2,860 个提升到约 3,240 个。
-- 默认最多保留 200 个存活节点，并为每个地区设置软配额（`max-alive / 10`，至少 8 个）。
+- 默认最多保留 200 个存活节点：每个地区先留 `max(3, max-alive / 50)` 个保底名额（取该地区延迟最低的），其余按延迟排序、每个地区不超过 `max(8, max-alive / 10)` 的软配额。
 - `clash.yaml` 增加按地区划分的 url-test 分组，`PROXY` 里可以直接挑地区；补上国内直连规则。
 - 探测阶段遇到无法解析的节点时自动剔除并重试，不再因为一个坏节点丢掉整轮。
 - 快照新增地区分布（`by_region`）、协议分布（`by_type`）与最近 96 次存活历史（`history`）。

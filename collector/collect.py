@@ -128,7 +128,7 @@ REGION_ORDER = [
     "RU", "IN", "TR", "BR", "UA", "ES", "IT", "PL", "MX", "SE", "CH", "FI",
     "AR", "VN", "TH", "MY", "PH", "ID", "AE", "CN", "XX",
 ]
-VERSION = "0.0.7"
+VERSION = "0.0.8"
 LITE_COUNT = 30
 
 # 体检：每批交给同一个 Mihomo 实例的存活节点数（每个节点开一个本地 mixed 监听口用于取出口 IP）
@@ -773,31 +773,50 @@ def build_named_nodes(
     geo: dict[str, tuple[str, str, str]] | None = None,
     prev_streak: dict[str, int] | None = None,
 ) -> tuple[list[dict], list[dict]]:
-    """Pick the alive nodes, keeping a soft per-region quota so one country doesn't hog the list."""
+    """Pick the alive nodes, keeping a soft per-region quota and a small floor so one country can't hog the list
+    and small regions aren't squeezed out when the candidate pool grows."""
     probe_map = {x["name"]: x["delay_ms"] for x in probes}
     alive = sorted(
         [(p, probe_map[p["name"]]) for p in proxies if p["name"] in probe_map],
         key=lambda x: x[1],
     )
     quota = max(8, max_alive // 10)
-    picked: list[tuple[dict, int, str, str, str]] = []
-    overflow: list[tuple[dict, int, str, str, str]] = []
-    region_counts: dict[str, int] = {}
+    floor = max(3, max_alive // 50)
+    rows: list[tuple[dict, int, str, str, str]] = []
     for p, delay in alive:
         zh, code, flag = detect_region(str(p.get("name") or ""))
         if code == "XX" and geo:
             hit = geo.get(str(p.get("server") or ""))
             if hit:
                 zh, code, flag = hit
-        row = (p, delay, zh, code, flag)
-        if region_counts.get(zh, 0) < quota:
+        rows.append((p, delay, zh, code, flag))
+    picked_idx: set[int] = set()
+    region_counts: dict[str, int] = {}
+    # 1) 保底：每个地区先留 floor 个名额（取该地区延迟最低的；「其他/未知」不占保底）
+    for i, (_p, _delay, zh, code, _flag) in enumerate(rows):
+        if len(picked_idx) >= max_alive:
+            break
+        if code == "XX":
+            continue
+        if region_counts.get(zh, 0) < floor:
+            picked_idx.add(i)
             region_counts[zh] = region_counts.get(zh, 0) + 1
-            picked.append(row)
-        else:
-            overflow.append(row)
-    if len(picked) < max_alive:
-        picked.extend(overflow[: max_alive - len(picked)])
-    picked = picked[:max_alive]
+    # 2) 剩余名额按延迟全局排序，受每地区 quota 上限约束
+    for i, (_p, _delay, zh, _code, _flag) in enumerate(rows):
+        if len(picked_idx) >= max_alive:
+            break
+        if i in picked_idx:
+            continue
+        if region_counts.get(zh, 0) < quota:
+            picked_idx.add(i)
+            region_counts[zh] = region_counts.get(zh, 0) + 1
+    # 3) 仍然不足时按延迟补齐（忽略地区上限）
+    if len(picked_idx) < max_alive:
+        for i in range(len(rows)):
+            if len(picked_idx) >= max_alive:
+                break
+            picked_idx.add(i)
+    picked = [rows[i] for i in sorted(picked_idx)]
     picked.sort(key=lambda x: x[1])
 
     prev_streak = prev_streak or {}
