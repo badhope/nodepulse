@@ -1,5 +1,5 @@
 # NodePulse 轻量订阅（延迟最低的前 30 个）
-# 生成时间: 2026-12-26T02:52:21+08:00
+# 生成时间: 2026-12-26T03:20:02+08:00
 # 节点: 30 个，覆盖 2 个地区
 # 策略组: PROXY(手动) / AUTO(自动测速) / 各地区分组
 # 来源: 公开 GitHub 订阅，仅做过存活探测；公共节点不要登录敏感账号、不要输入密码/验证码/绑卡。
@@ -12,110 +12,16 @@ ipv6: false
 unified-delay: true
 tcp-concurrent: true
 proxies:
-- name: US-01
-  password: ''
-  port: 443
-  server: 172.64.69.89
-  skip-cert-verify: true
-  sub_tag: K001-260618
-  tls: true
-  type: http
-  username: ''
-  udp: true
 - cipher: aes-256-gcm
-  name: US-02
+  name: US-01
   password: ZRpgaBeGxtENIXgvhpkZBKz9GnWRS2dYcx9O+a2iwN4=
   port: 19999
-  server: 142.202.49.74
-  type: ss
-  udp: true
-- cipher: aes-256-gcm
-  name: US-03
-  password: ZRpgaBeGxtENIXgvhpkZBKz9GnWRS2dYcx9O+a2iwN4=
-  port: 19999
-  server: 67.220.95.70
-  type: ss
-  udp: true
-- name: US-04
-  type: ss
-  server: 38.107.226.140
-  port: 19999
-  cipher: aes-256-gcm
-  password: ZRpgaBeGxtENIXgvhpkZBKz9GnWRS2dYcx9O+a2iwN4=
-  udp: true
-- name: US-05
-  type: vless
-  server: 38.86.135.127
-  port: 52014
-  uuid: 652c1a22-1b2a-42f0-8b01-16de5ca99da3
-  udp: true
-  flow: xtls-rprx-vision
-  tls: true
-  servername: cloudflare.com
-  client-fingerprint: random
-  reality-opts:
-    public-key: JUkCK2CiHZ92Em3r49FEwQ8HXflDOnPXYWnrSmDG22s
-    short-id: d4b7e8c1a9f2b3e5
-- name: US-06
-  type: vless
-  server: 5.161.29.23
-  port: 443
-  uuid: cdb5ab76-8610-45d9-b22d-dbb351e2b135
-  udp: true
-  flow: xtls-rprx-vision
-  tls: true
-  servername: www.python.org
-  client-fingerprint: firefox
-  reality-opts:
-    public-key: IYPQm99cxRVVB_mrSBDHwfcuuCLBN0VtBmVf7Ad8Gjk
-    short-id: f79125b987dc2e81
-- name: US-07
-  type: vless
-  server: 67.220.95.152
-  port: 52014
-  uuid: 652c1a22-1b2a-42f0-8b01-16de5ca99da3
-  udp: true
-  flow: xtls-rprx-vision
-  tls: true
-  servername: cloudflare.com
-  client-fingerprint: random
-  reality-opts:
-    public-key: JUkCK2CiHZ92Em3r49FEwQ8HXflDOnPXYWnrSmDG22s
-    short-id: d4b7e8c1a9f2b3e5
-- client-fingerprint: random
-  flow: xtls-rprx-vision
-  name: US-08
-  network: tcp
-  port: 52014
-  reality-opts:
-    public-key: JUkCK2CiHZ92Em3r49FEwQ8HXflDOnPXYWnrSmDG22s
-    short-id: d4b7e8c1a9f2b3e5
   server: 67.220.95.197
-  sub_tag: M003-260806
-  tls: true
-  type: vless
+  type: ss
   udp: true
-  uuid: 652c1a22-1b2a-42f0-8b01-16de5ca99da3
-  xudp: true
-  packet-encoding: xudp
-  servername: cloudflare.com
-- name: US-09
-  type: vless
-  server: 67.220.95.130
-  port: 52014
-  uuid: 652c1a22-1b2a-42f0-8b01-16de5ca99da3
-  udp: true
-  flow: xtls-rprx-vision
-  tls: true
-  servername: cloudflare.com
-  skip-cert-verify: true
-  client-fingerprint: random
-  reality-opts:
-    public-key: JUkCK2CiHZ92Em3r49FEwQ8HXflDOnPXYWnrSmDG22s
-    short-id: d4b7e8c1a9f2b3e5
-- name: US-10
+- name: US-02
   type: vmess
-  server: 38.107.226.144
+  server: 67.220.95.169
   port: 1270
   uuid: 5c040f1d-45db-43bd-8d46-e4950e433735
   alterId: 0
@@ -123,43 +29,31 @@ proxies:
   udp: true
   tls: true
   servername: xmfhlpy.com
-  skip-cert-verify: true
-- name: US-11
-  type: vless
-  server: 38.86.135.158
-  port: 8443
-  uuid: 652c1a22-1b2a-42f0-8b01-16de5ca99da3
+  client-fingerprint: firefox
+- name: US-03
+  server: 67.220.95.3
+  port: 18000
+  type: vmess
+  uuid: f8c8dc3d-0d37-46b0-8b34-a7232882fcfe
+  alterId: 0
+  cipher: aes-128-gcm
   udp: true
-  flow: xtls-rprx-vision
+  tls: false
+  network: tcp
+- name: US-04
+  server: 216.106.176.109
+  port: 52014
+  type: vless
+  uuid: 652c1a22-1b2a-42f0-8b01-16de5ca99da3
   tls: true
-  servername: adfstat.yandex.ru
-  skip-cert-verify: true
-  client-fingerprint: random
+  flow: xtls-rprx-vision
   reality-opts:
     public-key: JUkCK2CiHZ92Em3r49FEwQ8HXflDOnPXYWnrSmDG22s
     short-id: d4b7e8c1a9f2b3e5
-- name: US-12
-  type: vless
-  server: 45.86.51.7
-  port: 52014
-  uuid: 652c1a22-1b2a-42f0-8b01-16de5ca99da3
-  network: tcp
-  flow: xtls-rprx-vision
   servername: cloudflare.com
   client-fingerprint: random
-  udp: true
-  tls: true
-  reality-opts:
-    public-key: JUkCK2CiHZ92Em3r49FEwQ8HXflDOnPXYWnrSmDG22s
-    short-id: d4b7e8c1a9f2b3e5
-- name: US-13
-  port: 443
-  server: 172.64.68.89
-  skip-cert-verify: true
-  tls: true
-  type: http
-  udp: true
-- name: US-14
+  network: tcp
+- name: US-05
   server: 216.106.176.109
   port: 1270
   type: vmess
@@ -169,17 +63,7 @@ proxies:
   tls: true
   skip-cert-verify: true
   servername: xmfhlpy.com
-- name: US-15
-  type: vmess
-  network: tcp
-  server: 172.111.38.232
-  port: 1270
-  uuid: 5c040f1d-45db-43bd-8d46-e4950e433735
-  skip-cert-verify: true
-  tls: true
-  alterId: 0
-  cipher: auto
-- name: US-16
+- name: US-06
   type: vmess
   network: tcp
   server: 45.86.51.6
@@ -189,17 +73,7 @@ proxies:
   tls: true
   alterId: 0
   cipher: auto
-- name: US-17
-  type: vmess
-  network: tcp
-  server: 67.220.95.24
-  port: 1270
-  uuid: 5c040f1d-45db-43bd-8d46-e4950e433735
-  skip-cert-verify: true
-  tls: true
-  alterId: 0
-  cipher: auto
-- name: US-18
+- name: US-07
   type: vmess
   network: tcp
   server: 185.230.230.8
@@ -209,7 +83,17 @@ proxies:
   tls: true
   alterId: 0
   cipher: auto
-- name: US-19
+- name: US-08
+  type: vmess
+  network: tcp
+  server: 185.230.230.15
+  port: 11371
+  uuid: 5c040f1d-45db-43bd-8d46-e4950e433735
+  skip-cert-verify: true
+  tls: true
+  alterId: 0
+  cipher: auto
+- name: US-09
   type: vmess
   network: tcp
   server: 38.86.135.210
@@ -219,22 +103,117 @@ proxies:
   tls: true
   alterId: 0
   cipher: auto
-- name: US-20
-  type: vmess
-  network: tcp
-  server: 38.107.226.154
-  port: 1270
-  uuid: 5c040f1d-45db-43bd-8d46-e4950e433735
-  skip-cert-verify: true
-  tls: true
+- name: US-10
+  cipher: aes-256-gcm
+  password: ZRpgaBeGxtENIXgvhpkZBKz9GnWRS2dYcx9O+a2iwN4=
+  port: 19999
+  server: 45.86.51.18
+  sub_tag: B007-260618
+  type: ss
+  udp: true
+- name: US-11
+  cipher: aes-256-gcm
+  password: ZRpgaBeGxtENIXgvhpkZBKz9GnWRS2dYcx9O+a2iwN4=
+  port: 19999
+  server: 172.111.38.93
+  sub_tag: A004-260618
+  type: ss
+  udp: true
+- name: US-12
+  cipher: aes-256-gcm
+  password: ZRpgaBeGxtENIXgvhpkZBKz9GnWRS2dYcx9O+a2iwN4=
+  port: 19999
+  server: 142.202.49.108
+  sub_tag: A004-260618
+  type: ss
+  udp: true
+- name: US-13
+  cipher: aes-256-gcm
+  password: ZRpgaBeGxtENIXgvhpkZBKz9GnWRS2dYcx9O+a2iwN4=
+  port: 19999
+  server: 142.202.49.105
+  sub_tag: A004-260618
+  type: ss
+  udp: true
+- name: US-14
+  cipher: aes-256-gcm
+  password: ZRpgaBeGxtENIXgvhpkZBKz9GnWRS2dYcx9O+a2iwN4=
+  port: 19999
+  server: 23.154.136.130
+  sub_tag: A004-260618
+  type: ss
+  udp: true
+- name: US-15
   alterId: 0
   cipher: auto
-- cipher: aes-256-gcm
-  name: CA-01
-  password: zDNVedRFPQexG9v
-  port: 445
-  server: 51.222.12.127
+  network: tcp
+  port: 1270
+  server: 38.107.226.5
+  skip-cert-verify: false
+  sub_tag: A004-260618
+  tls: true
+  type: vmess
+  udp: true
+  uuid: 5c040f1d-45db-43bd-8d46-e4950e433735
+  xudp: true
+  packet-encoding: xudp
+  servername: xmfhlpy.com
+- name: US-16
+  cipher: aes-256-gcm
+  password: ZRpgaBeGxtENIXgvhpkZBKz9GnWRS2dYcx9O+a2iwN4=
+  port: 19999
+  server: 23.154.136.86
+  sub_tag: A001-260618
   type: ss
+  udp: true
+- name: US-17
+  cipher: aes-256-gcm
+  password: ZRpgaBeGxtENIXgvhpkZBKz9GnWRS2dYcx9O+a2iwN4=
+  port: 19999
+  server: 172.111.38.112
+  sub_tag: M003-260806
+  type: ss
+  udp: true
+- name: US-18
+  cipher: aes-256-gcm
+  password: ZRpgaBeGxtENIXgvhpkZBKz9GnWRS2dYcx9O+a2iwN4=
+  port: 19999
+  server: 172.111.38.45
+  sub_tag: F003-260618
+  type: ss
+  udp: true
+- name: US-19
+  cipher: aes-256-gcm
+  password: ZRpgaBeGxtENIXgvhpkZBKz9GnWRS2dYcx9O+a2iwN4=
+  port: 19999
+  server: 38.107.226.37
+  sub_tag: A004-260618
+  type: ss
+  udp: true
+- name: US-20
+  cipher: aes-256-gcm
+  password: ZRpgaBeGxtENIXgvhpkZBKz9GnWRS2dYcx9O+a2iwN4=
+  port: 19999
+  server: 172.111.38.69
+  sub_tag: A001-260618
+  type: ss
+  udp: true
+- name: CA-01
+  type: vless
+  network: ws
+  server: lfk45ky1.zibayeman.com
+  port: 8443
+  uuid: 75689fde-9424-4005-aece-5718bb202b8a
+  servername: lfk45ky1.zibayeman.com
+  skip-cert-verify: false
+  tls: true
+  udp: true
+  tfo: false
+  client-fingerprint: chrome
+  ws-opts:
+    headers:
+      Host: lfk45ky1.zibayeman.com
+    path: /
 - name: CA-02
   cipher: aes-256-gcm
   password: itzvpn@321
@@ -244,6 +223,26 @@ proxies:
   type: ss
   udp: true
 - name: CA-03
+  cipher: aes-256-gcm
+  password: zDNVedRFPQexG9v
+  port: 445
+  server: 51.222.12.127
+  sub_tag: A001-260618
+  type: ss
+  udp: true
+- name: CA-04
+  type: vless
+  server: 148.113.196.75
+  port: 8443
+  uuid: 08f96221-9b7b-4e6f-8ffe-aee8b9c9b504
+  udp: true
+  tls: true
+  servername: ov-canada1.09vpn.com
+  skip-cert-verify: true
+  network: ws
+  ws-opts:
+    path: /vless/
+- name: CA-05
   type: vless
   server: 51.161.81.139
   port: 443
@@ -256,20 +255,15 @@ proxies:
   reality-opts:
     public-key: wowyoFOWVu09lNUOomtJKgtlH5vRhBAMNZ5GsDkAiDk
     short-id: d66d6154e2d7d78c
-- name: CA-04
-  type: vless
-  server: 148.113.196.75
-  port: 8443
-  uuid: 08f96221-9b7b-4e6f-8ffe-aee8b9c9b504
-  udp: true
-  tls: true
-  servername: ov-canada1.09vpn.com
+- name: CA-06
+  port: 443
+  server: 142.44.210.129
   skip-cert-verify: true
-  client-fingerprint: chrome
-  network: ws
-  ws-opts:
-    path: /vless/
-- name: CA-05
+  sub_tag: Z001-260618
+  tls: true
+  type: http
+  udp: true
+- name: CA-07
   type: vless
   server: 209.200.246.148
   port: 443
@@ -279,48 +273,31 @@ proxies:
   tls: true
   servername: www.cloudflare.com
   skip-cert-verify: true
-  client-fingerprint: chrome
+  client-fingerprint: firefox
   reality-opts:
     public-key: uTmb-ytXsx8p0fkBz7A76SHpWk7_oVutIA4LGTE8BQk
     short-id: f98843107912e782
-  alpn:
-  - h2
-  - http/1.1
-- name: CA-06
-  type: http
-  server: 181.215.52.6
-  port: 443
-  udp: true
-  tls: true
-  skip-cert-verify: true
-- name: CA-07
-  type: http
-  server: 206.223.183.16
-  port: 443
-  udp: true
-  tls: true
-  skip-cert-verify: true
 - name: CA-08
-  type: http
-  server: 181.215.52.40
-  port: 443
-  udp: true
-  tls: true
-  skip-cert-verify: true
-- name: CA-09
   type: http
   server: 181.215.52.101
   port: 443
   udp: true
   tls: true
   skip-cert-verify: true
-- name: CA-10
-  port: 443
-  server: 142.44.210.129
-  skip-cert-verify: true
-  tls: true
+- name: CA-09
   type: http
+  server: 206.223.183.13
+  port: 443
   udp: true
+  tls: true
+  skip-cert-verify: true
+- name: CA-10
+  type: http
+  server: 206.223.183.16
+  port: 443
+  udp: true
+  tls: true
+  skip-cert-verify: true
 proxy-groups:
 - name: PROXY
   type: select
