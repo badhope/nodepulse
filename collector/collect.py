@@ -128,7 +128,7 @@ REGION_ORDER = [
     "RU", "IN", "TR", "BR", "UA", "ES", "IT", "PL", "MX", "SE", "CH", "FI",
     "AR", "VN", "TH", "MY", "PH", "ID", "AE", "CN", "XX",
 ]
-VERSION = "0.0.10"
+VERSION = "0.0.11"
 LITE_COUNT = 30
 
 # 体检：每批交给同一个 Mihomo 实例的存活节点数（每个节点开一个本地 mixed 监听口用于取出口 IP）
@@ -192,6 +192,25 @@ REGIONS = [
 
 FLAG_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
 CODE_NAMES = {code: zh for zh, code, _ in REGIONS}
+# 地区归属兜底用的补充中文名：ip-api / ipwho.is 对 REGIONS 之外的国家也会返回中文名，但同一个国家偶尔出现
+# 两种写法（如 IE 的「爱尔兰」与「爱尔兰共和国」），统一在这里翻译，保证同一代码只有一个地区名。
+EXTRA_CODE_NAMES = {
+    "IE": "爱尔兰", "BE": "比利时", "LU": "卢森堡", "EE": "爱沙尼亚", "LV": "拉脱维亚", "LT": "立陶宛",
+    "SK": "斯洛伐克", "SI": "斯洛文尼亚", "HR": "克罗地亚", "RS": "塞尔维亚", "BA": "波黑", "ME": "黑山",
+    "MK": "北马其顿", "AL": "阿尔巴尼亚", "MD": "摩尔多瓦", "NO": "挪威", "IS": "冰岛", "GR": "希腊",
+    "CY": "塞浦路斯", "MT": "马耳他", "BG": "保加利亚", "CZ": "捷克", "AT": "奥地利", "PT": "葡萄牙",
+    "RO": "罗马尼亚", "HU": "匈牙利", "NZ": "新西兰", "IL": "以色列", "ZA": "南非", "EG": "埃及",
+    "NG": "尼日利亚", "KE": "肯尼亚", "CM": "喀麦隆", "KZ": "哈萨克斯坦", "KH": "柬埔寨", "LK": "斯里兰卡",
+    "NP": "尼泊尔", "PE": "秘鲁", "EC": "厄瓜多尔", "CO": "哥伦比亚", "CL": "智利", "CR": "哥斯达黎加",
+    "PA": "巴拿马", "UY": "乌拉圭", "PY": "巴拉圭", "BO": "玻利维亚", "GT": "危地马拉", "DO": "多米尼加",
+    "BY": "白俄罗斯", "GE": "格鲁吉亚", "AM": "亚美尼亚", "AZ": "阿塞拜疆", "UZ": "乌兹别克斯坦",
+    "MN": "蒙古", "BD": "孟加拉国", "PK": "巴基斯坦", "MM": "缅甸", "LA": "老挝", "BN": "文莱",
+    "MO": "澳门", "QA": "卡塔尔", "KW": "科威特", "SA": "沙特阿拉伯", "BH": "巴林", "JO": "约旦",
+    "LB": "黎巴嫩", "IQ": "伊拉克", "IR": "伊朗", "OM": "阿曼", "MA": "摩洛哥", "TN": "突尼斯",
+    "DZ": "阿尔及利亚", "GH": "加纳", "ET": "埃塞俄比亚", "TZ": "坦桑尼亚", "UG": "乌干达", "ZW": "津巴布韦",
+    "ZM": "赞比亚", "MZ": "莫桑比克", "AO": "安哥拉", "SN": "塞内加尔", "MU": "毛里求斯", "MG": "马达加斯加",
+    "JM": "牙买加", "PR": "波多黎各", "CU": "古巴",
+}
 
 
 def now_cst() -> datetime:
@@ -364,7 +383,7 @@ def geolocate_servers(servers: list[str]) -> dict[str, tuple[str, str, str]]:
     for ip, row in zip(unique_ips, rows):
         if row.get("status") == "success" and row.get("countryCode"):
             code = str(row["countryCode"]).upper()
-            zh = CODE_NAMES.get(code) or str(row.get("country") or code)
+            zh = CODE_NAMES.get(code) or EXTRA_CODE_NAMES.get(code) or str(row.get("country") or code)
             if code == "TW":
                 zh = "台湾"
             elif code == "HK":
@@ -826,7 +845,7 @@ def collect_quality(
         exit_code = (tr.get("loc") or info.get("countryCode") or "").upper()
         m["exit_ip"] = ip
         m["exit_country"] = exit_code
-        m["exit_country_zh"] = CODE_NAMES.get(exit_code) or info.get("country") or ""
+        m["exit_country_zh"] = CODE_NAMES.get(exit_code) or EXTRA_CODE_NAMES.get(exit_code) or info.get("country") or ""
         m["exit_isp"] = info.get("isp") or ""
         m["exit_asn"] = info.get("as") or ""
         m["exit_asname"] = info.get("asname") or ""

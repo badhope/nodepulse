@@ -7,7 +7,7 @@ NodePulse 是一个自动刷新的免费节点站：每 30 分钟从 23 个公�
 - 站点：https://badhope.github.io/nodepulse/
 - Clash 订阅：https://badhope.github.io/nodepulse/clash.yaml
 - 轻量订阅（延迟最低的前 30 个）：https://badhope.github.io/nodepulse/clash-lite.yaml
-- 版本：0.0.10
+- 版本：0.0.11
 
 ## 它做什么
 
@@ -109,6 +109,10 @@ site/clash-lite.yaml          轻量订阅：前 30 个最低延迟节点（自�
 这些节点来自公开网络，不属于本项目，也不保证长期可用。NodePulse 只做收集、去重与延迟探测，不托管、不运营任何节点。
 
 ## 更新记录
+
+### 0.0.11 · 2026-12-25
+
+- 地区名统一：新增 `EXTRA_CODE_NAMES` 补充中文名表（爱尔兰、比利时、卢森堡、尼泊尔、斯里兰卡等 70 多个国家/地区），`REGIONS` 之外的国家也用固定中文名；修复 ip-api 对同一国家偶尔给出两种写法（如 IE 的「爱尔兰」与「爱尔兰共和国」）导致总览「覆盖地区」与地区视图卡数相差 1 的问题。出口地区的中文名也走同一张表。
 
 ### 0.0.10 · 2026-12-25
 
