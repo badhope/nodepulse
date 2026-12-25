@@ -2,16 +2,16 @@
 
 把公开订阅源里的 Clash 节点收集起来，筛掉沉睡的，留下还在呼吸的。
 
-NodePulse 是一个自动刷新的免费节点站：每 30 分钟从 23 个公开 GitHub 订阅源拉取节点，合并去重，用 Mihomo 逐节点测延迟，只发布存活的节点，并顺手给每个存活节点做一次体检（出口 IP、纯净度、服务连通），同时生成一份可以直接导入 Clash / Mihomo 的订阅文件。
+NodePulse 是一个自动刷新的免费节点站：每 30 分钟从 35 个公开 GitHub 订阅源拉取节点，合并去重，用 Mihomo 逐节点测延迟，只发布存活的节点，并顺手给每个存活节点做一次体检（出口 IP、纯净度、服务连通），同时生成一份可以直接导入 Clash / Mihomo 的订阅文件。
 
 - 站点：https://badhope.github.io/nodepulse/
 - Clash 订阅：https://badhope.github.io/nodepulse/clash.yaml
 - 轻量订阅（延迟最低的前 30 个）：https://badhope.github.io/nodepulse/clash-lite.yaml
-- 版本：0.0.12
+- 版本：0.0.13
 
 ## 它做什么
 
-1. 并发拉取 23 个公开订阅源（含几个聚合仓库），兼容 YAML 与 Base64 编码的订阅。
+1. 并发拉取 35 个公开订阅源（含几个聚合仓库），兼容 Clash YAML、Base64 编码的订阅，以及 `vless://` / `vmess://` / `trojan://` / `ss://` / `hysteria2://` / `tuic://` 分享链接（含 Base64 包裹的链接列表），链接会先转换成 Clash 节点再统一去重。
 2. 清洗节点名称，过滤私网/本机地址，按协议指纹去重，并保证节点名唯一。
 3. 生成临时 Mihomo 配置，通过本地控制接口逐节点探测 `https://www.gstatic.com/generate_204`；个别格式有问题的节点会让 Mihomo 拒绝启动，脚本会自动剔除错误日志里点名的节点后重试。
 4. 名字里看不出地区的存活节点，用服务器 IP 通过 ip-api.com 批量归属补全地区；ip-api 超时或限流时自动回退到 ipwho.is（HTTPS、免密钥）逐个查询，地区名统一用中文。
@@ -60,7 +60,7 @@ python3 collector/collect.py --mihomo /path/to/mihomo --max-alive 200
 | `--project-root` | 脚本上级目录 | 项目根目录，输出到其下的 `site/` |
 | `--mihomo` | `MIHOMO_BIN` 环境变量 | Mihomo 可执行文件路径 |
 | `--timeout-ms` | `4000` | 单节点延迟探测超时 |
-| `--workers` | `64` | 并发探测线程数 |
+| `--workers` | `192` | 并发探测线程数（3 万级候选需要更高并发，实测 64 → 192 能快一倍多） |
 | `--max-alive` | `200` | 最多保留的存活节点数 |
 | `--skip-quality` | 关闭 | 跳过出口 IP / 纯净度 / 服务连通体检（本地调试用） |
 
@@ -103,12 +103,32 @@ site/clash-lite.yaml          轻量订阅：前 30 个最低延迟节点（自�
 - [zhuhaiuk/free-nodes](https://github.com/zhuhaiuk/free-nodes)
 - [ghostLL/free-nodes](https://github.com/ghostLL/free-nodes)
 - [sunmiao4458/free-proxy-airport](https://github.com/sunmiao4458/free-proxy-airport)
+- [looomix/Node-Configs](https://github.com/looomix/Node-Configs)
+- [0xRadikal/Free-v2ray-Configs](https://github.com/0xRadikal/Free-v2ray-Configs)
+- [igareck/vpn-configs-for-russia](https://github.com/igareck/vpn-configs-for-russia)
+- [rekt0ro/ProxyRift](https://github.com/rekt0ro/ProxyRift)
+- [4n0nymou3/multi-proxy-config-fetcher](https://github.com/4n0nymou3/multi-proxy-config-fetcher)
+- [cbusifabcap/daily_free_vpn](https://github.com/cbusifabcap/daily_free_vpn)
+- [SnapdragonLee/SystemProxy](https://github.com/SnapdragonLee/SystemProxy)
+- [freenodess/freenodess](https://github.com/freenodess/freenodess)
+- [MustafaBaqer/VestraNet-Nodes](https://github.com/MustafaBaqer/VestraNet-Nodes)（`hysteria2://` 链接）
+- [Alirewa/V2ray-Configs](https://github.com/Alirewa/V2ray-Configs)（分享链接）
+- [mfuu/FreeProxies](https://github.com/mfuu/FreeProxies)（Base64 分享链接）
+- [Firmfox/Proxify](https://github.com/Firmfox/Proxify)（`vless://` 链接）
 
-新增的源都是 0.0.7（2026-12-25）核过仍在每天/每小时更新、且原始文件是 Clash YAML 的仓库；聚合仓库会和其它源有重叠，由去重逻辑合并。
+0.0.7（2026-12-25）新增的 13 个源都是核过仍在每天/每小时更新、且原始文件是 Clash YAML 的仓库；0.0.13 新增的 12 个源里，前 8 个是 Clash YAML，后 4 个是分享链接订阅，用 0.0.13 新增的链接解析器转换。聚合仓库会和其它源有重叠，由去重逻辑合并。
 
 这些节点来自公开网络，不属于本项目，也不保证长期可用。NodePulse 只做收集、去重与延迟探测，不托管、不运营任何节点。
 
 ## 更新记录
+
+### 0.0.13 · 2026-12-25
+
+- 订阅源从 23 个扩到 35 个：新增 looomix/Node-Configs、0xRadikal/Free-v2ray-Configs、igareck/vpn-configs-for-russia、rekt0ro/ProxyRift、4n0nymou3/multi-proxy-config-fetcher、cbusifabcap/daily_free_vpn、SnapdragonLee/SystemProxy、freenodess/freenodess（Clash YAML），以及 MustafaBaqer/VestraNet-Nodes、Alirewa/V2ray-Configs、mfuu/FreeProxies、Firmfox/Proxify（分享链接订阅）；单轮去重后的候选节点从约 10,500 个增加到约 31,000 个，去重上限从 16,000 提到 40,000。
+- 新增分享链接解析器：支持 `vless://`（含 REALITY）、`vmess://`、`trojan://`、`ss://`（SIP002 与旧版整段 Base64）、`hysteria2://` / `hy2://`、`tuic://`，Base64 包裹的链接列表也能自动解码后解析，再转成 Clash 节点参与去重与探测。
+- 兼容性清洗：SS 的 `chacha20-poly1305` 等写法自动改成 Mihomo 认可的 `chacha20-ietf-poly1305`；SS-2022 密钥长度不对、VLESS 的旧版 `xtls-rprx-direct` 流控、REALITY short-id 非法的节点在探测前直接剔除或修正，避免个别坏节点让 Mihomo 拒绝启动。
+- 修复 YAML 写出：PyYAML 会把 `09` 这类纯数字字符串裸写成数字，Mihomo 读回时报 `invalid REALITY short ID`；现在导出配置时给「看起来像数字/布尔」的字符串自动加引号。
+- 探测并发默认从 64 提到 192（3 万级候选时 64 并发要跑近 20 分钟，192 并发约 6–8 分钟），并每 20 秒在日志里打印 `probing 已完成/总数 alive=…` 进度；`client-fingerprint` 写成 `unsafe` 等非法值的节点自动改成 `chrome`。
 
 ### 0.0.12 · 2026-12-25
 

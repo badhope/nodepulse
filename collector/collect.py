@@ -26,6 +26,31 @@ import yaml
 
 CST = timezone(timedelta(hours=8))
 
+# PyYAML 会把 "09" 这类全数字字符串裸写成 09，Mihomo 的 YAML 解析器再把它当数字读，
+# 于是 REALITY short-id 被报 "invalid REALITY short ID"。这里给「看起来像数字/布尔」的字符串加引号。
+_YAML_AMBIGUOUS = re.compile(
+    r"^(?:[-+]?(?:[0-9][0-9_]*)(?:\.[0-9_]*)?(?:[eE][-+]?[0-9]+)?"
+    r"|[-+]?0[xXoObB][0-9a-fA-F_]+|[-+]?\.(?:inf|nan)"
+    r"|true|false|yes|no|on|off|null|~)$",
+    re.I,
+)
+
+
+class _SafeDumper(yaml.SafeDumper):
+    pass
+
+
+def _represent_str(dumper, data):
+    style = '"' if data and _YAML_AMBIGUOUS.match(data) else None
+    return dumper.represent_scalar("tag:yaml.org,2002:str", data, style=style)
+
+
+_SafeDumper.add_representer(str, _represent_str)
+
+
+def dump_yaml(data) -> str:
+    return yaml.dump(data, Dumper=_SafeDumper, allow_unicode=True, sort_keys=False)
+
 SOURCES = [
     {
         "name": "ermaozi/get_subscribe",
@@ -120,6 +145,55 @@ SOURCES = [
         "name": "sunmiao4458/free-proxy-airport",
         "url": "https://raw.githubusercontent.com/sunmiao4458/free-proxy-airport/main/output/clash.yaml",
     },
+    # —— 0.0.13 扩充：新一批每日更新的 Clash 仓库 + 分享链接（base64/vless:// 等）订阅 ——
+    {
+        "name": "looomix/Node-Configs",
+        "url": "https://raw.githubusercontent.com/looomix/Node-Configs/main/configs/clash/config.yaml",
+    },
+    {
+        "name": "0xRadikal/Free-v2ray-Configs",
+        "url": "https://raw.githubusercontent.com/0xRadikal/Free-v2ray-Configs/main/heavy/clash.yaml",
+    },
+    {
+        "name": "igareck/vpn-configs-for-russia",
+        "url": "https://raw.githubusercontent.com/igareck/vpn-configs-for-russia/main/Export/Clash/GLOBAL/BLACK_VLESS_RUS_clash_global.yaml",
+    },
+    {
+        "name": "rekt0ro/ProxyRift",
+        "url": "https://raw.githubusercontent.com/rekt0ro/ProxyRift/main/subscriptions/all-clash.yaml",
+    },
+    {
+        "name": "4n0nymou3/multi-proxy-config-fetcher",
+        "url": "https://raw.githubusercontent.com/4n0nymou3/multi-proxy-config-fetcher/main/configs/clash_configs_all.yaml",
+    },
+    {
+        "name": "cbusifabcap/daily_free_vpn",
+        "url": "https://raw.githubusercontent.com/cbusifabcap/daily_free_vpn/main/sub/ClashMeta.yml",
+    },
+    {
+        "name": "SnapdragonLee/SystemProxy",
+        "url": "https://raw.githubusercontent.com/SnapdragonLee/SystemProxy/master/dist/clash_config_extra.yaml",
+    },
+    {
+        "name": "freenodess/freenodess",
+        "url": "https://raw.githubusercontent.com/freenodess/freenodess/main/nodes/clash.yaml",
+    },
+    {
+        "name": "MustafaBaqer/VestraNet-Nodes",
+        "url": "https://raw.githubusercontent.com/MustafaBaqer/VestraNet-Nodes/main/protocols/hy2.txt",
+    },
+    {
+        "name": "Alirewa/V2ray-Configs",
+        "url": "https://raw.githubusercontent.com/Alirewa/V2ray-Configs/main/config.txt",
+    },
+    {
+        "name": "mfuu/FreeProxies",
+        "url": "https://raw.githubusercontent.com/mfuu/FreeProxies/master/sub",
+    },
+    {
+        "name": "Firmfox/Proxify",
+        "url": "https://raw.githubusercontent.com/Firmfox/Proxify/main/v2ray_configs/separated_by_protocol/vless.txt",
+    },
 ]
 
 # 订阅策略组里地区的展示顺序：常用的放前面，其余按节点数排序。
@@ -128,7 +202,7 @@ REGION_ORDER = [
     "RU", "IN", "TR", "BR", "UA", "ES", "IT", "PL", "MX", "SE", "CH", "FI",
     "AR", "VN", "TH", "MY", "PH", "ID", "AE", "CN", "XX",
 ]
-VERSION = "0.0.12"
+VERSION = "0.0.13"
 LITE_COUNT = 30
 
 # 体检：每批交给同一个 Mihomo 实例的存活节点数（每个节点开一个本地 mixed 监听口用于取出口 IP）
@@ -154,6 +228,19 @@ FRAUD_RE = re.compile(r"Fraud Score:\s*(\d+)")
 SUPPORTED_TYPES = {
     "vmess", "vless", "trojan", "ss", "ssr", "hysteria", "hysteria2",
     "tuic", "wireguard", "http", "socks5", "snell", "anytls",
+}
+SS_CIPHER_ALIASES = {
+    "chacha20-poly1305": "chacha20-ietf-poly1305",
+    "chacha20": "chacha20-ietf",
+    "xchacha20-poly1305": "xchacha20-ietf-poly1305",
+}
+SS2022_KEY_LEN = {
+    "2022-blake3-aes-128-gcm": 16,
+    "2022-blake3-aes-256-gcm": 32,
+    "2022-blake3-chacha20-poly1305": 32,
+}
+VALID_FINGERPRINTS = {
+    "chrome", "firefox", "safari", "ios", "android", "edge", "360", "qq", "random", "randomized",
 }
 
 REGIONS = [
@@ -405,6 +492,217 @@ def is_public_server(server: str) -> bool:
         return True
 
 
+# —— 0.0.13：分享链接（vless:// vmess:// trojan:// ss:// hysteria2:// tuic://）解析为 Clash 节点 ——
+LINK_RE = re.compile(r"(?:vless|vmess|trojan|ss|ssr|hysteria2|hy2|tuic)://[^\s\"'<>]+")
+
+
+def _b64d(s: str) -> bytes:
+    s = s.strip().replace("-", "+").replace("_", "/")
+    return base64.b64decode(s + "=" * (-len(s) % 4), validate=False)
+
+
+def _to_int(v, default: int = 0) -> int:
+    try:
+        return int(str(v).strip())
+    except Exception:
+        return default
+
+
+def _link_name(raw: str, fallback: str) -> str:
+    return (urllib.parse.unquote(raw or "").replace("\n", " ").strip() or fallback)[:80]
+
+
+def _stream_opts(p: dict, net: str, path: str, host: str, service: str = "") -> None:
+    if net == "ws":
+        p["network"] = "ws"
+        opts: dict = {"path": path or "/"}
+        if host:
+            opts["headers"] = {"Host": host}
+        p["ws-opts"] = opts
+    elif net == "grpc":
+        p["network"] = "grpc"
+        p["grpc-opts"] = {"grpc-service-name": service or path or host or ""}
+    elif net in ("h2", "http") and p["type"] == "vmess":
+        p["network"] = "h2"
+        p["h2-opts"] = {"host": [host] if host else [], "path": path or "/"}
+
+
+def parse_vmess(link: str) -> dict | None:
+    body = link[len("vmess://"):].split("#")[0].strip()
+    try:
+        j = json.loads(_b64d(body).decode("utf-8", errors="ignore"))
+    except Exception:
+        return None
+    if not isinstance(j, dict):
+        return None
+    add, port = str(j.get("add") or "").strip(), _to_int(j.get("port"))
+    if not add or not port or not j.get("id"):
+        return None
+    p = {
+        "name": _link_name(str(j.get("ps") or ""), f"vmess-{add}:{port}"), "type": "vmess", "server": add,
+        "port": port, "uuid": str(j.get("id")), "alterId": _to_int(j.get("aid")),
+        "cipher": str(j.get("scy") or "auto") or "auto", "udp": True,
+    }
+    host, path = str(j.get("host") or ""), str(j.get("path") or "")
+    _stream_opts(p, str(j.get("net") or "tcp").lower(), path, host)
+    tls = str(j.get("tls") or "").lower()
+    if tls in ("tls", "1", "true", "reality"):
+        p["tls"] = True
+        sni = str(j.get("sni") or host or "")
+        if sni:
+            p["servername"] = sni
+        p["skip-cert-verify"] = True
+    fp = str(j.get("fp") or "").strip()
+    if fp:
+        p["client-fingerprint"] = fp
+    return p
+
+
+def _url_query(u) -> dict:
+    return urllib.parse.parse_qs(u.query)
+
+
+def _qget(q: dict, key: str) -> str:
+    return (q.get(key) or [""])[0].strip()
+
+
+def parse_vless(link: str) -> dict | None:
+    u = urllib.parse.urlsplit(link)
+    if not u.hostname or not u.port or not u.username:
+        return None
+    q = _url_query(u)
+    sec = _qget(q, "security").lower()
+    p = {
+        "name": _link_name(u.fragment, f"vless-{u.hostname}:{u.port}"), "type": "vless", "server": u.hostname,
+        "port": _to_int(u.port), "uuid": urllib.parse.unquote(u.username), "udp": True,
+    }
+    flow = _qget(q, "flow")
+    if flow:
+        p["flow"] = flow
+    if sec in ("tls", "reality", "xtls"):
+        p["tls"] = True
+        sni = _qget(q, "sni") or _qget(q, "peer") or _qget(q, "host")
+        if sni:
+            p["servername"] = sni
+        p["skip-cert-verify"] = True
+        p["client-fingerprint"] = _qget(q, "fp") or "chrome"
+    if sec == "reality":
+        pbk = _qget(q, "pbk")
+        if not pbk:
+            return None
+        p["reality-opts"] = {"public-key": pbk, "short-id": _qget(q, "sid")}
+    _stream_opts(p, (_qget(q, "type") or "tcp").lower(), urllib.parse.unquote(_qget(q, "path")),
+                 _qget(q, "host"), _qget(q, "serviceName"))
+    alpn = _qget(q, "alpn")
+    if alpn:
+        p["alpn"] = [x for x in alpn.split(",") if x]
+    return p
+
+
+def parse_trojan(link: str) -> dict | None:
+    u = urllib.parse.urlsplit(link)
+    if not u.hostname or not u.port or not u.username:
+        return None
+    q = _url_query(u)
+    p = {
+        "name": _link_name(u.fragment, f"trojan-{u.hostname}:{u.port}"), "type": "trojan", "server": u.hostname,
+        "port": _to_int(u.port), "password": urllib.parse.unquote(u.username), "udp": True,
+        "sni": _qget(q, "sni") or _qget(q, "peer") or u.hostname, "skip-cert-verify": True,
+    }
+    _stream_opts(p, (_qget(q, "type") or "tcp").lower(), urllib.parse.unquote(_qget(q, "path")),
+                 _qget(q, "host"), _qget(q, "serviceName"))
+    fp = _qget(q, "fp")
+    if fp:
+        p["client-fingerprint"] = fp
+    alpn = _qget(q, "alpn")
+    if alpn:
+        p["alpn"] = [x for x in alpn.split(",") if x]
+    return p
+
+
+def parse_ss(link: str) -> dict | None:
+    body, _, frag = link[len("ss://"):].partition("#")
+    body = body.split("?")[0]
+    if "@" in body:
+        userinfo, hostport = body.rsplit("@", 1)
+        try:
+            method_pw = userinfo if ":" in userinfo else _b64d(userinfo).decode("utf-8", errors="ignore")
+        except Exception:
+            return None
+    else:
+        try:
+            dec = _b64d(body).decode("utf-8", errors="ignore")
+        except Exception:
+            return None
+        if "@" not in dec:
+            return None
+        method_pw, hostport = dec.rsplit("@", 1)
+        hostport = hostport.split("?")[0]
+    if ":" not in method_pw or ":" not in hostport:
+        return None
+    method, pw = method_pw.split(":", 1)
+    host, port_s = hostport.rsplit(":", 1)
+    host = host.strip("[]").strip()
+    m = re.match(r"\d+", port_s.strip().rstrip("/"))
+    port = _to_int(m.group(0)) if m else 0
+    if not host or not port or not method.strip():
+        return None
+    return {
+        "name": _link_name(frag, f"ss-{host}:{port}"), "type": "ss", "server": host, "port": port,
+        "cipher": method.strip(), "password": pw, "udp": True,
+    }
+
+
+def parse_hysteria2(link: str) -> dict | None:
+    u = urllib.parse.urlsplit(link)
+    if not u.hostname or not u.port:
+        return None
+    q = _url_query(u)
+    pwd = urllib.parse.unquote(u.username or "") or _qget(q, "password") or _qget(q, "auth")
+    if not pwd:
+        return None
+    return {
+        "name": _link_name(u.fragment, f"hy2-{u.hostname}:{u.port}"), "type": "hysteria2", "server": u.hostname,
+        "port": _to_int(u.port), "password": pwd, "sni": _qget(q, "sni") or _qget(q, "peer") or u.hostname,
+        "skip-cert-verify": True,
+    }
+
+
+def parse_tuic(link: str) -> dict | None:
+    u = urllib.parse.urlsplit(link)
+    if not u.hostname or not u.port or not u.username:
+        return None
+    q = _url_query(u)
+    return {
+        "name": _link_name(u.fragment, f"tuic-{u.hostname}:{u.port}"), "type": "tuic", "server": u.hostname,
+        "port": _to_int(u.port), "uuid": urllib.parse.unquote(u.username),
+        "password": urllib.parse.unquote(u.password or ""), "sni": _qget(q, "sni") or u.hostname,
+        "skip-cert-verify": True, "udp-relay-mode": "native", "congestion-controller": "bbr",
+    }
+
+
+LINK_PARSERS = {
+    "vmess": parse_vmess, "vless": parse_vless, "trojan": parse_trojan, "ss": parse_ss,
+    "hysteria2": parse_hysteria2, "hy2": parse_hysteria2, "tuic": parse_tuic,
+}
+
+
+def parse_share_links(text: str) -> list[dict]:
+    """把一行行 vless:// / vmess:// / trojan:// / ss:// / hysteria2:// 分享链接转成 Clash 代理字典。"""
+    rows: list[dict] = []
+    for m in LINK_RE.finditer(text or ""):
+        fn = LINK_PARSERS.get(m.group(0).split("://", 1)[0])
+        if not fn:
+            continue
+        try:
+            p = fn(m.group(0))
+        except Exception:
+            p = None
+        if isinstance(p, dict) and p.get("server") and p.get("port"):
+            rows.append(p)
+    return rows
+
+
 def decode_possible_base64(text: str) -> str | None:
     compact = "".join(text.split())
     if len(compact) < 24:
@@ -412,7 +710,7 @@ def decode_possible_base64(text: str) -> str | None:
     try:
         raw = base64.b64decode(compact + "=" * (-len(compact) % 4), validate=False)
         out = raw.decode("utf-8", errors="ignore")
-        return out if "proxies:" in out else None
+        return out if ("proxies:" in out or "://" in out) else None
     except Exception:
         return None
 
@@ -441,33 +739,57 @@ def fetch_source(src: dict, timeout: int = 30, attempts: int = 3) -> tuple[list[
         info["error"] = f"{type(last_exc).__name__}: {last_exc}"[:240]
         return [], info
     try:
+        rows: list[dict] = []
+        fmt = ""
         try:
             data = yaml.safe_load(text)
         except Exception:
-            decoded = decode_possible_base64(text)
-            data = yaml.safe_load(decoded) if decoded else None
+            data = None
         if not isinstance(data, dict) or not isinstance(data.get("proxies"), list):
             # Some public feeds wrap the list under a different key.
             if isinstance(data, dict):
                 candidates = [v for v in data.values() if isinstance(v, list) and v and isinstance(v[0], dict)]
                 proxies = candidates[0] if len(candidates) == 1 else []
+                fmt = "yaml"
             else:
                 proxies = []
         else:
             proxies = data["proxies"]
-        rows = []
+            fmt = "yaml"
         for item in proxies:
             if isinstance(item, dict) and item.get("server"):
                 rows.append({k: v for k, v in item.items() if k not in ("dialer-proxy", "interface-name")})
+        if not rows:
+            # 0.0.13：不是 Clash YAML 时，按分享链接订阅再试一次（原文或 base64 解码后的 vless:// / vmess:// 等）。
+            rows = parse_share_links(text)
+            fmt = "links" if rows else fmt
+            decoded = decode_possible_base64(text)
+            if decoded:
+                if not rows and "proxies:" in decoded:
+                    try:
+                        d2 = yaml.safe_load(decoded)
+                    except Exception:
+                        d2 = None
+                    if isinstance(d2, dict) and isinstance(d2.get("proxies"), list):
+                        rows = [
+                            {k: v for k, v in item.items() if k not in ("dialer-proxy", "interface-name")}
+                            for item in d2["proxies"] if isinstance(item, dict) and item.get("server")
+                        ]
+                        fmt = "b64-yaml"
+                if not rows:
+                    rows = parse_share_links(decoded)
+                    fmt = "links" if rows else fmt
         info["ok"] = True
         info["count"] = len(rows)
+        if fmt:
+            info["fmt"] = fmt
         return rows, info
     except Exception as exc:
         info["error"] = f"{type(exc).__name__}: {exc}"[:240]
         return [], info
 
 
-def normalize_proxies(rows_by_source: list[list[dict]], limit: int = 16000) -> list[dict]:
+def normalize_proxies(rows_by_source: list[list[dict]], limit: int = 40000) -> list[dict]:
     merged: list[dict] = []
     seen: set[str] = set()
     used_names: dict[str, int] = {}
@@ -488,6 +810,36 @@ def normalize_proxies(rows_by_source: list[list[dict]], limit: int = 16000) -> l
             clean["type"] = typ
             clean["server"] = server
             clean["port"] = port
+            # 少数源写的是别名/旧参数，Mihomo 会直接拒绝启动：能的就地改正，不能的提前剔除，省得探测阶段反复重启。
+            if typ == "ss":
+                cipher = str(clean.get("cipher") or "").strip().lower()
+                cipher = SS_CIPHER_ALIASES.get(cipher, cipher)
+                need = SS2022_KEY_LEN.get(cipher)
+                if need:
+                    try:
+                        key = base64.b64decode(str(clean.get("password") or "") + "===", validate=False)
+                    except Exception:
+                        key = b""
+                    if len(key) != need:
+                        continue
+                clean["cipher"] = cipher
+            elif typ == "vless":
+                flow = str(clean.get("flow") or "").strip()
+                if flow and flow != "xtls-rprx-vision":
+                    continue
+            fp = clean.get("client-fingerprint")
+            if fp is not None and str(fp).strip().lower() not in VALID_FINGERPRINTS:
+                clean["client-fingerprint"] = "chrome"
+            # REALITY 的 short-id 必须是 ≤16 位偶数长度十六进制；带了非法值的节点会让 Mihomo 拒绝启动，这里统一清洗。
+            ro = clean.get("reality-opts")
+            if isinstance(ro, dict):
+                sid = str(ro.get("short-id") or "")
+                if len(sid) > 16 or len(sid) % 2 or any(c not in "0123456789abcdefABCDEF" for c in sid):
+                    ro = dict(ro)
+                    ro["short-id"] = ""
+                    clean["reality-opts"] = ro
+                if not clean.get("client-fingerprint"):
+                    clean["client-fingerprint"] = "chrome"
             name = str(clean.get("name") or "").replace("\n", " ").strip()[:80]
             base_name = name or f"{typ}-{server}:{port}"
             used = used_names.get(base_name, 0) + 1
@@ -562,7 +914,7 @@ def wait_controller(ctrl_port: int, proc: subprocess.Popen, timeout: float = 25.
     return False
 
 
-def probe_nodes(proxies: list[dict], mihomo_bin: str, timeout_ms: int = 4000, workers: int = 64) -> tuple[list[dict], str]:
+def probe_nodes(proxies: list[dict], mihomo_bin: str, timeout_ms: int = 4000, workers: int = 192) -> tuple[list[dict], str]:
     """Start a throwaway Mihomo, probe every proxy, and tolerate a few malformed entries.
 
     A single unparsable proxy would normally make Mihomo refuse to start. When that
@@ -580,7 +932,7 @@ def probe_nodes(proxies: list[dict], mihomo_bin: str, timeout_ms: int = 4000, wo
     try:
         for _attempt in range(15):
             cfg_path.write_text(
-                yaml.safe_dump(probe_config(active, ctrl_port, mixed_port), allow_unicode=True, sort_keys=False),
+                dump_yaml(probe_config(active, ctrl_port, mixed_port)),
                 encoding="utf-8",
             )
             with open(log_path, "wb") as log:
@@ -630,12 +982,20 @@ def probe_nodes(proxies: list[dict], mihomo_bin: str, timeout_ms: int = 4000, wo
                 return None
 
             results: list[dict] = []
+            total = len(active)
+            done = 0
+            last_report = time.time()
             with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as ex:
                 futs = [ex.submit(test_one, p["name"]) for p in active]
                 for fut in concurrent.futures.as_completed(futs):
                     r = fut.result()
+                    done += 1
                     if r:
                         results.append(r)
+                    # 3 万级候选探测要跑好几分钟，定期报进度，方便在 Actions 日志里判断卡没卡。
+                    if time.time() - last_report >= 20:
+                        last_report = time.time()
+                        print(f"probing {done}/{total} alive={len(results)}", flush=True)
             return results, ""
         finally:
             if proc is not None:
@@ -787,7 +1147,7 @@ def collect_quality(
             for i, (p, port) in enumerate(zip(batch, ports))
         ]
         cfg["rules"] = ["MATCH,DIRECT"]
-        cfg_path.write_text(yaml.safe_dump(cfg, allow_unicode=True, sort_keys=False), encoding="utf-8")
+        cfg_path.write_text(dump_yaml(cfg), encoding="utf-8")
         proc = subprocess.Popen(
             [mihomo_bin, "-f", str(cfg_path), "-d", str(tmpdir)],
             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
@@ -1025,7 +1385,7 @@ def write_subscription(alive_proxies: list[dict], alive_meta: list[dict], dest: 
         "# 策略组: PROXY(手动) / AUTO(自动测速) / 各地区分组\n"
         "# 来源: 公开 GitHub 订阅，仅做过存活探测；公共节点不要登录敏感账号、不要输入密码/验证码/绑卡。\n"
     )
-    dest.write_text(header + yaml.safe_dump(cfg, allow_unicode=True, sort_keys=False), encoding="utf-8")
+    dest.write_text(header + dump_yaml(cfg), encoding="utf-8")
 
 
 def summarize_nodes(alive_meta: list[dict]) -> tuple[list[dict], list[dict]]:
@@ -1113,7 +1473,7 @@ def main() -> int:
     ap.add_argument("--project-root", default=str(Path(__file__).resolve().parent.parent))
     ap.add_argument("--mihomo", default=os.environ.get("MIHOMO_BIN", ""))
     ap.add_argument("--timeout-ms", type=int, default=4000)
-    ap.add_argument("--workers", type=int, default=64)
+    ap.add_argument("--workers", type=int, default=192)
     ap.add_argument("--max-alive", type=int, default=200)
     ap.add_argument("--skip-quality", action="store_true", help="跳过出口 IP / 纯净度 / 服务连通体检")
     args = ap.parse_args()
