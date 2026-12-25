@@ -7,7 +7,7 @@ NodePulse 是一个自动刷新的免费节点站：每 30 分钟从 23 个公�
 - 站点：https://badhope.github.io/nodepulse/
 - Clash 订阅：https://badhope.github.io/nodepulse/clash.yaml
 - 轻量订阅（延迟最低的前 30 个）：https://badhope.github.io/nodepulse/clash-lite.yaml
-- 版本：0.0.11
+- 版本：0.0.12
 
 ## 它做什么
 
@@ -109,6 +109,10 @@ site/clash-lite.yaml          轻量订阅：前 30 个最低延迟节点（自�
 这些节点来自公开网络，不属于本项目，也不保证长期可用。NodePulse 只做收集、去重与延迟探测，不托管、不运营任何节点。
 
 ## 更新记录
+
+### 0.0.12 · 2026-12-25
+
+- 订阅源拉取加容错：单个源失败时按 1.5s / 3s 退避重试，最多 3 次；订阅源并发从 6 降到 4。起因是 0.0.11 那轮 `raw.githubusercontent.com` 对并发拉取回 `503 Backend.max_conn reached`，Barabama/FreeNodes、Au1rxx、VPN-Subcription-Links、xyfqzy 四个大源同时失败，候选节点从 10,537 掉到 4,319；重试后这种瞬时 503 不会再让整轮候选缩水。
 
 ### 0.0.11 · 2026-12-25
 

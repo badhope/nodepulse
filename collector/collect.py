@@ -128,7 +128,7 @@ REGION_ORDER = [
     "RU", "IN", "TR", "BR", "UA", "ES", "IT", "PL", "MX", "SE", "CH", "FI",
     "AR", "VN", "TH", "MY", "PH", "ID", "AE", "CN", "XX",
 ]
-VERSION = "0.0.11"
+VERSION = "0.0.12"
 LITE_COUNT = 30
 
 # 体检：每批交给同一个 Mihomo 实例的存活节点数（每个节点开一个本地 mixed 监听口用于取出口 IP）
@@ -417,16 +417,30 @@ def decode_possible_base64(text: str) -> str | None:
         return None
 
 
-def fetch_source(src: dict, timeout: int = 30) -> tuple[list[dict], dict]:
+def fetch_source(src: dict, timeout: int = 30, attempts: int = 3) -> tuple[list[dict], dict]:
     info = {"name": src["name"], "url": src["url"], "ok": False, "count": 0, "error": ""}
+    text: str | None = None
+    last_exc: Exception | None = None
+    for attempt in range(attempts):
+        try:
+            r = requests.get(
+                src["url"],
+                timeout=timeout,
+                headers={"User-Agent": f"NodePulse/{VERSION} (+https://github.com/badhope/nodepulse)"},
+            )
+            r.raise_for_status()
+            text = r.text
+            break
+        except Exception as exc:
+            # raw.githubusercontent.com occasionally answers 503 "Backend.max_conn reached" under bursts;
+            # back off a little and try again before giving up on this source for the round.
+            last_exc = exc
+            if attempt < attempts - 1:
+                time.sleep(1.5 * (attempt + 1))
+    if text is None:
+        info["error"] = f"{type(last_exc).__name__}: {last_exc}"[:240]
+        return [], info
     try:
-        r = requests.get(
-            src["url"],
-            timeout=timeout,
-            headers={"User-Agent": f"NodePulse/{VERSION} (+https://github.com/badhope/nodepulse)"},
-        )
-        r.raise_for_status()
-        text = r.text
         try:
             data = yaml.safe_load(text)
         except Exception:
@@ -1117,7 +1131,7 @@ def main() -> int:
     started = time.time()
     source_infos: list[dict] = []
     rows_by_source: list[list[dict]] = []
-    with concurrent.futures.ThreadPoolExecutor(max_workers=6) as ex:
+    with concurrent.futures.ThreadPoolExecutor(max_workers=4) as ex:
         futs = [ex.submit(fetch_source, s) for s in SOURCES]
         for fut in futs:
             rows, info = fut.result()
