@@ -137,7 +137,7 @@ site/clash-lite.yaml          轻量订阅：前 30 个最低延迟节点（自�
 - [MohammadBahemmat/V2ray-Collector](https://github.com/MohammadBahemmat/V2ray-Collector)（分享链接）
 - [LeilaoMi/AutoMergePublicNodes-Optimized](https://github.com/LeilaoMi/AutoMergePublicNodes-Optimized)（Clash YAML）
 
-0.0.7（2026-12-25）新增的 13 个源都是核过仍在每天/每小时更新、且原始文件是 Clash YAML 的仓库；0.0.13 新增的 12 个源里，前 8 个是 Clash YAML，后 4 个是分享链接订阅，用 0.0.13 新增的链接解析器转换；0.0.17 新增的 20 个源里 17 个是分享链接订阅（多数是每条链接都带完整体验参数的 vless/vmess/trojan/ss/hysteria2 列表）、3 个是 Clash YAML（Diversan313/apex-parser、lanzm/MetaFetch、share-daily/node、LeilaoMi 等，其中 LeilaoMi 为聚合去重后的 YAML）。聚合仓库会和其它源有重叠，由去重逻辑合并。
+0.0.7（2026-12-25）新增的 13 个源都是核过仍在每天/每小时更新、且原始文件是 Clash YAML 的仓库；0.0.13 新增的 12 个源里，前 8 个是 Clash YAML，后 4 个是分享链接订阅，用 0.0.13 新增的链接解析器转换；0.0.17 新增的 20 个源里 16 个是分享链接订阅（多数是每条链接都带完整体验参数的 vless/vmess/trojan/ss/hysteria2 列表）、4 个是 Clash YAML（Diversan313/apex-parser、lanzm/MetaFetch、share-daily/node、LeilaoMi/AutoMergePublicNodes-Optimized，其中 LeilaoMi 为聚合去重后的 YAML）。聚合仓库会和其它源有重叠，由去重逻辑合并。
 
 这些节点来自公开网络，不属于本项目，也不保证长期可用。NodePulse 只做收集、去重与延迟探测，不托管、不运营任何节点。
 
