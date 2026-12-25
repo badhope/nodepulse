@@ -2,16 +2,16 @@
 
 把公开订阅源里的 Clash 节点收集起来，筛掉沉睡的，留下还在呼吸的。
 
-NodePulse 是一个自动刷新的免费节点站：每 30 分钟从 35 个公开 GitHub 订阅源拉取节点，合并去重，用 Mihomo 逐节点测延迟，只发布存活的节点，并顺手给每个存活节点做一次体检（出口 IP、纯净度、服务连通），同时生成一份可以直接导入 Clash / Mihomo 的订阅文件。
+NodePulse 是一个自动刷新的免费节点站：每 30 分钟从 55 个公开 GitHub 订阅源拉取节点，合并去重，用 Mihomo 逐节点测延迟，只发布存活的节点，并顺手给每个存活节点做一次体检（出口 IP、纯净度、服务连通），同时生成一份可以直接导入 Clash / Mihomo 的订阅文件。
 
 - 站点：https://badhope.github.io/nodepulse/
 - Clash 订阅：https://badhope.github.io/nodepulse/clash.yaml
 - 轻量订阅（延迟最低的前 30 个）：https://badhope.github.io/nodepulse/clash-lite.yaml
-- 版本：0.0.16
+- 版本：0.0.17
 
 ## 它做什么
 
-1. 并发拉取 35 个公开订阅源（含几个聚合仓库），兼容 Clash YAML、Base64 编码的订阅，以及 `vless://` / `vmess://` / `trojan://` / `ss://` / `hysteria2://` / `tuic://` 分享链接（含 Base64 包裹的链接列表），链接会先转换成 Clash 节点再统一去重。
+1. 并发拉取 55 个公开订阅源（含几个聚合仓库），兼容 Clash YAML、Base64 编码的订阅，以及 `vless://` / `vmess://` / `trojan://` / `ss://` / `hysteria2://` / `tuic://` 分享链接（含 Base64 包裹的链接列表），链接会先转换成 Clash 节点再统一去重。
 2. 清洗节点名称，过滤私网/本机地址，按协议指纹去重，并保证节点名唯一。
 3. 生成临时 Mihomo 配置，通过本地控制接口逐节点探测 `https://www.gstatic.com/generate_204`；个别格式有问题的节点会让 Mihomo 拒绝启动，脚本会自动剔除错误日志里点名的节点后重试。
 4. 名字里看不出地区的存活节点，取延迟最低的前 300 个用服务器 IP 通过 ip-api.com 批量归属补全地区；ip-api 超时或限流时自动回退到 ipwho.is（HTTPS、免密钥）逐个查询，地区名统一用中文。只查前 300 个是因为存活节点可能有几千个，全查会撞 ipwho.is 的限流、连带出口体检也查不到归属。
@@ -61,7 +61,7 @@ python3 collector/collect.py --mihomo /path/to/mihomo --max-alive 200
 | `--project-root` | 脚本上级目录 | 项目根目录，输出到其下的 `site/` |
 | `--mihomo` | `MIHOMO_BIN` 环境变量 | Mihomo 可执行文件路径 |
 | `--timeout-ms` | `4000` | 单节点延迟探测超时 |
-| `--workers` | `192` | 并发探测线程数（3 万级候选需要更高并发，实测 64 → 192 能快一倍多） |
+| `--workers` | `256` | 并发探测线程数（7 万级候选需要更高并发，实测 64 → 192 → 256 逐级提速） |
 | `--max-alive` | `200` | 最多保留的存活节点数 |
 | `--skip-quality` | 关闭 | 跳过出口 IP / 纯净度 / 服务连通体检（本地调试用） |
 
@@ -116,12 +116,38 @@ site/clash-lite.yaml          轻量订阅：前 30 个最低延迟节点（自�
 - [Alirewa/V2ray-Configs](https://github.com/Alirewa/V2ray-Configs)（分享链接）
 - [mfuu/FreeProxies](https://github.com/mfuu/FreeProxies)（Base64 分享链接）
 - [Firmfox/Proxify](https://github.com/Firmfox/Proxify)（`vless://` 链接）
+- [jagger235711/V2rayCollector](https://github.com/jagger235711/V2rayCollector)（混合分享链接，约 9,600 条）
+- [kort0881/vpn-vless-configs-russia](https://github.com/kort0881/vpn-vless-configs-russia)（`vless://` 链接）
+- [nikita29a/FreeProxyList](https://github.com/nikita29a/FreeProxyList)（分享链接聚合）
+- [ALIILAPRO/v2rayNG-Config](https://github.com/ALIILAPRO/v2rayNG-Config)（Base64 分享链接）
+- [AmazingCoderA/PypsCFG](https://github.com/AmazingCoderA/PypsCFG)（分享链接）
+- [pog7x/vpn-configs](https://github.com/pog7x/vpn-configs)（分享链接）
+- [mirrorrepomagic/free-v2ray-public-list](https://github.com/mirrorrepomagic/free-v2ray-public-list)（`trojan://` 链接）
+- [R3ZARAHIMI/tg-v2ray-configs-every2h](https://github.com/R3ZARAHIMI/tg-v2ray-configs-every2h)（分享链接）
+- [kasesm/Free-Config](https://github.com/kasesm/Free-Config)（分享链接）
+- [mehrdadmb2/V2ray_Sub](https://github.com/mehrdadmb2/V2ray_Sub)（分享链接）
+- [Diversan313/apex-parser](https://github.com/Diversan313/apex-parser)（Clash YAML（存活筛选））
+- [MahanKenway/Freedom-V2Ray](https://github.com/MahanKenway/Freedom-V2Ray)（分享链接）
+- [svinakraft-maker/FlareFeed](https://github.com/svinakraft-maker/FlareFeed)（分享链接）
+- [lanzm/MetaFetch](https://github.com/lanzm/MetaFetch)（Clash YAML）
+- [share-daily/node](https://github.com/share-daily/node)（Clash YAML）
+- [hamedcode/port-based-v2ray-configs](https://github.com/hamedcode/port-based-v2ray-configs)（`vless://` 链接）
+- [myominn062-svg/mk-studio-vpn-service](https://github.com/myominn062-svg/mk-studio-vpn-service)（`ss://` 链接）
+- [F0rc3Run/F0rc3Run](https://github.com/F0rc3Run/F0rc3Run)（分享链接）
+- [MohammadBahemmat/V2ray-Collector](https://github.com/MohammadBahemmat/V2ray-Collector)（分享链接）
+- [LeilaoMi/AutoMergePublicNodes-Optimized](https://github.com/LeilaoMi/AutoMergePublicNodes-Optimized)（Clash YAML）
 
-0.0.7（2026-12-25）新增的 13 个源都是核过仍在每天/每小时更新、且原始文件是 Clash YAML 的仓库；0.0.13 新增的 12 个源里，前 8 个是 Clash YAML，后 4 个是分享链接订阅，用 0.0.13 新增的链接解析器转换。聚合仓库会和其它源有重叠，由去重逻辑合并。
+0.0.7（2026-12-25）新增的 13 个源都是核过仍在每天/每小时更新、且原始文件是 Clash YAML 的仓库；0.0.13 新增的 12 个源里，前 8 个是 Clash YAML，后 4 个是分享链接订阅，用 0.0.13 新增的链接解析器转换；0.0.17 新增的 20 个源里 17 个是分享链接订阅（多数是每条链接都带完整体验参数的 vless/vmess/trojan/ss/hysteria2 列表）、3 个是 Clash YAML（Diversan313/apex-parser、lanzm/MetaFetch、share-daily/node、LeilaoMi 等，其中 LeilaoMi 为聚合去重后的 YAML）。聚合仓库会和其它源有重叠，由去重逻辑合并。
 
 这些节点来自公开网络，不属于本项目，也不保证长期可用。NodePulse 只做收集、去重与延迟探测，不托管、不运营任何节点。
 
 ## 更新记录
+
+### 0.0.17 · 2026-12-25
+
+- 订阅源从 35 个扩到 55 个：用 22 组关键词重新检索 GitHub（1,024 个候选仓库，排除已有源与旧候选后对 224 个新仓库逐个抓树、试解析、算去重后新增量），再叠加此前评估过但未接入的候选做贪心增量挑选，最终接入 20 个活跃源：jagger235711/V2rayCollector、kort0881/vpn-vless-configs-russia、nikita29a/FreeProxyList、ALIILAPRO/v2rayNG-Config、AmazingCoderA/PypsCFG、pog7x/vpn-configs、mirrorrepomagic/free-v2ray-public-list、R3ZARAHIMI/tg-v2ray-configs-every2h、kasesm/Free-Config、mehrdadmb2/V2ray_Sub、Diversan313/apex-parser、MahanKenway/Freedom-V2Ray、svinakraft-maker/FlareFeed、lanzm/MetaFetch、share-daily/node、hamedcode/port-based-v2ray-configs、myominn062-svg/mk-studio-vpn-service、F0rc3Run/F0rc3Run、MohammadBahemmat/V2ray-Collector、LeilaoMi/AutoMergePublicNodes-Optimized。
+- 去重后的候选规模从约 3.1 万提到约 7.2 万（新增约 4.2 万唯一节点）；`normalize_proxies` 默认上限 40,000 → 90,000，探测并发默认 192 → 256，避免大名单被截断或探测超时。
+- 页面副标题、页脚版本与问答里的源数同步为 55 / 0.0.17。
 
 ### 0.0.16 · 2026-12-25
 

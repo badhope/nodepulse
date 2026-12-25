@@ -194,6 +194,87 @@ SOURCES = [
         "name": "Firmfox/Proxify",
         "url": "https://raw.githubusercontent.com/Firmfox/Proxify/main/v2ray_configs/separated_by_protocol/vless.txt",
     },
+    # —— 0.0.17 扩充：第三批公开源（以分享链接订阅为主，补 3 个 Clash YAML） ——
+    {
+        "name": "jagger235711/V2rayCollector",
+        "url": "https://raw.githubusercontent.com/jagger235711/V2rayCollector/main/results/mixed.txt",
+    },
+    {
+        "name": "kort0881/vpn-vless-configs-russia",
+        "url": "https://raw.githubusercontent.com/kort0881/vpn-vless-configs-russia/main/output/vless.txt",
+    },
+    {
+        "name": "nikita29a/FreeProxyList",
+        "url": "https://raw.githubusercontent.com/nikita29a/FreeProxyList/main/mirror/3.txt",
+    },
+    {
+        "name": "ALIILAPRO/v2rayNG-Config",
+        "url": "https://raw.githubusercontent.com/ALIILAPRO/v2rayNG-Config/main/sub.txt",
+    },
+    {
+        "name": "AmazingCoderA/PypsCFG",
+        "url": "https://raw.githubusercontent.com/AmazingCoderA/PypsCFG/main/output/merged_all.txt",
+    },
+    {
+        "name": "pog7x/vpn-configs",
+        "url": "https://raw.githubusercontent.com/pog7x/vpn-configs/master/githubmirror/1.txt",
+    },
+    {
+        "name": "mirrorrepomagic/free-v2ray-public-list",
+        "url": "https://raw.githubusercontent.com/mirrorrepomagic/free-v2ray-public-list/main/trojan_configs.txt",
+    },
+    {
+        "name": "R3ZARAHIMI/tg-v2ray-configs-every2h",
+        "url": "https://raw.githubusercontent.com/R3ZARAHIMI/tg-v2ray-configs-every2h/main/conf-week.txt",
+    },
+    {
+        "name": "kasesm/Free-Config",
+        "url": "https://raw.githubusercontent.com/kasesm/Free-Config/main/all_sub.txt",
+    },
+    {
+        "name": "mehrdadmb2/V2ray_Sub",
+        "url": "https://raw.githubusercontent.com/mehrdadmb2/V2ray_Sub/main/External.txt",
+    },
+    {
+        "name": "Diversan313/apex-parser",
+        "url": "https://raw.githubusercontent.com/Diversan313/apex-parser/main/subs/main/alive_bl.yaml",
+    },
+    {
+        "name": "MahanKenway/Freedom-V2Ray",
+        "url": "https://raw.githubusercontent.com/MahanKenway/Freedom-V2Ray/main/configs/mix.txt",
+    },
+    {
+        "name": "svinakraft-maker/FlareFeed",
+        "url": "https://raw.githubusercontent.com/svinakraft-maker/FlareFeed/main/public/ru.txt",
+    },
+    {
+        "name": "lanzm/MetaFetch",
+        "url": "https://raw.githubusercontent.com/lanzm/MetaFetch/master/list.meta.yml",
+    },
+    {
+        "name": "share-daily/node",
+        "url": "https://raw.githubusercontent.com/share-daily/node/main/clash.yaml",
+    },
+    {
+        "name": "hamedcode/port-based-v2ray-configs",
+        "url": "https://raw.githubusercontent.com/hamedcode/port-based-v2ray-configs/main/sub/vless.txt",
+    },
+    {
+        "name": "myominn062-svg/mk-studio-vpn-service",
+        "url": "https://raw.githubusercontent.com/myominn062-svg/mk-studio-vpn-service/main/ss_configs.txt",
+    },
+    {
+        "name": "F0rc3Run/F0rc3Run",
+        "url": "https://raw.githubusercontent.com/F0rc3Run/F0rc3Run/main/Special/Telegram.txt",
+    },
+    {
+        "name": "MohammadBahemmat/V2ray-Collector",
+        "url": "https://raw.githubusercontent.com/MohammadBahemmat/V2ray-Collector/main/all_servers.txt",
+    },
+    {
+        "name": "LeilaoMi/AutoMergePublicNodes-Optimized",
+        "url": "https://raw.githubusercontent.com/LeilaoMi/AutoMergePublicNodes-Optimized/main/output/global.yaml",
+    },
 ]
 
 # 订阅策略组里地区的展示顺序：常用的放前面，其余按节点数排序。
@@ -202,7 +283,7 @@ REGION_ORDER = [
     "RU", "IN", "TR", "BR", "UA", "ES", "IT", "PL", "MX", "SE", "CH", "FI",
     "AR", "VN", "TH", "MY", "PH", "ID", "AE", "CN", "XX",
 ]
-VERSION = "0.0.16"
+VERSION = "0.0.17"
 LITE_COUNT = 30
 GEO_LOOKUP_LIMIT = 300
 EXIT_CHECK_PER_REGION = 25
@@ -236,6 +317,15 @@ SS_CIPHER_ALIASES = {
     "chacha20-poly1305": "chacha20-ietf-poly1305",
     "chacha20": "chacha20-ietf",
     "xchacha20-poly1305": "xchacha20-ietf-poly1305",
+}
+SS_CIPHERS = {
+    "aes-128-gcm", "aes-192-gcm", "aes-256-gcm",
+    "aes-128-cfb", "aes-192-cfb", "aes-256-cfb",
+    "aes-128-ctr", "aes-192-ctr", "aes-256-ctr",
+    "rc4-md5", "chacha20-ietf", "xchacha20",
+    "chacha20-ietf-poly1305", "xchacha20-ietf-poly1305",
+    "2022-blake3-aes-128-gcm", "2022-blake3-aes-256-gcm", "2022-blake3-chacha20-poly1305",
+    "none",
 }
 SS2022_KEY_LEN = {
     "2022-blake3-aes-128-gcm": 16,
@@ -801,7 +891,7 @@ def fetch_source(src: dict, timeout: int = 30, attempts: int = 3) -> tuple[list[
         return [], info
 
 
-def normalize_proxies(rows_by_source: list[list[dict]], limit: int = 40000) -> list[dict]:
+def normalize_proxies(rows_by_source: list[list[dict]], limit: int = 90000) -> list[dict]:
     merged: list[dict] = []
     seen: set[str] = set()
     used_names: dict[str, int] = {}
@@ -826,6 +916,8 @@ def normalize_proxies(rows_by_source: list[list[dict]], limit: int = 40000) -> l
             if typ == "ss":
                 cipher = str(clean.get("cipher") or "").strip().lower()
                 cipher = SS_CIPHER_ALIASES.get(cipher, cipher)
+                if cipher not in SS_CIPHERS:
+                    continue
                 need = SS2022_KEY_LEN.get(cipher)
                 if need:
                     try:
@@ -835,6 +927,11 @@ def normalize_proxies(rows_by_source: list[list[dict]], limit: int = 40000) -> l
                     if len(key) != need:
                         continue
                 clean["cipher"] = cipher
+            elif typ == "vmess":
+                # 分享链接解析偶尔给出 cipher: null / tls 这类非法值，Mihomo 会直接拒绝启动；统一改回 auto。
+                cipher = str(clean.get("cipher") or "").strip().lower()
+                if cipher not in ("auto", "aes-128-gcm", "chacha20-poly1305", "none", "zero"):
+                    clean["cipher"] = "auto"
             elif typ == "vless":
                 flow = str(clean.get("flow") or "").strip()
                 if flow and flow != "xtls-rprx-vision":
@@ -852,6 +949,14 @@ def normalize_proxies(rows_by_source: list[list[dict]], limit: int = 40000) -> l
                     clean["reality-opts"] = ro
                 if not clean.get("client-fingerprint"):
                     clean["client-fingerprint"] = "chrome"
+                # REALITY 的 public-key 必须是 32 字节 base64url；分享链接里偶尔解析出乱码，留着会让 Mihomo 整体拒绝启动。
+                pbk = str(ro.get("public-key") or "").strip()
+                try:
+                    ok_pbk = bool(pbk) and len(base64.urlsafe_b64decode(pbk + "=" * (-len(pbk) % 4))) == 32
+                except Exception:
+                    ok_pbk = False
+                if not ok_pbk:
+                    continue
             name = str(clean.get("name") or "").replace("\n", " ").strip()[:80]
             base_name = name or f"{typ}-{server}:{port}"
             used = used_names.get(base_name, 0) + 1
@@ -962,11 +1067,21 @@ def probe_nodes(proxies: list[dict], mihomo_bin: str, timeout_ms: int = 4000, wo
                 except Exception:
                     proc.kill()
             proc = None
-            hit = [p for p in active if p.get("name") and p["name"] in tail]
-            if not hit or len(active) <= 1:
+            # Mihomo 的报错形如 `proxy 29413: vmess: unsupported security type: null`，数字是 0 基下标；
+            # 个别版本会写节点名，所以两种都认。
+            bad = None
+            m_idx = re.search(r"proxy (\d+):", tail)
+            if m_idx:
+                idx = int(m_idx.group(1))
+                if 0 <= idx < len(active):
+                    bad = active[idx]
+            if bad is None:
+                hit = [p for p in active if p.get("name") and p["name"] in tail]
+                if hit:
+                    # Drop the longest matching name first; names are usually descriptive.
+                    bad = max(hit, key=lambda x: len(x["name"]))
+            if bad is None or len(active) <= 1:
                 return [], f"mihomo failed to start: {tail[-600:]}"
-            # Drop the longest matching name first; names are usually descriptive.
-            bad = max(hit, key=lambda x: len(x["name"]))
             active = [p for p in active if p is not bad]
             dropped += 1
         else:
@@ -1576,7 +1691,7 @@ def main() -> int:
     ap.add_argument("--project-root", default=str(Path(__file__).resolve().parent.parent))
     ap.add_argument("--mihomo", default=os.environ.get("MIHOMO_BIN", ""))
     ap.add_argument("--timeout-ms", type=int, default=4000)
-    ap.add_argument("--workers", type=int, default=192)
+    ap.add_argument("--workers", type=int, default=256)
     ap.add_argument("--max-alive", type=int, default=200)
     ap.add_argument("--skip-quality", action="store_true", help="跳过出口 IP / 纯净度 / 服务连通体检")
     args = ap.parse_args()
