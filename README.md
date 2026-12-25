@@ -2,12 +2,12 @@
 
 把公开订阅源里的 Clash 节点收集起来，筛掉沉睡的，留下还在呼吸的。
 
-NodePulse 是一个自动刷新的免费节点站：每 30 分钟从 10 个公开 GitHub 订阅源拉取节点，合并去重，用 Mihomo 逐节点测延迟，只发布存活的节点，并同时生成一份可以直接导入 Clash / Mihomo 的订阅文件。
+NodePulse 是一个自动刷新的免费节点站：每 30 分钟从 10 个公开 GitHub 订阅源拉取节点，合并去重，用 Mihomo 逐节点测延迟，只发布存活的节点，并顺手给每个存活节点做一次体检（出口 IP、纯净度、服务连通），同时生成一份可以直接导入 Clash / Mihomo 的订阅文件。
 
 - 站点：https://badhope.github.io/nodepulse/
 - Clash 订阅：https://badhope.github.io/nodepulse/clash.yaml
 - 轻量订阅（延迟最低的前 30 个）：https://badhope.github.io/nodepulse/clash-lite.yaml
-- 版本：0.0.3
+- 版本：0.0.4
 
 ## 它做什么
 
@@ -16,14 +16,20 @@ NodePulse 是一个自动刷新的免费节点站：每 30 分钟从 10 个公�
 3. 生成临时 Mihomo 配置，通过本地控制接口逐节点探测 `https://www.gstatic.com/generate_204`；个别格式有问题的节点会让 Mihomo 拒绝启动，脚本会自动剔除错误日志里点名的节点后重试。
 4. 名字里看不出地区的存活节点，用服务器 IP 通过 ip-api.com 批量归属补全地区。
 5. 按延迟排序，选出存活节点（默认最多 200 个）；每个地区有软配额，避免被单一国家刷屏；并按 `type|server|port` 指纹对比上一轮快照，记录每个节点连续存活的轮数 `streak`。
-6. 重命名成 `US-01`、`DE-01` 这样的短名，并写出一份按地区分组的 `clash.yaml`：
+6. 给每个存活节点做一次「体检」：
+   - 每 50 个节点起一个临时 Mihomo，并为每个节点开一个本地 mixed 监听口，固定走该节点访问 Cloudflare trace，取真实出口 IP 与出口国家；
+   - 用出口 IP 查 ip-api（ISP、ASN、机房 `hosting` / 代理 `proxy` / 移动 `mobile` 标记）；
+   - 抓 Scamalytics 公开页面的欺诈分（0–100，越低越干净），换算成 `纯净度 = 100 − 欺诈分`，分 A（≥80）/ B（≥60）/ C（≥40）/ D 四档；抓不到分数时按机房 −35、代理 −25 粗估；
+   - 通过 Mihomo 的 delay 接口让节点依次请求 Google、YouTube、GitHub、ChatGPT、Claude、Gemini、Netflix、Disney+、TikTok、Spotify、Telegram、X，返回 200 / 204 记为可通（只说明能打开，不代表会员或全区解锁）；
+   - 对比出口国家与节点名地区，记录「地区不一致」标记。
+7. 重命名成 `US-01`、`DE-01` 这样的短名，并写出一份按地区分组的 `clash.yaml`：
    - `PROXY`：手动总入口，含 `AUTO`、各地区分组与 `DIRECT`
    - `AUTO`：全部节点自动测速
    - `🇺🇸 美国`、`🇩🇪 德国`……：每个地区一个 url-test 分组
    - 规则：国内域名 / `GEOIP,CN` 直连，其余走 `PROXY`
-7. 另写一份轻量订阅 `clash-lite.yaml`：只取延迟最低的前 30 个节点，分组与规则同上。
-8. 写入 `site/clash.yaml`、`site/clash-lite.yaml` 与 `site/data.json`（含地区分布、协议分布、连续存活轮数和最近 96 次存活历史），同时把快照嵌入 `site/index.html`，页面即使不能 `fetch` 也能先显示上一轮结果。
-9. GitHub Actions 每 30 分钟重复以上流程，把运行摘要写进 Actions 页面，并把 `site/` 发布到 GitHub Pages。
+8. 另写一份轻量订阅 `clash-lite.yaml`：只取延迟最低的前 30 个节点，分组与规则同上。
+9. 写入 `site/clash.yaml`、`site/clash-lite.yaml` 与 `site/data.json`（含地区分布、协议分布、连续存活轮数、体检汇总和最近 96 次存活历史），同时把快照嵌入 `site/index.html`，页面即使不能 `fetch` 也能先显示上一轮结果。
+10. GitHub Actions 每 30 分钟重复以上流程，把运行摘要写进 Actions 页面，并把 `site/` 发布到 GitHub Pages。
 
 ## 页面
 
@@ -32,7 +38,9 @@ NodePulse 是一个自动刷新的免费节点站：每 30 分钟从 10 个公�
 - 存活趋势条：最近 96 次采集的存活数量，悬停可看每次的时间与数量。
 - 地区分布胶囊：显示每个地区的节点数与平均延迟，点一下即可只看该地区。
 - 支持按地区、协议、稳定度（连存 ≥ 2 轮 / ≥ 3 轮）筛选，按名称/地区/IP/协议搜索，以及按延迟、地区、协议、名称、稳定度排序。
-- 节点卡片显示「连存 N 轮」徽章；列表每次先渲染 60 个，底部「显示更多」继续展开。
+- 节点体检区：纯净度分布（A/B/C/D 横条，点击可按等级筛选，并显示平均纯净分与地区不一致数量）、服务连通（12 项服务的可通节点数，点击只看能连上该服务的节点）。
+- 节点卡片显示「连存 N 轮」徽章与纯净度徽章（如「纯净 82 · B」），以及「可通 8/12 · Google / YouTube / ChatGPT …」摘要；点击卡片或「体检详情」打开弹窗，查看出口 IP、出口地区、IP 类型、ISP / ASN、欺诈分、纯净度、12 项服务连通明细，地区不一致时会单独提示。
+- 支持按纯净度筛选（A 级 / B 级以上 / C 级以上）、按纯净优先排序。
 - 点击节点名可复制（方便在 Clash 里搜索选择）；提供完整订阅与轻量订阅两个入口。
 - 「三步用起来」与常见问题，说明导入方法与使用风险。
 - 提供订阅链接复制与 `clash.yaml` 下载，移动端自适应。
@@ -55,6 +63,7 @@ python3 collector/collect.py --mihomo /path/to/mihomo --max-alive 200
 | `--timeout-ms` | `4000` | 单节点延迟探测超时 |
 | `--workers` | `64` | 并发探测线程数 |
 | `--max-alive` | `200` | 最多保留的存活节点数 |
+| `--skip-quality` | 关闭 | 跳过出口 IP / 纯净度 / 服务连通体检（本地调试用） |
 
 如果所有订阅源都请求失败，或者没有任何节点通过探测，脚本会保留上一版 `clash.yaml` 与页面数据并返回非零，不会用空结果覆盖线上订阅。
 
@@ -86,6 +95,14 @@ site/clash-lite.yaml          轻量订阅：前 30 个最低延迟节点（自�
 这些节点来自公开网络，不属于本项目，也不保证长期可用。NodePulse 只做收集、去重与延迟探测，不托管、不运营任何节点。
 
 ## 更新记录
+
+### 0.0.4 · 2026-12-25
+
+- 新增「节点体检」：对全部存活节点实测出口 IP（每节点一个临时 mixed 监听口 + Cloudflare trace）、ip-api 归属（ISP / ASN / 机房 / 代理 / 移动标记）和 Scamalytics 欺诈分，换算成 0–100 的纯净度并分 A / B / C / D 四档。
+- 新增 12 项服务连通测试（Google、YouTube、GitHub、ChatGPT、Claude、Gemini、Netflix、Disney+、TikTok、Spotify、Telegram、X），通过 Mihomo delay 接口逐节点实测。
+- 记录出口国家与节点名地区是否不一致 `mismatch`；快照新增 `quality` 汇总与节点级体检字段（`exit_ip`、`exit_isp`、`exit_asn`、`ip_kind`、`fraud`、`purity`、`grade`、`svc`、`mismatch` 等）。
+- 页面新增纯净度分布、服务连通胶囊、纯净度筛选与「纯净优先」排序；节点卡片加纯净度徽章与服务摘要，点击卡片弹出体检详情。
+- 采集脚本新增 `--skip-quality` 开关；Actions 运行摘要补充体检汇总，超时放宽到 25 分钟。
 
 ### 0.0.3 · 2026-12-25
 

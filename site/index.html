@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>NodePulse · 节点脉搏</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%2317352d'/%3E%3Ccircle cx='32' cy='32' r='15' fill='none' stroke='%23f3efe4' stroke-width='2'/%3E%3Ccircle cx='32' cy='32' r='6' fill='%23c45a38'/%3E%3C/svg%3E">
-<meta name="description" content="公开 Clash 节点自动收集与存活探测，每 30 分钟刷新，自动生成按地区分组的可用免费订阅。">
+<meta name="description" content="公开 Clash 节点自动收集、存活探测与节点体检（出口 IP、纯净度、服务连通），每 30 分钟刷新，自动生成按地区分组的可用免费订阅。">
 <meta name="theme-color" content="#17352d">
 <meta property="og:title" content="NodePulse · 节点脉搏">
 <meta property="og:description" content="定时从公开订阅源收集节点、探测延迟，只发布还活着的那些。">
@@ -121,6 +121,48 @@
   .sub-links a, .sub-links button { appearance: none; background: none; border: 0; padding: 0; color: #f0d9b5; font: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
   .hint { font-size: 12px; color: var(--muted); margin: 0 0 18px; min-height: 20px; }
 
+  /* 节点体检 */
+  .grade { display: inline-flex; align-items: center; justify-content: center; border-radius: 999px; padding: 4px 8px; font-size: 11px; font-weight: 700; white-space: nowrap; }
+  .grade-A { background: #d9eee1; color: #1c5a45; }
+  .grade-B { background: #e6efd9; color: #44622d; }
+  .grade-C { background: #f3e8cc; color: #866223; }
+  .grade-D { background: #f2dcd3; color: #9d4b30; }
+  .grade-none { background: rgba(255,255,255,.38); color: var(--muted); border: 1px dashed var(--line); font-weight: 500; }
+  .grade-bars { display: flex; flex-direction: column; gap: 6px; }
+  .grade-row { appearance: none; border: 0; background: none; padding: 3px 4px; font: inherit; color: inherit; display: grid; grid-template-columns: 26px 1fr 72px; align-items: center; gap: 10px; cursor: pointer; text-align: left; border-radius: 9px; }
+  .grade-row:hover { background: rgba(23, 53, 45, .05); }
+  .grade-row.is-active { background: rgba(196, 90, 56, .09); }
+  .grade-track { height: 8px; border-radius: 999px; background: rgba(23, 53, 45, .08); overflow: hidden; }
+  .grade-track i { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #2a6b58, #8bbbaa); }
+  .grade-count { font-size: 12px; color: var(--ink-soft); text-align: right; font-variant-numeric: tabular-nums; }
+  .grade-count b { font-size: 14px; color: var(--ink); }
+  .grade-foot { font-size: 11px; color: var(--muted); margin-top: 10px; line-height: 1.7; }
+  .node { cursor: pointer; }
+  .node-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }
+  .svc-line { display: flex; align-items: center; gap: 6px; margin-top: 9px; font-size: 11px; color: var(--muted); flex-wrap: wrap; line-height: 1.5; }
+  .svc-line b { color: var(--ink-soft); font-weight: 700; }
+  .check-link { margin-left: auto; appearance: none; border: 0; background: none; padding: 0; color: var(--accent); font: inherit; font-size: 11px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+  .check-link:hover { text-decoration: underline; }
+  .check-dialog { border: 1px solid var(--line); border-radius: 20px; padding: 0; width: min(600px, calc(100% - 26px)); max-height: min(86vh, 760px); background: #fbf8ef; color: var(--ink); box-shadow: 0 30px 80px rgba(15, 35, 29, .3); }
+  .check-dialog::backdrop { background: rgba(23, 53, 45, .45); backdrop-filter: blur(2px); }
+  .dlg-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 18px 20px 14px; border-bottom: 1px solid var(--line); position: sticky; top: 0; background: #fbf8ef; }
+  .dlg-title { font-family: "Noto Serif SC", "Songti SC", serif; font-size: 22px; font-weight: 700; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .dlg-close { appearance: none; border: 1px solid var(--line); background: rgba(255,255,255,.6); color: var(--ink); width: 32px; height: 32px; border-radius: 50%; font-size: 18px; line-height: 1; cursor: pointer; flex: none; }
+  .dlg-body { padding: 16px 20px 20px; overflow: auto; max-height: calc(86vh - 66px); }
+  .dlg-warn { margin: 0 0 14px; padding: 9px 12px; border-radius: 10px; background: #f7e6db; color: #8a3d24; font-size: 12px; line-height: 1.7; }
+  .kv { display: grid; grid-template-columns: 96px 1fr; gap: 8px 12px; font-size: 13px; margin: 0 0 16px; }
+  .kv dt { color: var(--muted); font-size: 12px; }
+  .kv dd { margin: 0; color: var(--ink); overflow-wrap: anywhere; line-height: 1.6; }
+  .kv dd small { color: var(--muted); font-size: 11px; }
+  .dlg-sub { font-family: "Noto Serif SC", "Songti SC", serif; font-size: 15px; font-weight: 700; margin: 4px 0 8px; }
+  .svc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); gap: 7px; }
+  .svc-item { display: flex; align-items: center; gap: 6px; font-size: 12px; border: 1px solid var(--line); border-radius: 9px; padding: 6px 8px; }
+  .svc-item i { width: 15px; height: 15px; border-radius: 50%; display: grid; place-items: center; font-size: 10px; font-style: normal; font-weight: 800; flex: none; }
+  .svc-item.ok i { background: #d9eee1; color: #1c5a45; }
+  .svc-item.no { color: var(--muted); }
+  .svc-item.no i { background: rgba(23, 53, 45, .08); color: var(--muted); }
+  .dlg-note { font-size: 11px; color: var(--muted); line-height: 1.8; margin: 14px 0 0; border-top: 1px dashed var(--line); padding-top: 10px; }
+
   .nodes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
   .node { border: 1px solid var(--line); background: var(--card); border-radius: 16px; padding: 16px 17px; transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease; min-width: 0; }
   .node:hover { transform: translateY(-2px); border-color: rgba(196, 90, 56, .35); box-shadow: 0 12px 30px rgba(26, 48, 41, .08); }
@@ -212,7 +254,7 @@
       <div>
         <div class="eyebrow">FREE CLASH NODES · REFRESHED</div>
         <h1>节点<br><em>脉搏</em></h1>
-        <p class="lede">把散落在公开订阅源里的节点收集起来，筛掉沉睡的，留下还在呼吸的。这里没有机场推荐，也不卖流量，只有一份定时刷新的公开 Clash 订阅。</p>
+        <p class="lede">把散落在公开订阅源里的节点收集起来，筛掉沉睡的，留下还在呼吸的，再顺手替它们做一次体检：出口 IP、纯净度、服务连通。这里没有机场推荐，也不卖流量，只有一份定时刷新的公开 Clash 订阅。</p>
       </div>
       <div class="hero-note">
         <strong>今日份的可用性，已经替你探过一遍。</strong>
@@ -278,6 +320,24 @@
       </div>
     </section>
 
+    <section class="insights" aria-label="节点体检">
+      <div class="panel">
+        <div class="panel-head">
+          <span class="panel-title">纯净度分布</span>
+          <span class="panel-meta">出口 IP 欺诈分换算 · 越高越干净</span>
+        </div>
+        <div class="grade-bars" id="grade-bars"></div>
+        <div class="grade-foot" id="grade-foot"></div>
+      </div>
+      <div class="panel">
+        <div class="panel-head">
+          <span class="panel-title">服务连通</span>
+          <span class="panel-meta">点一下只看能连上该服务的节点</span>
+        </div>
+        <div class="region-chips" id="svc-chips"></div>
+      </div>
+    </section>
+
     <section>
       <div class="section-head">
         <h2>醒着的节点</h2>
@@ -294,11 +354,18 @@
           <option value="type">按协议</option>
           <option value="name">按名称</option>
           <option value="streak">稳定优先（连存轮数）</option>
+          <option value="purity">纯净优先（分数从高）</option>
         </select>
         <select class="select" id="filter-streak" aria-label="按稳定度筛选">
           <option value="0">全部稳定度</option>
           <option value="2">连存 ≥ 2 轮</option>
           <option value="3">连存 ≥ 3 轮</option>
+        </select>
+        <select class="select" id="filter-grade" aria-label="按纯净度筛选">
+          <option value="">全部纯净度</option>
+          <option value="A">A 级 · 纯净（≥80）</option>
+          <option value="B">B 级及以上（≥60）</option>
+          <option value="C">C 级及以上（≥40）</option>
         </select>
         <button class="btn btn-ghost" id="reload" type="button">重新读取数据</button>
       </div>
@@ -356,6 +423,18 @@
           <summary>安全吗？能用来登录账号吗？</summary>
           <p>不能。这些节点由陌生人运营，对方可以看到你的流量去向。只适合临时查资料、看公开资讯；不要登录账号、输入密码、验证码、银行卡信息，也不要传输任何隐私内容。</p>
         </details>
+        <details>
+          <summary>「纯净度」是怎么算的？</summary>
+          <p>每轮体检都会让节点真实访问一次 Cloudflare trace 拿到出口 IP，再拿这个 IP 去查 Scamalytics 的公开欺诈分（0–100，越低越干净），换算成 <strong>纯净度 = 100 − 欺诈分</strong>：≥80 是 A 级，≥60 是 B 级，≥40 是 C 级，其余是 D 级。查不到欺诈分时，退回到 ip-api 的机房 / 代理标记粗估（机房 −35、代理 −25）。机房 IP 通常分数偏低，家宽 / 住宅通常更高；分数只能当参考，不等于绝对安全。</p>
+        </details>
+        <details>
+          <summary>「服务连通」测的是什么？</summary>
+          <p>体检时会通过每个节点实际请求 Google、YouTube、GitHub、ChatGPT、Claude、Gemini、Netflix、Disney+、TikTok、Spotify、Telegram、X，返回 200 / 204 就记为可通。它只能说明「这个站能打开」，不代表会员解锁或全区可用；节点出口地区不同，结果会差很多。卡片上的「可通 8/12」就是这 12 项里通的个数，点开节点能看见每一项的明细。</p>
+        </details>
+        <details>
+          <summary>节点名写的地区，为什么和出口 IP 地区不一样？</summary>
+          <p>节点名是订阅源自己取的，不一定准。体检会记录真实的出口 IP 与所在国家，如果它和节点名推断出的地区对不上，体检详情里会标出「出口地区与节点名不一致」。挑节点时优先看出口地区和纯净度，别只信名字。</p>
+        </details>
       </div>
     </section>
   </main>
@@ -367,12 +446,19 @@
       <div class="sources" id="sources"></div>
     </div>
     <div class="footer-right">
-      <strong>NodePulse · 0.0.3</strong><br>
+      <strong>NodePulse · 0.0.4</strong><br>
       定时刷新 · 不做登录 · 不保存访客数据<br>
       免费公共节点有风险，请自行判断。
     </div>
   </footer>
 </div>
+<dialog class="check-dialog" id="node-dialog" aria-label="节点体检详情">
+  <div class="dlg-head">
+    <div class="dlg-title" id="dlg-title">—</div>
+    <button class="dlg-close" id="dlg-close" type="button" aria-label="关闭">×</button>
+  </div>
+  <div class="dlg-body" id="dlg-body"></div>
+</dialog>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script id="snapshot-data" type="application/json">{"name":"NodePulse","version":"0.0.3","generated_at":"2026-12-25T07:45:00+08:00","generated_unix":1798155900,"sources":[{"name":"ermaozi/get_subscribe","url":"https://raw.githubusercontent.com/ermaozi/get_subscribe/main/subscribe/clash.yml","ok":true,"count":380,"error":""},{"name":"anaer/Sub","url":"https://raw.githubusercontent.com/anaer/Sub/main/clash.yaml","ok":true,"count":2464,"error":""},{"name":"ripaojiedian/freenode","url":"https://raw.githubusercontent.com/ripaojiedian/freenode/main/clash","ok":true,"count":22,"error":""},{"name":"chengaopan/AutoMergePublicNodes","url":"https://raw.githubusercontent.com/chengaopan/AutoMergePublicNodes/master/list.yml","ok":true,"count":228,"error":""},{"name":"peasoft/NoMoreWalls","url":"https://raw.githubusercontent.com/peasoft/NoMoreWalls/master/list.yml","ok":true,"count":228,"error":""},{"name":"zhangkaiitugithub/passcro","url":"https://raw.githubusercontent.com/zhangkaiitugithub/passcro/main/speednodes.yaml","ok":true,"count":27,"error":""},{"name":"ermaozi01/free_clash_vpn","url":"https://raw.githubusercontent.com/ermaozi01/free_clash_vpn/main/subscribe/clash.yml","ok":true,"count":30,"error":""},{"name":"mahdibland/V2RayAggregator","url":"https://raw.githubusercontent.com/mahdibland/V2RayAggregator/master/Eternity.yml","ok":true,"count":201,"error":""},{"name":"ts-sf/fly","url":"https://raw.githubusercontent.com/ts-sf/fly/main/clash","ok":true,"count":200,"error":""},{"name":"free18/v2ray","url":"https://raw.githubusercontent.com/free18/v2ray/main/c.yaml","ok":true,"count":4,"error":""}],"total_collected":3243,"alive":200,"stable":110,"by_region":[{"region":"美国","region_code":"US","flag":"🇺🇸","count":20,"avg_delay":5,"min_delay":3},{"region":"加拿大","region_code":"CA","flag":"🇨🇦","count":20,"avg_delay":18,"min_delay":16},{"region":"英国","region_code":"GB","flag":"🇬🇧","count":20,"avg_delay":80,"min_delay":65},{"region":"荷兰","region_code":"NL","flag":"🇳🇱","count":20,"avg_delay":86,"min_delay":80},{"region":"法国","region_code":"FR","flag":"🇫🇷","count":20,"avg_delay":88,"min_delay":80},{"region":"德国","region_code":"DE","flag":"🇩🇪","count":20,"avg_delay":91,"min_delay":82},{"region":"乌克兰","region_code":"UA","flag":"🇺🇦","count":16,"avg_delay":74,"min_delay":17},{"region":"意大利","region_code":"IT","flag":"🇮🇹","count":14,"avg_delay":98,"min_delay":97},{"region":"西班牙","region_code":"ES","flag":"🇪🇸","count":11,"avg_delay":82,"min_delay":19},{"region":"墨西哥","region_code":"MX","flag":"🇲🇽","count":8,"avg_delay":54,"min_delay":53},{"region":"波兰","region_code":"PL","flag":"🇵🇱","count":6,"avg_delay":74,"min_delay":68},{"region":"瑞典","region_code":"SE","flag":"🇸🇪","count":5,"avg_delay":96,"min_delay":90},{"region":"巴西","region_code":"BR","flag":"🇧🇷","count":4,"avg_delay":88,"min_delay":87},{"region":"俄罗斯","region_code":"RU","flag":"🇷🇺","count":3,"avg_delay":97,"min_delay":97},{"region":"爱尔兰","region_code":"IE","flag":"🇮🇪","count":2,"avg_delay":68,"min_delay":68},{"region":"爱沙尼亚","region_code":"EE","flag":"🇪🇪","count":2,"avg_delay":87,"min_delay":87},{"region":"卢森堡","region_code":"LU","flag":"🇱🇺","count":2,"avg_delay":87,"min_delay":87},{"region":"摩尔多瓦","region_code":"MD","flag":"🇲🇩","count":2,"avg_delay":87,"min_delay":87},{"region":"阿联酋","region_code":"AE","flag":"🇦🇪","count":2,"avg_delay":88,"min_delay":79},{"region":"比利时","region_code":"BE","flag":"🇧🇪","count":2,"avg_delay":97,"min_delay":96},{"region":"冰岛","region_code":"IS","flag":"🇮🇸","count":1,"avg_delay":87,"min_delay":87}],"by_type":[{"type":"vmess","count":96},{"type":"ss","count":93},{"type":"http","count":4},{"type":"hysteria","count":3},{"type":"vless","count":3},{"type":"hysteria2","count":1}],"history":[{"t":"2026-12-25T03:26:09+08:00","alive":200,"total":3243},{"t":"2026-12-25T03:29:26+08:00","alive":200,"total":3243},{"t":"2026-12-25T03:32:06+08:00","alive":200,"total":3243},{"t":"2026-12-25T03:34:46+08:00","alive":200,"total":3243},{"t":"2026-12-25T03:37:31+08:00","alive":200,"total":3243},{"t":"2026-12-25T03:49:41+08:00","alive":200,"total":3243,"stable":5},{"t":"2026-12-25T03:53:27+08:00","alive":200,"total":3243,"stable":140},{"t":"2026-12-25T07:45:00+08:00","alive":200,"total":3243,"stable":110}],"nodes":[{"name":"US-01","region":"美国","region_code":"US","flag":"🇺🇸","type":"vmess","server":"172.111.38.232","port":1270,"delay_ms":3,"streak":1},{"name":"US-02","region":"美国","region_code":"US","flag":"🇺🇸","type":"ss","server":"172.111.38.232","port":19999,"delay_ms":3,"streak":1},{"name":"US-03","region":"美国","region_code":"US","flag":"🇺🇸","type":"http","server":"172.64.69.89","port":443,"delay_ms":3,"streak":3},{"name":"US-04","region":"美国","region_code":"US","flag":"🇺🇸","type":"vmess","server":"172.111.38.11","port":1270,"delay_ms":3,"streak":1},{"name":"US-05","region":"美国","region_code":"US","flag":"🇺🇸","type":"vmess","server":"185.230.230.6","port":11371,"delay_ms":3,"streak":1},{"name":"US-06","region":"美国","region_code":"US","flag":"🇺🇸","type":"vmess","server":"67.220.95.24","port":1270,"delay_ms":3,"streak":1},{"name":"US-07","region":"美国","region_code":"US","flag":"🇺🇸","type":"vmess","server":"185.230.230.8","port":1270,"delay_ms":3,"streak":1},{"name":"US-08","region":"美国","region_code":"US","flag":"🇺🇸","type":"vmess","server":"185.230.230.15","port":11371,"delay_ms":3,"streak":1},{"name":"US-09","region":"美国","region_code":"US","flag":"🇺🇸","type":"vmess","server":"38.86.135.210","port":1270,"delay_ms":3,"streak":1},{"name":"US-10","region":"美国","region_code":"US","flag":"🇺🇸","type":"ss","server":"185.230.230.18","port":19999,"delay_ms":3,"streak":1},{"name":"US-11","region":"美国","region_code":"US","flag":"🇺🇸","type":"ss","server":"45.86.51.18","port":19999,"delay_ms":3,"streak":1},{"name":"US-12","region":"美国","region_code":"US","flag":"🇺🇸","type":"vmess","server":"38.107.226.154","port":1270,"delay_ms":4,"streak":1},{"name":"US-13","region":"美国","region_code":"US","flag":"🇺🇸","type":"vmess","server":"45.86.51.6","port":11371,"delay_ms":5,"streak":1},{"name":"US-14","region":"美国","region_code":"US","flag":"🇺🇸","type":"ss","server":"185.155.103.209","port":19999,"delay_ms":7,"streak":1},{"name":"US-15","region":"美国","region_code":"US","flag":"🇺🇸","type":"vmess","server":"67.220.85.46","port":18000,"delay_ms":8,"streak":1},{"name":"US-16","region":"美国","region_code":"US","flag":"🇺🇸","type":"ss","server":"193.151.163.18","port":19999,"delay_ms":8,"streak":1},{"name":"US-17","region":"美国","region_code":"US","flag":"🇺🇸","type":"ss","server":"38.99.82.25","port":19999,"delay_ms":9,"streak":1},{"name":"US-18","region":"美国","region_code":"US","flag":"🇺🇸","type":"vmess","server":"216.106.183.18","port":1270,"delay_ms":9,"streak":1},{"name":"US-19","region":"美国","region_code":"US","flag":"🇺🇸","type":"vmess","server":"38.91.101.177","port":1270,"delay_ms":9,"streak":1},{"name":"US-20","region":"美国","region_code":"US","flag":"🇺🇸","type":"vmess","server":"38.91.101.225","port":11371,"delay_ms":9,"streak":1},{"name":"CA-01","region":"加拿大","region_code":"CA","flag":"🇨🇦","type":"ss","server":"51.222.12.127","port":445,"delay_ms":16,"streak":1},{"name":"CA-02","region":"加拿大","region_code":"CA","flag":"🇨🇦","type":"ss","server":"178.93.212.198","port":19999,"delay_ms":17,"streak":3},{"name":"UA-01","region":"乌克兰","region_code":"UA","flag":"🇺🇦","type":"vmess","server":"178.93.212.206","port":1270,"delay_ms":17,"streak":3},{"name":"UA-02","region":"乌克兰","region_code":"UA","flag":"🇺🇦","type":"vmess","server":"178.93.212.96","port":11371,"delay_ms":17,"streak":3},{"name":"CA-03","region":"加拿大","region_code":"CA","flag":"🇨🇦","type":"ss","server":"178.93.212.144","port":19999,"delay_ms":17,"streak":3},{"name":"CA-04","region":"加拿大","region_code":"CA","flag":"🇨🇦","type":"ss","server":"178.93.212.108","port":19999,"delay_ms":17,"streak":3},{"name":"CA-05","region":"加拿大","region_code":"CA","flag":"🇨🇦","type":"ss","server":"178.93.212.45","port":19999,"delay_ms":17,"streak":1},{"name":"CA-06","region":"加拿大","region_code":"CA","flag":"🇨🇦","type":"ss","server":"178.93.212.162","port":19999,"delay_ms":17,"streak":2},{"name":"CA-07","region":"加拿大","region_code":"CA","flag":"🇨🇦","type":"ss","server":"178.93.212.18","port":19999,"delay_ms":18,"streak":3},{"name":"CA-08","region":"加拿大","region_code":"CA","flag":"🇨🇦","type":"ss","server":"178.93.212.36","port":19999,"delay_ms":18,"streak":3},{"name":"CA-09","region":"加拿大","region_code":"CA","flag":"🇨🇦","type":"ss","server":"178.93.212.27","port":19999,"delay_ms":18,"streak":3},{"name":"CA-10","region":"加拿大","region_code":"CA","flag":"🇨🇦","type":"ss","server":"178.93.212.117","port":19999,"delay_ms":18,"streak":3},{"name":"CA-11","region":"加拿大","region_code":"CA","flag":"🇨🇦","type":"vless","server":"lfk45ky1.zibayeman.com","port":8443,"delay_ms":18,"streak":1},{"name":"CA-12","region":"加拿大","region_code":"CA","flag":"🇨🇦","type":"ss","server":"178.93.212.126","port":19999,"delay_ms":18,"streak":3},{"name":"CA-13","region":"加拿大","region_code":"CA","flag":"🇨🇦","type":"ss","server":"178.93.212.135","port":19999,"delay_ms":18,"streak":1},{"name":"CA-14","region":"加拿大","region_code":"CA","flag":"🇨🇦","type":"ss","server":"178.93.212.216","port":19999,"delay_ms":18,"streak":2},{"name":"CA-15","region":"加拿大","region_code":"CA","flag":"🇨🇦","type":"ss","server":"178.93.212.180","port":19999,"delay_ms":18,"streak":3},{"name":"CA-16","region":"加拿大","region_code":"CA","flag":"🇨🇦","type":"ss","server":"178.93.212.234","port":19999,"delay_ms":18,"streak":2},{"name":"CA-17","region":"加拿大","region_code":"CA","flag":"🇨🇦","type":"ss","server":"178.93.212.225","port":19999,"delay_ms":18,"streak":2},{"name":"CA-18","region":"加拿大","region_code":"CA","flag":"🇨🇦","type":"ss","server":"178.93.212.171","port":19999,"delay_ms":18,"streak":1},{"name":"CA-19","region":"加拿大","region_code":"CA","flag":"🇨🇦","type":"ss","server":"178.93.212.72","port":19999,"delay_ms":19,"streak":3},{"name":"ES-01","region":"西班牙","region_code":"ES","flag":"🇪🇸","type":"vmess","server":"185.215.132.8","port":1270,"delay_ms":19,"streak":3},{"name":"CA-20","region":"加拿大","region_code":"CA","flag":"🇨🇦","type":"ss","server":"178.93.212.99","port":19999,"delay_ms":19,"streak":1},{"name":"UA-03","region":"乌克兰","region_code":"UA","flag":"🇺🇦","type":"vmess","server":"178.93.212.231","port":11371,"delay_ms":21,"streak":3},{"name":"UA-04","region":"乌克兰","region_code":"UA","flag":"🇺🇦","type":"vmess","server":"92.113.194.8","port":1270,"delay_ms":37,"streak":3},{"name":"MX-01","region":"墨西哥","region_code":"MX","flag":"🇲🇽","type":"ss","server":"178.93.231.9","port":19999,"delay_ms":53,"streak":3},{"name":"MX-02","region":"墨西哥","region_code":"MX","flag":"🇲🇽","type":"vmess","server":"151.242.20.15","port":11371,"delay_ms":53,"streak":3},{"name":"MX-03","region":"墨西哥","region_code":"MX","flag":"🇲🇽","type":"ss","server":"151.242.20.18","port":19999,"delay_ms":53,"streak":3},{"name":"MX-04","region":"墨西哥","region_code":"MX","flag":"🇲🇽","type":"ss","server":"151.242.20.27","port":19999,"delay_ms":54,"streak":3},{"name":"MX-05","region":"墨西哥","region_code":"MX","flag":"🇲🇽","type":"vmess","server":"151.242.20.8","port":1270,"delay_ms":54,"streak":3},{"name":"MX-06","region":"墨西哥","region_code":"MX","flag":"🇲🇽","type":"vmess","server":"151.242.20.8","port":1270,"delay_ms":54,"streak":3},{"name":"MX-07","region":"墨西哥","region_code":"MX","flag":"🇲🇽","type":"ss","server":"151.242.20.36","port":19999,"delay_ms":54,"streak":3},{"name":"MX-08","region":"墨西哥","region_code":"MX","flag":"🇲🇽","type":"ss","server":"151.242.20.9","port":19999,"delay_ms":56,"streak":3},{"name":"GB-01","region":"英国","region_code":"GB","flag":"🇬🇧","type":"vmess","server":"176.126.194.6","port":11371,"delay_ms":65,"streak":3},{"name":"GB-02","region":"英国","region_code":"GB","flag":"🇬🇧","type":"vmess","server":"176.126.194.35","port":1270,"delay_ms":66,"streak":3},{"name":"PL-01","region":"波兰","region_code":"PL","flag":"🇵🇱","type":"vmess","server":"185.122.130.15","port":11371,"delay_ms":68,"streak":3},{"name":"ES-02","region":"西班牙","region_code":"ES","flag":"🇪🇸","type":"vmess","server":"185.215.133.15","port":11371,"delay_ms":68,"streak":3},{"name":"IE-01","region":"爱尔兰","region_code":"IE","flag":"🇮🇪","type":"vmess","server":"185.204.92.15","port":11371,"delay_ms":68,"streak":3},{"name":"PL-02","region":"波兰","region_code":"PL","flag":"🇵🇱","type":"vmess","server":"185.122.130.17","port":1270,"delay_ms":69,"streak":3},{"name":"IE-02","region":"爱尔兰","region_code":"IE","flag":"🇮🇪","type":"vmess","server":"185.204.92.6","port":11371,"delay_ms":69,"streak":3},{"name":"PL-03","region":"波兰","region_code":"PL","flag":"🇵🇱","type":"vmess","server":"185.122.130.6","port":11371,"delay_ms":70,"streak":3},{"name":"PL-04","region":"波兰","region_code":"PL","flag":"🇵🇱","type":"vmess","server":"185.122.130.24","port":11371,"delay_ms":70,"streak":3},{"name":"PL-05","region":"波兰","region_code":"PL","flag":"🇵🇱","type":"vmess","server":"185.122.130.8","port":1270,"delay_ms":70,"streak":3},{"name":"ES-03","region":"西班牙","region_code":"ES","flag":"🇪🇸","type":"vmess","server":"80.174.120.17","port":1270,"delay_ms":78,"streak":1},{"name":"AE-01","region":"阿联酋","region_code":"AE","flag":"🇦🇪","type":"ss","server":"151.247.78.45","port":19999,"delay_ms":79,"streak":1},{"name":"NL-01","region":"荷兰","region_code":"NL","flag":"🇳🇱","type":"ss","server":"82.38.31.207","port":8080,"delay_ms":80,"streak":1},{"name":"FR-01","region":"法国","region_code":"FR","flag":"🇫🇷","type":"hysteria","server":"163.172.117.163","port":36699,"delay_ms":80,"streak":5},{"name":"ES-04","region":"西班牙","region_code":"ES","flag":"🇪🇸","type":"vless","server":"es1.efv.me","port":443,"delay_ms":80,"streak":3},{"name":"FR-02","region":"法国","region_code":"FR","flag":"🇫🇷","type":"hysteria","server":"195.154.44.227","port":55668,"delay_ms":80,"streak":5},{"name":"GB-03","region":"英国","region_code":"GB","flag":"🇬🇧","type":"vmess","server":"78.105.114.15","port":11371,"delay_ms":80,"streak":3},{"name":"GB-04","region":"英国","region_code":"GB","flag":"🇬🇧","type":"ss","server":"82.38.31.187","port":8080,"delay_ms":80,"streak":1},{"name":"GB-05","region":"英国","region_code":"GB","flag":"🇬🇧","type":"ss","server":"82.38.31.193","port":8080,"delay_ms":80,"streak":1},{"name":"GB-06","region":"英国","region_code":"GB","flag":"🇬🇧","type":"ss","server":"149.7.16.66","port":19999,"delay_ms":81,"streak":1},{"name":"GB-07","region":"英国","region_code":"GB","flag":"🇬🇧","type":"ss","server":"172.99.190.64","port":19999,"delay_ms":81,"streak":1},{"name":"GB-08","region":"英国","region_code":"GB","flag":"🇬🇧","type":"ss","server":"38.114.120.221","port":19999,"delay_ms":81,"streak":3},{"name":"GB-09","region":"英国","region_code":"GB","flag":"🇬🇧","type":"vmess","server":"87.82.61.17","port":1270,"delay_ms":81,"streak":1},{"name":"GB-10","region":"英国","region_code":"GB","flag":"🇬🇧","type":"vmess","server":"149.7.16.72","port":1270,"delay_ms":81,"streak":2},{"name":"GB-11","region":"英国","region_code":"GB","flag":"🇬🇧","type":"ss","server":"82.38.31.184","port":8080,"delay_ms":81,"streak":1},{"name":"GB-12","region":"英国","region_code":"GB","flag":"🇬🇧","type":"ss","server":"38.114.120.191","port":19999,"delay_ms":82,"streak":3},{"name":"GB-13","region":"英国","region_code":"GB","flag":"🇬🇧","type":"ss","server":"198.244.201.129","port":19999,"delay_ms":82,"streak":1},{"name":"GB-14","region":"英国","region_code":"GB","flag":"🇬🇧","type":"vmess","server":"87.82.61.125","port":1270,"delay_ms":82,"streak":1},{"name":"DE-01","region":"德国","region_code":"DE","flag":"🇩🇪","type":"vmess","server":"142.202.51.42","port":1270,"delay_ms":82,"streak":3},{"name":"GB-15","region":"英国","region_code":"GB","flag":"🇬🇧","type":"vmess","server":"149.7.16.30","port":1270,"delay_ms":82,"streak":1},{"name":"GB-16","region":"英国","region_code":"GB","flag":"🇬🇧","type":"ss","server":"82.38.31.205","port":8080,"delay_ms":82,"streak":1},{"name":"GB-17","region":"英国","region_code":"GB","flag":"🇬🇧","type":"vless","server":"57.129.131.200","port":4443,"delay_ms":83,"streak":1},{"name":"GB-18","region":"英国","region_code":"GB","flag":"🇬🇧","type":"ss","server":"172.99.190.13","port":19999,"delay_ms":83,"streak":2},{"name":"GB-19","region":"英国","region_code":"GB","flag":"🇬🇧","type":"ss","server":"66.163.117.245","port":443,"delay_ms":83,"streak":2},{"name":"GB-20","region":"英国","region_code":"GB","flag":"🇬🇧","type":"ss","server":"142.202.51.22","port":19999,"delay_ms":83,"streak":2},{"name":"NL-02","region":"荷兰","region_code":"NL","flag":"🇳🇱","type":"ss","server":"82.38.31.198","port":8080,"delay_ms":83,"streak":1},{"name":"NL-03","region":"荷兰","region_code":"NL","flag":"🇳🇱","type":"vmess","server":"95.155.131.159","port":11371,"delay_ms":83,"streak":1},{"name":"NL-04","region":"荷兰","region_code":"NL","flag":"🇳🇱","type":"vmess","server":"95.155.131.60","port":11371,"delay_ms":83,"streak":3},{"name":"DE-02","region":"德国","region_code":"DE","flag":"🇩🇪","type":"vmess","server":"142.202.51.113","port":1270,"delay_ms":83,"streak":2},{"name":"NL-05","region":"荷兰","region_code":"NL","flag":"🇳🇱","type":"vmess","server":"95.155.131.33","port":11371,"delay_ms":83,"streak":1},{"name":"FR-03","region":"法国","region_code":"FR","flag":"🇫🇷","type":"hysteria","server":"62.210.124.132","port":24667,"delay_ms":83,"streak":2},{"name":"NL-06","region":"荷兰","region_code":"NL","flag":"🇳🇱","type":"ss","server":"82.38.31.162","port":443,"delay_ms":85,"streak":1},{"name":"NL-07","region":"荷兰","region_code":"NL","flag":"🇳🇱","type":"ss","server":"82.38.31.203","port":8080,"delay_ms":85,"streak":1},{"name":"NL-08","region":"荷兰","region_code":"NL","flag":"🇳🇱","type":"ss","server":"108.181.122.170","port":443,"delay_ms":85,"streak":3},{"name":"ES-05","region":"西班牙","region_code":"ES","flag":"🇪🇸","type":"vmess","server":"151.247.78.35","port":1270,"delay_ms":85,"streak":1},{"name":"NL-09","region":"荷兰","region_code":"NL","flag":"🇳🇱","type":"ss","server":"89.222.112.197","port":19999,"delay_ms":86,"streak":3},{"name":"NL-10","region":"荷兰","region_code":"NL","flag":"🇳🇱","type":"ss","server":"82.38.31.181","port":8080,"delay_ms":86,"streak":1},{"name":"NL-11","region":"荷兰","region_code":"NL","flag":"🇳🇱","type":"ss","server":"82.38.31.201","port":8080,"delay_ms":86,"streak":1},{"name":"NL-12","region":"荷兰","region_code":"NL","flag":"🇳🇱","type":"http","server":"84.17.47.123","port":9002,"delay_ms":86,"streak":3},{"name":"NL-13","region":"荷兰","region_code":"NL","flag":"🇳🇱","type":"ss","server":"82.38.31.156","port":8080,"delay_ms":86,"streak":1},{"name":"DE-03","region":"德国","region_code":"DE","flag":"🇩🇪","type":"vmess","server":"193.108.117.61","port":1270,"delay_ms":86,"streak":1},{"name":"NL-14","region":"荷兰","region_code":"NL","flag":"🇳🇱","type":"ss","server":"193.29.139.168","port":8080,"delay_ms":86,"streak":1},{"name":"EE-01","region":"爱沙尼亚","region_code":"EE","flag":"🇪🇪","type":"ss","server":"158.173.197.18","port":19999,"delay_ms":87,"streak":3},{"name":"FR-04","region":"法国","region_code":"FR","flag":"🇫🇷","type":"ss","server":"167.17.64.87","port":19999,"delay_ms":87,"streak":2},{"name":"FR-05","region":"法国","region_code":"FR","flag":"🇫🇷","type":"ss","server":"38.109.228.210","port":19999,"delay_ms":87,"streak":3},{"name":"FR-06","region":"法国","region_code":"FR","flag":"🇫🇷","type":"ss","server":"23.162.152.22","port":19999,"delay_ms":87,"streak":2},{"name":"FR-07","region":"法国","region_code":"FR","flag":"🇫🇷","type":"ss","server":"38.109.228.110","port":19999,"delay_ms":87,"streak":3},{"name":"FR-08","region":"法国","region_code":"FR","flag":"🇫🇷","type":"ss","server":"167.17.64.27","port":19999,"delay_ms":87,"streak":3},{"name":"FR-09","region":"法国","region_code":"FR","flag":"🇫🇷","type":"ss","server":"167.17.64.175","port":19999,"delay_ms":87,"streak":3},{"name":"IS-01","region":"冰岛","region_code":"IS","flag":"🇮🇸","type":"ss","server":"158.173.199.9","port":19999,"delay_ms":87,"streak":3},{"name":"MD-01","region":"摩尔多瓦","region_code":"MD","flag":"🇲🇩","type":"ss","server":"158.173.196.82","port":19999,"delay_ms":87,"streak":3},{"name":"MD-02","region":"摩尔多瓦","region_code":"MD","flag":"🇲🇩","type":"ss","server":"158.173.196.73","port":19999,"delay_ms":87,"streak":3},{"name":"NL-15","region":"荷兰","region_code":"NL","flag":"🇳🇱","type":"ss","server":"82.38.31.216","port":8080,"delay_ms":87,"streak":1},{"name":"NL-16","region":"荷兰","region_code":"NL","flag":"🇳🇱","type":"ss","server":"82.38.31.178","port":8080,"delay_ms":87,"streak":1},{"name":"DE-04","region":"德国","region_code":"DE","flag":"🇩🇪","type":"ss","server":"3.251.96.193","port":443,"delay_ms":87,"streak":1},{"name":"NL-17","region":"荷兰","region_code":"NL","flag":"🇳🇱","type":"vmess","server":"95.155.131.114","port":11371,"delay_ms":87,"streak":3},{"name":"EE-02","region":"爱沙尼亚","region_code":"EE","flag":"🇪🇪","type":"vmess","server":"158.173.197.8","port":1270,"delay_ms":87,"streak":3},{"name":"BR-01","region":"巴西","region_code":"BR","flag":"🇧🇷","type":"vmess","server":"186.241.190.6","port":11371,"delay_ms":87,"streak":3},{"name":"LU-01","region":"卢森堡","region_code":"LU","flag":"🇱🇺","type":"vmess","server":"158.173.198.6","port":11371,"delay_ms":87,"streak":3},{"name":"BR-02","region":"巴西","region_code":"BR","flag":"🇧🇷","type":"vmess","server":"186.241.190.8","port":1270,"delay_ms":87,"streak":3},{"name":"DE-05","region":"德国","region_code":"DE","flag":"🇩🇪","type":"vmess","server":"212.60.154.8","port":1270,"delay_ms":87,"streak":3},{"name":"DE-06","region":"德国","region_code":"DE","flag":"🇩🇪","type":"vmess","server":"212.60.154.15","port":11371,"delay_ms":87,"streak":1},{"name":"LU-02","region":"卢森堡","region_code":"LU","flag":"🇱🇺","type":"vmess","server":"158.173.198.17","port":1270,"delay_ms":87,"streak":3},{"name":"FR-10","region":"法国","region_code":"FR","flag":"🇫🇷","type":"ss","server":"38.109.228.144","port":19999,"delay_ms":88,"streak":1},{"name":"FR-11","region":"法国","region_code":"FR","flag":"🇫🇷","type":"ss","server":"167.17.64.22","port":19999,"delay_ms":88,"streak":2},{"name":"NL-18","region":"荷兰","region_code":"NL","flag":"🇳🇱","type":"ss","server":"82.38.31.46","port":8080,"delay_ms":88,"streak":1},{"name":"UA-05","region":"乌克兰","region_code":"UA","flag":"🇺🇦","type":"vmess","server":"188.191.111.58","port":1270,"delay_ms":88,"streak":3},{"name":"BR-03","region":"巴西","region_code":"BR","flag":"🇧🇷","type":"vmess","server":"186.241.190.15","port":11371,"delay_ms":88,"streak":3},{"name":"BR-04","region":"巴西","region_code":"BR","flag":"🇧🇷","type":"vmess","server":"186.241.190.17","port":1270,"delay_ms":88,"streak":3},{"name":"UA-06","region":"乌克兰","region_code":"UA","flag":"🇺🇦","type":"vmess","server":"188.191.111.56","port":11371,"delay_ms":88,"streak":3},{"name":"UA-07","region":"乌克兰","region_code":"UA","flag":"🇺🇦","type":"vmess","server":"188.191.111.36","port":11371,"delay_ms":88,"streak":3},{"name":"UA-08","region":"乌克兰","region_code":"UA","flag":"🇺🇦","type":"vmess","server":"188.191.111.38","port":1270,"delay_ms":88,"streak":2},{"name":"UA-09","region":"乌克兰","region_code":"UA","flag":"🇺🇦","type":"ss","server":"188.191.111.49","port":19999,"delay_ms":88,"streak":3},{"name":"NL-19","region":"荷兰","region_code":"NL","flag":"🇳🇱","type":"ss","server":"193.29.139.198","port":8080,"delay_ms":89,"streak":1},{"name":"UA-10","region":"乌克兰","region_code":"UA","flag":"🇺🇦","type":"vmess","server":"188.191.111.28","port":1270,"delay_ms":89,"streak":2},{"name":"FR-12","region":"法国","region_code":"FR","flag":"🇫🇷","type":"vmess","server":"91.134.35.106","port":1270,"delay_ms":89,"streak":3},{"name":"FR-13","region":"法国","region_code":"FR","flag":"🇫🇷","type":"vmess","server":"91.134.82.254","port":11371,"delay_ms":89,"streak":1},{"name":"FR-14","region":"法国","region_code":"FR","flag":"🇫🇷","type":"vmess","server":"91.134.82.254","port":1270,"delay_ms":89,"streak":1},{"name":"UA-11","region":"乌克兰","region_code":"UA","flag":"🇺🇦","type":"vmess","server":"188.191.111.18","port":1270,"delay_ms":89,"streak":1},{"name":"NL-20","region":"荷兰","region_code":"NL","flag":"🇳🇱","type":"ss","server":"193.29.139.147","port":8080,"delay_ms":89,"streak":1},{"name":"SE-01","region":"瑞典","region_code":"SE","flag":"🇸🇪","type":"hysteria2","server":"50.7.38.243","port":443,"delay_ms":90,"streak":3},{"name":"FR-15","region":"法国","region_code":"FR","flag":"🇫🇷","type":"vmess","server":"23.162.152.123","port":11371,"delay_ms":90,"streak":3},{"name":"ES-06","region":"西班牙","region_code":"ES","flag":"🇪🇸","type":"vmess","server":"217.217.212.42","port":11371,"delay_ms":90,"streak":2},{"name":"FR-16","region":"法国","region_code":"FR","flag":"🇫🇷","type":"vmess","server":"46.105.222.157","port":1270,"delay_ms":90,"streak":3},{"name":"FR-17","region":"法国","region_code":"FR","flag":"🇫🇷","type":"vmess","server":"91.134.35.39","port":11371,"delay_ms":90,"streak":3},{"name":"FR-18","region":"法国","region_code":"FR","flag":"🇫🇷","type":"ss","server":"38.109.228.162","port":19999,"delay_ms":91,"streak":2},{"name":"FR-19","region":"法国","region_code":"FR","flag":"🇫🇷","type":"vmess","server":"91.134.54.237","port":1270,"delay_ms":91,"streak":2},{"name":"ES-07","region":"西班牙","region_code":"ES","flag":"🇪🇸","type":"vmess","server":"217.217.212.17","port":1270,"delay_ms":91,"streak":2},{"name":"FR-20","region":"法国","region_code":"FR","flag":"🇫🇷","type":"vmess","server":"79.137.99.183","port":1270,"delay_ms":92,"streak":1},{"name":"UA-12","region":"乌克兰","region_code":"UA","flag":"🇺🇦","type":"vmess","server":"188.191.111.48","port":1270,"delay_ms":92,"streak":3},{"name":"DE-07","region":"德国","region_code":"DE","flag":"🇩🇪","type":"vmess","server":"151.242.31.123","port":11371,"delay_ms":93,"streak":3},{"name":"DE-08","region":"德国","region_code":"DE","flag":"🇩🇪","type":"vmess","server":"151.242.31.15","port":11371,"delay_ms":93,"streak":1},{"name":"DE-09","region":"德国","region_code":"DE","flag":"🇩🇪","type":"ss","server":"64.204.147.9","port":19999,"delay_ms":93,"streak":2},{"name":"DE-10","region":"德国","region_code":"DE","flag":"🇩🇪","type":"ss","server":"64.204.147.135","port":19999,"delay_ms":94,"streak":2},{"name":"DE-11","region":"德国","region_code":"DE","flag":"🇩🇪","type":"http","server":"158.173.154.1","port":9002,"delay_ms":94,"streak":1},{"name":"DE-12","region":"德国","region_code":"DE","flag":"🇩🇪","type":"vmess","server":"151.242.31.87","port":11371,"delay_ms":94,"streak":3},{"name":"DE-13","region":"德国","region_code":"DE","flag":"🇩🇪","type":"vmess","server":"151.242.31.105","port":11371,"delay_ms":94,"streak":2},{"name":"DE-14","region":"德国","region_code":"DE","flag":"🇩🇪","type":"vmess","server":"151.242.31.179","port":1270,"delay_ms":94,"streak":3},{"name":"DE-15","region":"德国","region_code":"DE","flag":"🇩🇪","type":"vmess","server":"151.242.31.53","port":1270,"delay_ms":94,"streak":1},{"name":"DE-16","region":"德国","region_code":"DE","flag":"🇩🇪","type":"vmess","server":"151.242.31.80","port":1270,"delay_ms":94,"streak":3},{"name":"DE-17","region":"德国","region_code":"DE","flag":"🇩🇪","type":"vmess","server":"151.242.31.150","port":11371,"delay_ms":94,"streak":3},{"name":"DE-18","region":"德国","region_code":"DE","flag":"🇩🇪","type":"vmess","server":"151.242.31.168","port":11371,"delay_ms":94,"streak":3},{"name":"DE-19","region":"德国","region_code":"DE","flag":"🇩🇪","type":"vmess","server":"151.242.31.17","port":1270,"delay_ms":94,"streak":1},{"name":"DE-20","region":"德国","region_code":"DE","flag":"🇩🇪","type":"ss","server":"151.242.31.117","port":19999,"delay_ms":94,"streak":1},{"name":"PL-06","region":"波兰","region_code":"PL","flag":"🇵🇱","type":"vmess","server":"178.208.179.8","port":1270,"delay_ms":95,"streak":1},{"name":"ES-08","region":"西班牙","region_code":"ES","flag":"🇪🇸","type":"vmess","server":"217.216.246.8","port":1270,"delay_ms":96,"streak":1},{"name":"BE-01","region":"比利时","region_code":"BE","flag":"🇧🇪","type":"ss","server":"82.152.192.250","port":19999,"delay_ms":96,"streak":3},{"name":"UA-13","region":"乌克兰","region_code":"UA","flag":"🇺🇦","type":"ss","server":"188.191.111.39","port":19999,"delay_ms":96,"streak":3},{"name":"UA-14","region":"乌克兰","region_code":"UA","flag":"🇺🇦","type":"ss","server":"188.191.111.9","port":19999,"delay_ms":96,"streak":3},{"name":"IT-01","region":"意大利","region_code":"IT","flag":"🇮🇹","type":"ss","server":"185.164.175.81","port":19999,"delay_ms":97,"streak":1},{"name":"SE-02","region":"瑞典","region_code":"SE","flag":"🇸🇪","type":"vmess","server":"151.247.88.15","port":11371,"delay_ms":97,"streak":1},{"name":"ES-09","region":"西班牙","region_code":"ES","flag":"🇪🇸","type":"vmess","server":"217.217.212.15","port":11371,"delay_ms":97,"streak":3},{"name":"RU-01","region":"俄罗斯","region_code":"RU","flag":"🇷🇺","type":"vmess","server":"185.164.175.69","port":11371,"delay_ms":97,"streak":1},{"name":"SE-03","region":"瑞典","region_code":"SE","flag":"🇸🇪","type":"vmess","server":"151.247.88.26","port":1270,"delay_ms":97,"streak":1},{"name":"SE-04","region":"瑞典","region_code":"SE","flag":"🇸🇪","type":"vmess","server":"151.247.88.71","port":1270,"delay_ms":97,"streak":1},{"name":"RU-02","region":"俄罗斯","region_code":"RU","flag":"🇷🇺","type":"vmess","server":"185.164.175.98","port":1270,"delay_ms":97,"streak":1},{"name":"UA-15","region":"乌克兰","region_code":"UA","flag":"🇺🇦","type":"ss","server":"188.191.111.59","port":19999,"delay_ms":97,"streak":2},{"name":"UA-16","region":"乌克兰","region_code":"UA","flag":"🇺🇦","type":"ss","server":"188.191.111.19","port":19999,"delay_ms":97,"streak":1},{"name":"AE-02","region":"阿联酋","region_code":"AE","flag":"🇦🇪","type":"ss","server":"151.247.88.54","port":19999,"delay_ms":97,"streak":1},{"name":"IT-02","region":"意大利","region_code":"IT","flag":"🇮🇹","type":"ss","server":"202.50.253.36","port":2999,"delay_ms":98,"streak":1},{"name":"IT-03","region":"意大利","region_code":"IT","flag":"🇮🇹","type":"ss","server":"202.50.253.63","port":19999,"delay_ms":98,"streak":2},{"name":"IT-04","region":"意大利","region_code":"IT","flag":"🇮🇹","type":"ss","server":"202.50.253.99","port":19999,"delay_ms":98,"streak":1},{"name":"IT-05","region":"意大利","region_code":"IT","flag":"🇮🇹","type":"vmess","server":"202.50.253.96","port":11371,"delay_ms":98,"streak":1},{"name":"IT-06","region":"意大利","region_code":"IT","flag":"🇮🇹","type":"vmess","server":"202.50.253.69","port":11371,"delay_ms":98,"streak":1},{"name":"BE-02","region":"比利时","region_code":"BE","flag":"🇧🇪","type":"http","server":"146.70.123.98","port":443,"delay_ms":98,"streak":3},{"name":"IT-07","region":"意大利","region_code":"IT","flag":"🇮🇹","type":"ss","server":"202.50.253.99","port":19999,"delay_ms":98,"streak":1},{"name":"RU-03","region":"俄罗斯","region_code":"RU","flag":"🇷🇺","type":"vmess","server":"185.164.175.114","port":11371,"delay_ms":98,"streak":1},{"name":"IT-08","region":"意大利","region_code":"IT","flag":"🇮🇹","type":"vmess","server":"202.50.253.51","port":11371,"delay_ms":98,"streak":1},{"name":"SE-05","region":"瑞典","region_code":"SE","flag":"🇸🇪","type":"vmess","server":"151.247.88.53","port":1270,"delay_ms":98,"streak":1},{"name":"ES-10","region":"西班牙","region_code":"ES","flag":"🇪🇸","type":"vmess","server":"217.216.242.6","port":11371,"delay_ms":98,"streak":1},{"name":"ES-11","region":"西班牙","region_code":"ES","flag":"🇪🇸","type":"vmess","server":"217.217.212.6","port":11371,"delay_ms":98,"streak":2},{"name":"IT-09","region":"意大利","region_code":"IT","flag":"🇮🇹","type":"ss","server":"202.50.253.81","port":19999,"delay_ms":98,"streak":1},{"name":"IT-10","region":"意大利","region_code":"IT","flag":"🇮🇹","type":"ss","server":"202.50.253.27","port":19999,"delay_ms":98,"streak":1},{"name":"IT-11","region":"意大利","region_code":"IT","flag":"🇮🇹","type":"ss","server":"202.50.253.63","port":19999,"delay_ms":98,"streak":2},{"name":"IT-12","region":"意大利","region_code":"IT","flag":"🇮🇹","type":"ss","server":"202.50.253.27","port":19999,"delay_ms":98,"streak":1},{"name":"IT-13","region":"意大利","region_code":"IT","flag":"🇮🇹","type":"ss","server":"202.50.253.36","port":19999,"delay_ms":98,"streak":1},{"name":"IT-14","region":"意大利","region_code":"IT","flag":"🇮🇹","type":"ss","server":"202.50.253.63","port":19999,"delay_ms":98,"streak":2}],"subscription_path":"clash.yaml","lite_subscription_path":"clash-lite.yaml","lite_count":30,"probe_error":"","note":"公开免费节点只做过延迟探测，随时可能失效；请勿用于登录敏感账号或输入支付信息。"}</script>
@@ -380,9 +466,18 @@
 const SUB_URL = "https://badhope.github.io/nodepulse/clash.yaml";
 const LITE_URL = "https://badhope.github.io/nodepulse/clash-lite.yaml";
 const PAGE_SIZE = 60;
+const SERVICES = [
+  { id: "google", name: "Google" }, { id: "youtube", name: "YouTube" }, { id: "github", name: "GitHub" },
+  { id: "chatgpt", name: "ChatGPT" }, { id: "claude", name: "Claude" }, { id: "gemini", name: "Gemini" },
+  { id: "netflix", name: "Netflix" }, { id: "disney", name: "Disney+" }, { id: "tiktok", name: "TikTok" },
+  { id: "spotify", name: "Spotify" }, { id: "telegram", name: "Telegram" }, { id: "x", name: "X" },
+];
+const GRADE_RANK = { A: 4, B: 3, C: 2, D: 1 };
+const GRADE_LABEL = { A: "A 级 · 纯净", B: "B 级 · 良好", C: "C 级 · 一般", D: "D 级 · 较差" };
 let data = { generated_at: "", sources: [], total_collected: 0, alive: 0, stable: 0, nodes: [], by_region: [], by_type: [], history: [] };
 try { data = JSON.parse(document.getElementById("snapshot-data").textContent); } catch (e) {}
 let activeRegion = "", activeType = "", queryText = "", sortMode = "delay", minStreak = 0, pageLimit = PAGE_SIZE;
+let minGrade = "", activeService = "";
 
 const el = (id) => document.getElementById(id);
 function showToast(msg) {
@@ -502,6 +597,141 @@ function renderSpark() {
   });
   meta.textContent = `${hist.length} 次采样 · 最高 ${max} · 最低 ${min} · 当前 ${vals[vals.length - 1]}`;
 }
+function computeQuality() {
+  const nodes = data.nodes || [];
+  const grades = { A: 0, B: 0, C: 0, D: 0 };
+  const svcCounts = {};
+  SERVICES.forEach(s => { svcCounts[s.id] = 0; });
+  let sum = 0, graded = 0, checked = 0, mismatch = 0;
+  nodes.forEach(n => {
+    if (n.grade && grades[n.grade] != null) grades[n.grade]++;
+    if (typeof n.purity === "number") { sum += n.purity; graded++; }
+    if (n.exit_ip) checked++;
+    if (n.mismatch) mismatch++;
+    (n.svc || []).forEach(id => { if (svcCounts[id] != null) svcCounts[id]++; });
+  });
+  return {
+    checked, graded, avg_purity: graded ? Math.round(sum / graded) : null, grades, mismatch,
+    services: SERVICES.map(s => ({ id: s.id, name: s.name, ok: svcCounts[s.id] })),
+  };
+}
+function getQuality() {
+  if (data.quality && Array.isArray(data.quality.services) && data.quality.services.length) return data.quality;
+  return computeQuality();
+}
+function renderQuality() {
+  const q = getQuality();
+  const box = el("grade-bars");
+  box.innerHTML = "";
+  const total = Number(data.alive || (data.nodes || []).length || 0);
+  const counts = q.grades || {};
+  const maxCount = Math.max(1, ...["A", "B", "C", "D"].map(g => Number(counts[g] || 0)));
+  ["A", "B", "C", "D"].forEach(g => {
+    const count = Number(counts[g] || 0);
+    const row = document.createElement("button");
+    row.type = "button";
+    row.className = "grade-row" + (minGrade === g ? " is-active" : "");
+    row.title = minGrade === g ? "再点一下取消筛选" : (g === "A" ? "只看 A 级" : `只看 ${g} 级及以上`);
+    const tag = document.createElement("span"); tag.className = `grade grade-${g}`; tag.textContent = g;
+    const track = document.createElement("span"); track.className = "grade-track";
+    const fill = document.createElement("i"); fill.style.width = `${Math.round(count / maxCount * 100)}%`;
+    track.appendChild(fill);
+    const cnt = document.createElement("span"); cnt.className = "grade-count";
+    const b = document.createElement("b"); b.textContent = count;
+    cnt.appendChild(b); cnt.append(` / ${total}`);
+    row.append(tag, track, cnt);
+    row.addEventListener("click", () => {
+      minGrade = minGrade === g ? "" : g;
+      el("filter-grade").value = minGrade;
+      pageLimit = PAGE_SIZE;
+      renderQuality();
+      renderNodes();
+    });
+    box.appendChild(row);
+  });
+  el("grade-foot").textContent = q.graded
+    ? `已测到 ${q.checked || 0} 个出口 · 平均纯净分 ${q.avg_purity == null ? "—" : q.avg_purity} · 出口与节点名不一致 ${q.mismatch || 0} 个`
+    : "还没有体检数据，等下一轮采集刷新后再来看。";
+  const svcBox = el("svc-chips");
+  svcBox.innerHTML = "";
+  const hasSvc = (data.nodes || []).some(n => Array.isArray(n.svc));
+  if (!hasSvc) {
+    svcBox.innerHTML = '<span class="spark-empty">还没有服务连通数据。</span>';
+    return;
+  }
+  (q.services || []).forEach(s => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "chip" + (activeService === s.id ? " active" : "");
+    b.title = `只看能连上 ${s.name} 的节点`;
+    const nm = document.createElement("span"); nm.textContent = s.name;
+    const cnt = document.createElement("b"); cnt.textContent = s.ok || 0;
+    b.append(nm, cnt);
+    b.addEventListener("click", () => {
+      activeService = activeService === s.id ? "" : s.id;
+      pageLimit = PAGE_SIZE;
+      renderQuality();
+      renderNodes();
+    });
+    svcBox.appendChild(b);
+  });
+}
+function openNodeDialog(n) {
+  const dlg = el("node-dialog");
+  const title = el("dlg-title");
+  title.textContent = "";
+  const ns = document.createElement("span"); ns.textContent = `${n.flag || "🌐"} ${n.name}`;
+  title.appendChild(ns);
+  if (n.grade) {
+    const g = document.createElement("span");
+    g.className = `grade grade-${n.grade}`;
+    g.textContent = `纯净 ${n.purity} · ${n.grade} 级`;
+    title.appendChild(g);
+  }
+  const body = el("dlg-body");
+  body.innerHTML = "";
+  if (n.mismatch) {
+    const warn = document.createElement("div"); warn.className = "dlg-warn";
+    warn.textContent = `⚠ 出口地区（${n.exit_country || "未知"}）与节点名推断的「${n.region}（${n.region_code}）」不一致，节点名可能标错了。`;
+    body.appendChild(warn);
+  }
+  const kv = document.createElement("dl"); kv.className = "kv";
+  const row = (k, v, small) => {
+    const dt = document.createElement("dt"); dt.textContent = k;
+    const dd = document.createElement("dd"); dd.textContent = v == null || v === "" ? "—" : String(v);
+    if (small) { const sm = document.createElement("small"); sm.textContent = " " + small; dd.appendChild(sm); }
+    kv.append(dt, dd);
+  };
+  const exitName = n.exit_country ? `${n.exit_country_zh || ""}（${n.exit_country}）`.trim() : "未知";
+  row("出口 IP", n.exit_ip || "未测到");
+  row("出口地区", exitName);
+  row("IP 类型", n.ip_kind || "未知");
+  row("ISP", n.exit_isp || "—");
+  row("ASN", [n.exit_asn, n.exit_asname ? `（${n.exit_asname}）` : ""].filter(Boolean).join(" ") || "—");
+  row("欺诈分", n.fraud == null ? "未取到（纯净分按机房 / 代理标记估算）" : `${n.fraud} / 100`, n.fraud == null ? "" : "Scamalytics · 越低越干净");
+  row("纯净度", n.purity == null ? "—" : `${n.purity} / 100`, n.grade ? GRADE_LABEL[n.grade] || n.grade : "");
+  row("延迟", `${n.delay_ms || "?"} ms`);
+  row("连续存活", `${n.streak || 1} 轮`);
+  row("协议 / 服务器", `${n.type || "proxy"} · ${n.server}:${n.port}`);
+  body.appendChild(kv);
+  const sub = document.createElement("div"); sub.className = "dlg-sub";
+  sub.textContent = `服务连通 ${Array.isArray(n.svc) ? n.svc.length : 0} / ${SERVICES.length}`;
+  body.appendChild(sub);
+  const grid = document.createElement("div"); grid.className = "svc-grid";
+  SERVICES.forEach(s => {
+    const ok = Array.isArray(n.svc) && n.svc.includes(s.id);
+    const item = document.createElement("div"); item.className = "svc-item " + (ok ? "ok" : "no");
+    const ic = document.createElement("i"); ic.textContent = ok ? "✓" : "×";
+    const nm = document.createElement("span"); nm.textContent = s.name;
+    item.append(ic, nm);
+    grid.appendChild(item);
+  });
+  body.appendChild(grid);
+  const note = document.createElement("p"); note.className = "dlg-note";
+  note.textContent = "体检在每轮采集时通过该节点实际请求完成，只代表当轮结果；服务「可通」仅说明这个站能打开，不代表会员解锁或全区可用。";
+  body.appendChild(note);
+  if (typeof dlg.showModal === "function") dlg.showModal(); else dlg.setAttribute("open", "");
+}
 function populateFilters() {
   const regions = new Set(), types = new Set();
   (data.nodes || []).forEach(n => { if (n.region) regions.add(n.region); if (n.type) types.add(n.type); });
@@ -522,8 +752,12 @@ function renderNodes() {
     if (activeRegion && n.region !== activeRegion) return false;
     if (activeType && n.type !== activeType) return false;
     if (minStreak && Number(n.streak || 1) < minStreak) return false;
+    if (minGrade && (GRADE_RANK[n.grade] || 0) < GRADE_RANK[minGrade]) return false;
+    if (activeService && !(Array.isArray(n.svc) && n.svc.includes(activeService))) return false;
     if (!q) return true;
-    return [n.name, n.region, n.region_code, n.type, n.server, n.port, n.delay_ms].join(" ").toLowerCase().includes(q);
+    return [n.name, n.region, n.region_code, n.type, n.server, n.port, n.delay_ms,
+      n.exit_ip, n.exit_isp, n.exit_asn, n.exit_country, n.exit_country_zh, n.ip_kind,
+      ...(n.svc || [])].join(" ").toLowerCase().includes(q);
   });
   const cmp = {
     "delay": (a, b) => (a.delay_ms || 99999) - (b.delay_ms || 99999),
@@ -532,6 +766,7 @@ function renderNodes() {
     "type": (a, b) => (a.type || "").localeCompare(b.type || "") || (a.delay_ms || 99999) - (b.delay_ms || 99999),
     "name": (a, b) => (a.name || "").localeCompare(b.name || ""),
     "streak": (a, b) => (Number(b.streak || 1) - Number(a.streak || 1)) || (a.delay_ms || 99999) - (b.delay_ms || 99999),
+    "purity": (a, b) => (b.purity == null ? -1 : b.purity) - (a.purity == null ? -1 : a.purity) || (a.delay_ms || 99999) - (b.delay_ms || 99999),
   }[sortMode] || ((a, b) => (a.delay_ms || 99999) - (b.delay_ms || 99999));
   filtered.sort(cmp);
   const shown = Math.min(filtered.length, pageLimit);
@@ -568,12 +803,47 @@ function renderNodes() {
     delay.textContent = `${n.delay_ms || "?"} ms`;
     top.appendChild(left); top.appendChild(delay);
     const bottom = document.createElement("div"); bottom.className = "node-bottom";
+    const tags = document.createElement("div"); tags.className = "node-tags";
     const badge = document.createElement("span"); badge.className = "badge";
     badge.textContent = n.type || "proxy";
+    tags.appendChild(badge);
+    if (n.grade) {
+      const grade = document.createElement("span");
+      grade.className = `grade grade-${n.grade}`;
+      grade.textContent = `纯净 ${n.purity} · ${n.grade}`;
+      grade.title = `纯净度 ${n.purity}/100 · ${GRADE_LABEL[n.grade] || n.grade}`;
+      tags.appendChild(grade);
+    } else {
+      const grade = document.createElement("span");
+      grade.className = "grade grade-none";
+      grade.textContent = "未测到";
+      grade.title = "本轮没有测到这个节点的出口信息（可能已失效或只允许部分站点）";
+      tags.appendChild(grade);
+    }
     const server = document.createElement("span"); server.className = "server";
     server.textContent = `${n.server}:${n.port}`;
-    bottom.appendChild(badge); bottom.appendChild(server);
+    bottom.appendChild(tags); bottom.appendChild(server);
     card.appendChild(top); card.appendChild(bottom);
+    if (Array.isArray(n.svc)) {
+      const line = document.createElement("div"); line.className = "svc-line";
+      const okList = SERVICES.filter(s => n.svc.includes(s.id));
+      const count = document.createElement("b"); count.textContent = `可通 ${okList.length}/${SERVICES.length}`;
+      line.appendChild(count);
+      if (okList.length) {
+        const names = document.createElement("span");
+        names.textContent = "· " + okList.slice(0, 4).map(s => s.name).join(" / ") + (okList.length > 4 ? ` +${okList.length - 4}` : "");
+        line.appendChild(names);
+      }
+      const link = document.createElement("button"); link.type = "button"; link.className = "check-link";
+      link.textContent = "体检详情";
+      link.addEventListener("click", (e) => { e.stopPropagation(); openNodeDialog(n); });
+      line.appendChild(link);
+      card.appendChild(line);
+    }
+    card.addEventListener("click", (e) => {
+      if (e.target.closest(".node-name")) return;
+      openNodeDialog(n);
+    });
     box.appendChild(card);
   }
   if (filtered.length > shown) {
@@ -589,10 +859,11 @@ function render() {
   populateFilters();
   renderRegionChips();
   renderSpark();
+  renderQuality();
   renderNodes();
   const alive = Number(data.alive || (data.nodes || []).length || 0);
   el("hint").textContent = alive
-    ? `最近一次采集在 ${formatTime(data.generated_at)} 完成。延迟为探测值，仅供参考；公共节点随时可能失效。`
+    ? `最近一次采集在 ${formatTime(data.generated_at)} 完成。延迟、纯净度与服务连通均为当轮探测的参考值；公共节点随时可能失效。`
     : "还没有可展示的数据，等采集脚本跑完第一轮。";
 }
 async function reloadData(manual = false) {
@@ -611,7 +882,10 @@ el("search").addEventListener("input", e => { queryText = e.target.value; pageLi
 el("filter-region").addEventListener("change", e => { activeRegion = e.target.value; pageLimit = PAGE_SIZE; renderRegionChips(); renderNodes(); });
 el("filter-type").addEventListener("change", e => { activeType = e.target.value; pageLimit = PAGE_SIZE; renderNodes(); });
 el("filter-streak").addEventListener("change", e => { minStreak = Number(e.target.value) || 0; pageLimit = PAGE_SIZE; renderNodes(); });
+el("filter-grade").addEventListener("change", e => { minGrade = e.target.value || ""; pageLimit = PAGE_SIZE; renderQuality(); renderNodes(); });
 el("sort").addEventListener("change", e => { sortMode = e.target.value; pageLimit = PAGE_SIZE; renderNodes(); });
+el("dlg-close").addEventListener("click", () => el("node-dialog").close());
+el("node-dialog").addEventListener("click", e => { if (e.target === el("node-dialog")) el("node-dialog").close(); });
 el("reload").addEventListener("click", () => reloadData(true));
 el("copy-lite").addEventListener("click", async () => {
   try { await navigator.clipboard.writeText(LITE_URL); showToast("轻量订阅链接已复制"); }

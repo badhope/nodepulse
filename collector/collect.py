@@ -75,8 +75,28 @@ REGION_ORDER = [
     "RU", "IN", "TR", "BR", "UA", "ES", "IT", "PL", "MX", "SE", "CH", "FI",
     "AR", "VN", "TH", "MY", "PH", "ID", "AE", "CN", "XX",
 ]
-VERSION = "0.0.3"
+VERSION = "0.0.4"
 LITE_COUNT = 30
+
+# 体检：每批交给同一个 Mihomo 实例的存活节点数（每个节点开一个本地 mixed 监听口用于取出口 IP）
+QUALITY_BATCH = 50
+# 体检里的服务连通测试：返回 200/204 即记为可通（只能说明「能打开」，不代表会员或全区解锁）
+SERVICES = [
+    {"id": "google", "name": "Google", "url": "https://www.google.com/generate_204"},
+    {"id": "youtube", "name": "YouTube", "url": "https://www.youtube.com/"},
+    {"id": "github", "name": "GitHub", "url": "https://github.com/"},
+    {"id": "chatgpt", "name": "ChatGPT", "url": "https://chatgpt.com/"},
+    {"id": "claude", "name": "Claude", "url": "https://claude.ai/"},
+    {"id": "gemini", "name": "Gemini", "url": "https://gemini.google.com/"},
+    {"id": "netflix", "name": "Netflix", "url": "https://www.netflix.com/title/81215567"},
+    {"id": "disney", "name": "Disney+", "url": "https://www.disneyplus.com/"},
+    {"id": "tiktok", "name": "TikTok", "url": "https://www.tiktok.com/"},
+    {"id": "spotify", "name": "Spotify", "url": "https://open.spotify.com/"},
+    {"id": "telegram", "name": "Telegram", "url": "https://telegram.org/"},
+    {"id": "x", "name": "X", "url": "https://x.com/"},
+]
+SERVICE_IDS = [s["id"] for s in SERVICES]
+FRAUD_RE = re.compile(r"Fraud Score:\s*(\d+)")
 
 SUPPORTED_TYPES = {
     "vmess", "vless", "trojan", "ss", "ssr", "hysteria", "hysteria2",
@@ -164,6 +184,29 @@ def flag_for_code(code: str) -> str:
     return "🌐"
 
 
+def ip_api_batch(ips: list[str], fields: str, timeout: int = 25) -> list[dict]:
+    """Query ip-api.com's free batch endpoint; returns one dict per input IP ({} on failure)."""
+    out: list[dict] = []
+    for i in range(0, len(ips), 100):
+        chunk = ips[i:i + 100]
+        try:
+            req = urllib.request.Request(
+                f"http://ip-api.com/batch?fields={fields}&lang=zh-CN",
+                data=json.dumps(chunk).encode("utf-8"),
+                headers={"Content-Type": "application/json", "User-Agent": f"NodePulse/{VERSION}"},
+            )
+            with urllib.request.urlopen(req, timeout=timeout) as r:
+                rows = json.loads(r.read().decode("utf-8"))
+            if isinstance(rows, list) and len(rows) == len(chunk):
+                out.extend(row if isinstance(row, dict) else {} for row in rows)
+            else:
+                out.extend({} for _ in chunk)
+        except Exception as exc:
+            print(f"ip-api batch failed: {type(exc).__name__}: {exc}"[:200], file=sys.stderr)
+            out.extend({} for _ in chunk)
+    return out
+
+
 def geolocate_servers(servers: list[str]) -> dict[str, tuple[str, str, str]]:
     """Fill in regions for nodes whose names don't say where they are, using ip-api.com batch lookup."""
     if not servers:
@@ -186,28 +229,16 @@ def geolocate_servers(servers: list[str]) -> dict[str, tuple[str, str, str]]:
         host_to_ip[s] = ip
     unique_ips = sorted(set(host_to_ip.values()))
     geo_by_ip: dict[str, tuple[str, str, str]] = {}
-    for i in range(0, len(unique_ips), 100):
-        chunk = unique_ips[i:i + 100]
-        try:
-            req = urllib.request.Request(
-                "http://ip-api.com/batch?fields=status,country,countryCode&lang=zh-CN",
-                data=json.dumps(chunk).encode("utf-8"),
-                headers={"Content-Type": "application/json", "User-Agent": f"NodePulse/{VERSION}"},
-            )
-            with urllib.request.urlopen(req, timeout=25) as r:
-                rows = json.loads(r.read().decode("utf-8"))
-            for ip, row in zip(chunk, rows):
-                if isinstance(row, dict) and row.get("status") == "success" and row.get("countryCode"):
-                    code = str(row["countryCode"]).upper()
-                    zh = str(row.get("country") or code)
-                    if code == "TW":
-                        zh = "台湾"
-                    elif code == "HK":
-                        zh = "香港"
-                    geo_by_ip[ip] = (zh, code, flag_for_code(code))
-        except Exception as exc:
-            print(f"geo lookup failed: {type(exc).__name__}: {exc}"[:200], file=sys.stderr)
-            break
+    rows = ip_api_batch(unique_ips, "status,country,countryCode")
+    for ip, row in zip(unique_ips, rows):
+        if row.get("status") == "success" and row.get("countryCode"):
+            code = str(row["countryCode"]).upper()
+            zh = str(row.get("country") or code)
+            if code == "TW":
+                zh = "台湾"
+            elif code == "HK":
+                zh = "香港"
+            geo_by_ip[ip] = (zh, code, flag_for_code(code))
     return {host: geo_by_ip[ip] for host, ip in host_to_ip.items() if ip in geo_by_ip}
 
 
@@ -242,7 +273,7 @@ def fetch_source(src: dict, timeout: int = 30) -> tuple[list[dict], dict]:
         r = requests.get(
             src["url"],
             timeout=timeout,
-            headers={"User-Agent": "NodePulse/0.0.3 (+https://github.com/badhope/nodepulse)"},
+            headers={"User-Agent": f"NodePulse/{VERSION} (+https://github.com/badhope/nodepulse)"},
         )
         r.raise_for_status()
         text = r.text
@@ -456,6 +487,232 @@ def probe_nodes(proxies: list[dict], mihomo_bin: str, timeout_ms: int = 4000, wo
         shutil.rmtree(tmpdir, ignore_errors=True)
 
 
+def trace_exit(port: int, timeout: float = 10.0) -> dict | None:
+    """Ask Cloudflare's trace endpoint through a node's local listener for its real exit IP."""
+    sess = requests.Session()
+    sess.trust_env = False
+    proxy = {"http": f"http://127.0.0.1:{port}", "https": f"http://127.0.0.1:{port}"}
+    for url in ("https://www.cloudflare.com/cdn-cgi/trace", "https://cloudflare.com/cdn-cgi/trace"):
+        try:
+            r = sess.get(url, proxies=proxy, timeout=timeout)
+            if r.status_code != 200:
+                continue
+            data: dict[str, str] = {}
+            for line in r.text.splitlines():
+                if "=" in line:
+                    k, v = line.split("=", 1)
+                    data[k.strip()] = v.strip()
+            ip = data.get("ip") or ""
+            if ip:
+                return {"ip": ip, "loc": (data.get("loc") or "").upper(), "colo": data.get("colo") or ""}
+        except Exception:
+            continue
+    return None
+
+
+def lookup_exit_info(ips: list[str]) -> dict[str, dict]:
+    """ip-api batch lookup for the nodes' real exit IPs (ISP / ASN / hosting / proxy / mobile flags)."""
+    if not ips:
+        return {}
+    fields = "status,country,countryCode,isp,org,as,asname,proxy,hosting,mobile,query"
+    out: dict[str, dict] = {}
+    for ip, row in zip(ips, ip_api_batch(ips, fields)):
+        if row.get("status") == "success":
+            out[ip] = row
+    return out
+
+
+def fetch_fraud_scores(ips: list[str], workers: int = 5) -> dict[str, int]:
+    """Scrape Scamalytics' public IP page for the fraud score (0-100, lower is cleaner). Best effort."""
+    out: dict[str, int] = {}
+    if not ips:
+        return out
+    headers = {
+        "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36",
+        "Accept": "text/html,application/xhtml+xml",
+    }
+
+    def one(ip: str) -> tuple[str, int | None]:
+        try:
+            r = requests.get(f"https://scamalytics.com/ip/{ip}", headers=headers, timeout=15)
+            if r.status_code == 200:
+                m = FRAUD_RE.search(r.text)
+                if m:
+                    return ip, int(m.group(1))
+        except Exception:
+            pass
+        return ip, None
+
+    failed = 0
+    with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as ex:
+        for ip, score in ex.map(one, ips):
+            if score is None:
+                failed += 1
+            else:
+                out[ip] = score
+    if failed:
+        print(f"scamalytics: {failed}/{len(ips)} lookups failed (fallback to heuristic)", file=sys.stderr)
+    return out
+
+
+def purity_grade(score: int | None) -> str:
+    if score is None:
+        return ""
+    if score >= 80:
+        return "A"
+    if score >= 60:
+        return "B"
+    if score >= 40:
+        return "C"
+    return "D"
+
+
+def ip_kind(info: dict) -> str:
+    if not info:
+        return "未知"
+    if info.get("hosting"):
+        return "机房"
+    if info.get("mobile"):
+        return "移动"
+    if info.get("proxy"):
+        return "代理"
+    return "住宅"
+
+
+def summarize_quality(alive_meta: list[dict]) -> dict:
+    graded = [int(n["purity"]) for n in alive_meta if isinstance(n.get("purity"), (int, float))]
+    grades = {"A": 0, "B": 0, "C": 0, "D": 0}
+    for n in alive_meta:
+        g = n.get("grade") or ""
+        if g in grades:
+            grades[g] += 1
+    services = [
+        {"id": s["id"], "name": s["name"], "ok": sum(1 for n in alive_meta if s["id"] in (n.get("svc") or []))}
+        for s in SERVICES
+    ]
+    return {
+        "checked": sum(1 for n in alive_meta if n.get("exit_ip")),
+        "graded": len(graded),
+        "avg_purity": int(round(sum(graded) / len(graded))) if graded else None,
+        "grades": grades,
+        "mismatch": sum(1 for n in alive_meta if n.get("mismatch")),
+        "services": services,
+    }
+
+
+def collect_quality(
+    alive_proxies: list[dict],
+    alive_meta: list[dict],
+    mihomo_bin: str,
+    timeout_ms: int = 4000,
+    workers: int = 64,
+) -> dict:
+    """节点体检：真实出口 IP、归属与纯净度（Scamalytics 欺诈分）、服务连通，写进 alive_meta。"""
+    traces: dict[str, dict] = {}
+    svc_ok: dict[str, set[str]] = {}
+    for start in range(0, len(alive_proxies), QUALITY_BATCH):
+        batch = alive_proxies[start:start + QUALITY_BATCH]
+        ctrl_port = free_port()
+        ports = [free_port() for _ in batch]
+        tmpdir = Path(tempfile.mkdtemp(prefix="nodepulse-q-"))
+        cfg_path = tmpdir / "quality.yaml"
+        cfg = probe_config(batch, ctrl_port, free_port())
+        # 每个节点一个本地 mixed 监听口，固定走该节点，用来取真实出口信息
+        cfg["listeners"] = [
+            {"name": f"npq{i}", "type": "mixed", "port": port, "listen": "127.0.0.1", "proxy": p["name"]}
+            for i, (p, port) in enumerate(zip(batch, ports))
+        ]
+        cfg["rules"] = ["MATCH,DIRECT"]
+        cfg_path.write_text(yaml.safe_dump(cfg, allow_unicode=True, sort_keys=False), encoding="utf-8")
+        proc = subprocess.Popen(
+            [mihomo_bin, "-f", str(cfg_path), "-d", str(tmpdir)],
+            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+        )
+        try:
+            if not wait_controller(ctrl_port, proc, timeout=30.0):
+                print(f"quality: mihomo failed to start for batch {start}", file=sys.stderr)
+                continue
+
+            def check_one(p: dict, port: int) -> tuple[str, dict | None, set[str]]:
+                name = p["name"]
+                tr = trace_exit(port)
+                ok: set[str] = set()
+                q = urllib.parse.quote(name, safe="")
+                delay_url = f"http://127.0.0.1:{ctrl_port}/proxies/{q}/delay"
+                for svc in SERVICES:
+                    try:
+                        r = requests.get(
+                            delay_url,
+                            params={"timeout": timeout_ms, "url": svc["url"]},
+                            timeout=timeout_ms / 1000 + 3.0,
+                        )
+                        if r.status_code == 200 and (r.json().get("delay") or 0) > 0:
+                            ok.add(svc["id"])
+                    except Exception:
+                        pass
+                return name, tr, ok
+
+            with concurrent.futures.ThreadPoolExecutor(max_workers=min(workers, len(batch))) as ex:
+                futs = [ex.submit(check_one, p, port) for p, port in zip(batch, ports)]
+                for fut in concurrent.futures.as_completed(futs):
+                    try:
+                        name, tr, ok = fut.result()
+                    except Exception:
+                        continue
+                    svc_ok[name] = ok
+                    if tr:
+                        traces[name] = tr
+        finally:
+            try:
+                proc.terminate()
+                proc.wait(timeout=4)
+            except Exception:
+                try:
+                    proc.kill()
+                except Exception:
+                    pass
+            shutil.rmtree(tmpdir, ignore_errors=True)
+
+    exit_ips = sorted({tr["ip"] for tr in traces.values() if tr.get("ip")})
+    infos = lookup_exit_info(exit_ips)
+    frauds = fetch_fraud_scores(exit_ips)
+
+    for m in alive_meta:
+        name = m["name"]
+        tr = traces.get(name) or {}
+        ip = tr.get("ip") or ""
+        info = infos.get(ip) or {}
+        hosting = bool(info.get("hosting"))
+        proxy_flag = bool(info.get("proxy"))
+        mobile = bool(info.get("mobile"))
+        fraud = frauds.get(ip)
+        purity: int | None = None
+        if fraud is not None:
+            purity = max(0, min(100, 100 - int(fraud)))
+        elif info:
+            # 拿不到欺诈分时，退回到机房/代理标记的粗估
+            purity = max(0, 100 - (35 if hosting else 0) - (25 if proxy_flag else 0))
+        exit_code = (tr.get("loc") or info.get("countryCode") or "").upper()
+        m["exit_ip"] = ip
+        m["exit_country"] = exit_code
+        m["exit_country_zh"] = CODE_NAMES.get(exit_code) or info.get("country") or ""
+        m["exit_isp"] = info.get("isp") or ""
+        m["exit_asn"] = info.get("as") or ""
+        m["exit_asname"] = info.get("asname") or ""
+        m["ip_kind"] = ip_kind(info)
+        m["ip_hosting"] = hosting
+        m["ip_proxy"] = proxy_flag
+        m["ip_mobile"] = mobile
+        m["fraud"] = fraud
+        m["purity"] = purity
+        m["grade"] = purity_grade(purity)
+        m["svc"] = [sid for sid in SERVICE_IDS if sid in svc_ok.get(name, set())]
+        m["mismatch"] = bool(
+            exit_code and m.get("region_code") not in ("", "XX") and exit_code != m.get("region_code")
+        )
+    return summarize_quality(alive_meta)
+
+
 def build_named_nodes(
     proxies: list[dict],
     probes: list[dict],
@@ -629,6 +886,7 @@ def build_snapshot(
     probe_error: str,
     history: list[dict] | None = None,
     lite_count: int = 0,
+    quality: dict | None = None,
 ) -> dict:
     by_region, by_type = summarize_nodes(alive_meta)
     return {
@@ -642,13 +900,14 @@ def build_snapshot(
         "stable": sum(1 for n in alive_meta if int(n.get("streak") or 1) >= 2),
         "by_region": by_region,
         "by_type": by_type,
+        "quality": quality or {},
         "history": history or [],
         "nodes": alive_meta,
         "subscription_path": "clash.yaml",
         "lite_subscription_path": "clash-lite.yaml",
         "lite_count": lite_count,
         "probe_error": probe_error,
-        "note": "公开免费节点只做过延迟探测，随时可能失效；请勿用于登录敏感账号或输入支付信息。",
+        "note": "公开免费节点只做过延迟探测与基础体检，随时可能失效；请勿用于登录敏感账号或输入支付信息。",
     }
 
 
@@ -673,6 +932,7 @@ def main() -> int:
     ap.add_argument("--timeout-ms", type=int, default=4000)
     ap.add_argument("--workers", type=int, default=64)
     ap.add_argument("--max-alive", type=int, default=200)
+    ap.add_argument("--skip-quality", action="store_true", help="跳过出口 IP / 纯净度 / 服务连通体检")
     args = ap.parse_args()
 
     root = Path(args.project_root)
@@ -743,6 +1003,21 @@ def main() -> int:
         print("no alive nodes — keeping previous subscription and site files", file=sys.stderr)
         return 1
 
+    quality: dict = {}
+    if not args.skip_quality:
+        try:
+            quality = collect_quality(
+                alive_proxies, alive_meta, mihomo_bin, timeout_ms=args.timeout_ms, workers=args.workers
+            )
+            print(
+                f"quality: checked={quality.get('checked')} graded={quality.get('graded')} "
+                f"avg_purity={quality.get('avg_purity')} mismatch={quality.get('mismatch')} "
+                f"in {time.time() - started:.0f}s"
+            )
+        except Exception as exc:
+            print(f"quality pass failed: {type(exc).__name__}: {exc}"[:300], file=sys.stderr)
+            quality = {}
+
     generated_at = now_cst().isoformat(timespec="seconds")
     history: list[dict] = [h for h in (old_snapshot.get("history") or []) if isinstance(h, dict) and h.get("t")]
     history = [h for h in history if h.get("t") != generated_at][-95:]
@@ -756,7 +1031,8 @@ def main() -> int:
         title=f"NodePulse 轻量订阅（延迟最低的前 {lite_n} 个）",
     )
     snapshot = build_snapshot(
-        source_infos, len(proxies), alive_meta, generated_at, probe_err, history=history, lite_count=lite_n
+        source_infos, len(proxies), alive_meta, generated_at, probe_err,
+        history=history, lite_count=lite_n, quality=quality,
     )
     data_path.write_text(json.dumps(snapshot, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     index = site / "index.html"

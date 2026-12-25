@@ -23,7 +23,7 @@ concurrency:
 jobs:
   refresh:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -55,6 +55,9 @@ jobs:
           import json, os
           d = json.load(open("site/data.json", encoding="utf-8"))
           regions = "、".join(f"{r['region']} {r['count']}" for r in d.get("by_region", [])[:8])
+          q = d.get("quality") or {}
+          g = q.get("grades") or {}
+          svc = "、".join(f"{s['name']} {s['ok']}" for s in (q.get("services") or [])[:6])
           lines = [
               "## NodePulse refresh", "",
               f"- 生成时间：{d.get('generated_at')}",
@@ -62,6 +65,8 @@ jobs:
               f"- 当前存活：{d.get('alive')}（连存 ≥2 轮：{d.get('stable', 0)}）",
               f"- 覆盖地区：{len(d.get('by_region', []))}（{regions}）",
               f"- 轻量订阅：clash-lite.yaml（{d.get('lite_count', 0)} 个）",
+              f"- 节点体检：{q.get('checked', 0)} 个出口已测 · 平均纯净分 {q.get('avg_purity', '—')} · A/B/C/D {g.get('A', 0)}/{g.get('B', 0)}/{g.get('C', 0)}/{g.get('D', 0)} · 地区不一致 {q.get('mismatch', 0)}",
+              f"- 服务连通：{svc or '—'}",
               f"- 历史采样：{len(d.get('history', []))}",
               "",
           ]
