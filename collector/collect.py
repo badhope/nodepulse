@@ -202,9 +202,11 @@ REGION_ORDER = [
     "RU", "IN", "TR", "BR", "UA", "ES", "IT", "PL", "MX", "SE", "CH", "FI",
     "AR", "VN", "TH", "MY", "PH", "ID", "AE", "CN", "XX",
 ]
-VERSION = "0.0.14"
+VERSION = "0.0.15"
 LITE_COUNT = 30
 GEO_LOOKUP_LIMIT = 300
+EXIT_CHECK_PER_REGION = 25
+EXIT_CHECK_BATCH = 100
 
 # 体检：每批交给同一个 Mihomo 实例的存活节点数（每个节点开一个本地 mixed 监听口用于取出口 IP）
 QUALITY_BATCH = 50
@@ -283,7 +285,7 @@ CODE_NAMES = {code: zh for zh, code, _ in REGIONS}
 # 地区归属兜底用的补充中文名：ip-api / ipwho.is 对 REGIONS 之外的国家也会返回中文名，但同一个国家偶尔出现
 # 两种写法（如 IE 的「爱尔兰」与「爱尔兰共和国」），统一在这里翻译，保证同一代码只有一个地区名。
 EXTRA_CODE_NAMES = {
-    "IE": "爱尔兰", "BE": "比利时", "LU": "卢森堡", "EE": "爱沙尼亚", "LV": "拉脱维亚", "LT": "立陶宛",
+    "CN": "中国", "IE": "爱尔兰", "BE": "比利时", "LU": "卢森堡", "EE": "爱沙尼亚", "LV": "拉脱维亚", "LT": "立陶宛",
     "SK": "斯洛伐克", "SI": "斯洛文尼亚", "HR": "克罗地亚", "RS": "塞尔维亚", "BA": "波黑", "ME": "黑山",
     "MK": "北马其顿", "AL": "阿尔巴尼亚", "MD": "摩尔多瓦", "NO": "挪威", "IS": "冰岛", "GR": "希腊",
     "CY": "塞浦路斯", "MT": "马耳他", "BG": "保加利亚", "CZ": "捷克", "AT": "奥地利", "PT": "葡萄牙",
@@ -342,6 +344,15 @@ def flag_for_code(code: str) -> str:
     if len(code) == 2 and all("A" <= c <= "Z" for c in code):
         return chr(0x1F1E6 + ord(code[0]) - 65) + chr(0x1F1E6 + ord(code[1]) - 65)
     return "🌐"
+
+
+def region_from_code(code: str) -> tuple[str, str, str] | None:
+    """ISO 国家码 → (中文名, 码, 国旗)；不认识的代码返回 None。"""
+    code = (code or "").strip().upper()
+    if not re.fullmatch(r"[A-Z]{2}", code) or code == "XX":
+        return None
+    zh = CODE_NAMES.get(code) or EXTRA_CODE_NAMES.get(code) or code
+    return zh, code, flag_for_code(code)
 
 
 def ip_api_batch(ips: list[str], fields: str, timeout: int = 10) -> list[dict]:
@@ -1035,6 +1046,60 @@ def trace_exit(port: int, timeout: float = 10.0) -> dict | None:
     return None
 
 
+def check_exit_countries(
+    proxies: list[dict], mihomo_bin: str, batch_size: int = 60, timeout: float = 8.0
+) -> dict[str, tuple[str, str, str]]:
+    """Lightweight pass: only ask Cloudflare trace through each candidate's listener for its real exit country.
+
+    Runs before the final pick so that region quota / floor work on the real exit country rather than the
+    (often wrong) label a subscription gave a node. Returns {name: (zh, code, flag)} for nodes that answered.
+    """
+    out: dict[str, tuple[str, str, str]] = {}
+    for start in range(0, len(proxies), batch_size):
+        batch = proxies[start:start + batch_size]
+        ctrl_port = free_port()
+        ports = [free_port() for _ in batch]
+        tmpdir = Path(tempfile.mkdtemp(prefix="nodepulse-x-"))
+        cfg_path = tmpdir / "exit.yaml"
+        cfg = probe_config(batch, ctrl_port, free_port())
+        cfg["listeners"] = [
+            {"name": f"npx{i}", "type": "mixed", "port": port, "listen": "127.0.0.1", "proxy": p["name"]}
+            for i, (p, port) in enumerate(zip(batch, ports))
+        ]
+        cfg["rules"] = ["MATCH,DIRECT"]
+        cfg_path.write_text(dump_yaml(cfg), encoding="utf-8")
+        proc = subprocess.Popen(
+            [mihomo_bin, "-f", str(cfg_path), "-d", str(tmpdir)],
+            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+        )
+        try:
+            if not wait_controller(ctrl_port, proc, timeout=30.0):
+                print(f"exit check: mihomo failed to start for batch {start}", file=sys.stderr)
+                continue
+
+            def one(pair: tuple[dict, int]):
+                p, port = pair
+                tr = trace_exit(port, timeout=timeout)
+                return p["name"], (tr or {}).get("loc", "")
+
+            with concurrent.futures.ThreadPoolExecutor(max_workers=min(batch_size, len(batch))) as ex:
+                for name, loc in ex.map(one, zip(batch, ports)):
+                    hit = region_from_code(loc)
+                    if hit:
+                        out[name] = hit
+        finally:
+            try:
+                proc.terminate()
+                proc.wait(timeout=4)
+            except Exception:
+                try:
+                    proc.kill()
+                except Exception:
+                    pass
+            shutil.rmtree(tmpdir, ignore_errors=True)
+    return out
+
+
 def lookup_exit_info(ips: list[str]) -> dict[str, dict]:
     """ip-api batch lookup for the nodes' real exit IPs (ISP / ASN / hosting / proxy / mobile flags)."""
     if not ips:
@@ -1232,9 +1297,13 @@ def collect_quality(
         m["purity"] = purity
         m["grade"] = purity_grade(purity)
         m["svc"] = [sid for sid in SERVICE_IDS if sid in svc_ok.get(name, set())]
-        m["mismatch"] = bool(
-            exit_code and m.get("region_code") not in ("", "XX") and exit_code != m.get("region_code")
-        )
+        # 地区以实测出口为准：若这轮出口和当前地区不一致，把地区改成出口国家；节点名里的地区留在 claimed_* 里做「地区不一致」判断。
+        if exit_code and exit_code != m.get("region_code"):
+            real = region_from_code(exit_code)
+            if real:
+                m["region"], m["region_code"], m["flag"] = real
+        claimed_code = m.get("claimed_region_code") or ""
+        m["mismatch"] = bool(exit_code and claimed_code not in ("", "XX") and exit_code != claimed_code)
     return summarize_quality(alive_meta)
 
 
@@ -1244,24 +1313,35 @@ def build_named_nodes(
     max_alive: int = 200,
     geo: dict[str, tuple[str, str, str]] | None = None,
     prev_streak: dict[str, int] | None = None,
+    exit_map: dict[str, tuple[str, str, str]] | None = None,
 ) -> tuple[list[dict], list[dict]]:
     """Pick the alive nodes, keeping a soft per-region quota and a small floor so one country can't hog the list
-    and small regions aren't squeezed out when the candidate pool grows."""
+    and small regions aren't squeezed out when the candidate pool grows.
+
+    exit_map 是「出口实测地区」：传了就只在这批实测过出口的节点里挑、地区按真实出口算（节点名里的地区只记作
+    claimed_region，供「地区不一致」判断）；不传则按节点名推断地区。"""
     probe_map = {x["name"]: x["delay_ms"] for x in probes}
     alive = sorted(
         [(p, probe_map[p["name"]]) for p in proxies if p["name"] in probe_map],
         key=lambda x: x[1],
     )
+    if exit_map:
+        alive = [(p, d) for p, d in alive if p["name"] in exit_map]
     quota = max(8, max_alive // 10)
     floor = max(2, max_alive // 100)
-    rows: list[tuple[dict, int, str, str, str]] = []
+    rows: list[tuple[dict, int, str, str, str, str, str]] = []
     for p, delay in alive:
-        zh, code, flag = detect_region(str(p.get("name") or ""))
-        if code == "XX" and geo:
-            hit = geo.get(str(p.get("server") or ""))
-            if hit:
-                zh, code, flag = hit
-        rows.append((p, delay, zh, code, flag))
+        name = str(p.get("name") or "")
+        c_zh, c_code, c_flag = detect_region(name)
+        if exit_map and name in exit_map:
+            zh, code, flag = exit_map[name]
+        else:
+            zh, code, flag = c_zh, c_code, c_flag
+            if code == "XX" and geo:
+                hit = geo.get(str(p.get("server") or ""))
+                if hit:
+                    zh, code, flag = hit
+        rows.append((p, delay, zh, code, flag, c_zh, c_code))
     picked_idx: set[int] = set()
     region_counts: dict[str, int] = {}
     seen_endpoints: set[tuple[str, int]] = set()
@@ -1270,7 +1350,7 @@ def build_named_nodes(
         return str(p.get("server") or "").lower(), int(p.get("port") or 0)
 
     # 1) 保底：每个地区先留 floor 个名额（取该地区延迟最低的；「其他/未知」不占保底；同一 server:port 只留最快的）
-    for i, (p, _delay, zh, code, _flag) in enumerate(rows):
+    for i, (p, _delay, zh, code, _flag, _czh, _ccode) in enumerate(rows):
         if len(picked_idx) >= max_alive:
             break
         if code == "XX":
@@ -1283,7 +1363,7 @@ def build_named_nodes(
             seen_endpoints.add(ep)
             region_counts[zh] = region_counts.get(zh, 0) + 1
     # 2) 剩余名额按延迟全局排序，受每地区 quota 上限约束（「其他/未知」同样跳过，除非名额有富余到第 3 步）
-    for i, (p, _delay, zh, code, _flag) in enumerate(rows):
+    for i, (p, _delay, zh, code, _flag, _czh, _ccode) in enumerate(rows):
         if len(picked_idx) >= max_alive:
             break
         if i in picked_idx or code == "XX":
@@ -1297,7 +1377,7 @@ def build_named_nodes(
             region_counts[zh] = region_counts.get(zh, 0) + 1
     # 3) 仍然不足时按延迟补齐（忽略地区上限与「其他」限制，但仍不让同一 server:port 重复占位）
     if len(picked_idx) < max_alive:
-        for i, (p, _delay, zh, _code, _flag) in enumerate(rows):
+        for i, (p, _delay, zh, _code, _flag, _czh, _ccode) in enumerate(rows):
             if len(picked_idx) >= max_alive:
                 break
             if i in picked_idx:
@@ -1315,7 +1395,7 @@ def build_named_nodes(
     code_counts: dict[str, int] = {}
     out_meta: list[dict] = []
     out_proxies: list[dict] = []
-    for p, delay, zh, code, flag in picked:
+    for p, delay, zh, code, flag, c_zh, c_code in picked:
         idx = code_counts.get(code, 0) + 1
         code_counts[code] = idx
         clean_name = f"{code}-{idx:02d}"
@@ -1328,6 +1408,8 @@ def build_named_nodes(
             "region": zh,
             "region_code": code,
             "flag": flag,
+            "claimed_region": c_zh,
+            "claimed_region_code": c_code,
             "type": p.get("type", ""),
             "server": p.get("server", ""),
             "port": p.get("port", 0),
@@ -1563,13 +1645,29 @@ def main() -> int:
         f"geo lookup: {len(geo)}/{len(unknown_servers)} of {unknown_total} unknown-region alive servers located"
     )
 
+    # 节点名里的地区经常是订阅源随手标的（扩源后实测七成对不上）。挑选前先给「每个自称地区里最快的 25 个存活节点」
+    # 测一次真实出口国家，再用真实地区参与挑选：地区保底、配额、地区分组和订阅分组都按出口算。
+    bucket: dict[str, list[dict]] = {}
+    for p in sorted(proxies, key=lambda x: probe_map.get(x.get("name"), 10 ** 9)):
+        if p.get("name") not in probe_map:
+            continue
+        claimed_code = detect_region(str(p.get("name") or ""))[1]
+        arr = bucket.setdefault(claimed_code, [])
+        if len(arr) < EXIT_CHECK_PER_REGION:
+            arr.append(p)
+    exit_candidates = [p for arr in bucket.values() for p in arr]
+    exit_map = check_exit_countries(
+        exit_candidates, mihomo_bin, batch_size=EXIT_CHECK_BATCH, timeout=5.0
+    ) if exit_candidates else {}
+    print(f"exit region check: {len(exit_map)}/{len(exit_candidates)} nodes answered")
+
     prev_streak: dict[str, int] = {}
     for n in (old_snapshot.get("nodes") or []):
         if isinstance(n, dict) and n.get("server"):
             prev_streak[streak_key(n)] = int(n.get("streak") or 1)
 
     alive_proxies, alive_meta = build_named_nodes(
-        proxies, probes, max_alive=args.max_alive, geo=geo, prev_streak=prev_streak
+        proxies, probes, max_alive=args.max_alive, geo=geo, prev_streak=prev_streak, exit_map=exit_map
     )
     print(f"alive {len(alive_meta)} in {time.time() - started:.0f}s {('err=' + probe_err) if probe_err else ''}")
 

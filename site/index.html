@@ -751,7 +751,7 @@
       <div class="sources" id="sources"></div>
     </div>
     <div class="footer-right">
-      <strong>NodePulse · 0.0.14</strong><br>
+      <strong>NodePulse · 0.0.15</strong><br>
       定时刷新 · 不做登录 · 不保存访客数据<br>
       免费公共节点有风险，请自行判断。
     </div>
@@ -1512,7 +1512,7 @@ function openNodeDialog(n) {
   body.innerHTML = "";
   if (n.mismatch) {
     const warn = document.createElement("div"); warn.className = "dlg-warn";
-    warn.textContent = `⚠ 出口地区（${n.exit_country || "未知"}）与节点名推断的「${n.region}（${n.region_code}）」不一致，节点名可能标错了。`;
+    warn.textContent = `⚠ 节点名标的是「${n.claimed_region || "未知"}（${n.claimed_region_code || "?"}）」，实测出口在「${n.exit_country_zh || n.exit_country || "未知"}（${n.exit_country || "?"}）」，本页地区一律按出口归属。`;
     body.appendChild(warn);
   }
   const kv = document.createElement("dl"); kv.className = "kv";
