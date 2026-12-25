@@ -67,6 +67,59 @@ SOURCES = [
         "name": "free18/v2ray",
         "url": "https://raw.githubusercontent.com/free18/v2ray/main/c.yaml",
     },
+    # —— 0.0.7 扩充：GitHub 上仍在每日/每小时更新的公开 Clash 订阅仓库 ——
+    {
+        "name": "Barabama/FreeNodes",
+        "url": "https://raw.githubusercontent.com/Barabama/FreeNodes/main/nodes/merged.yaml",
+    },
+    {
+        "name": "Au1rxx/free-vpn-subscriptions",
+        "url": "https://raw.githubusercontent.com/Au1rxx/free-vpn-subscriptions/main/output/clash.yaml",
+    },
+    {
+        "name": "VPN-Subcription-Links/ClashX-V2Ray-TopFreeProxy",
+        "url": "https://raw.githubusercontent.com/VPN-Subcription-Links/ClashX-V2Ray-TopFreeProxy/main/combine/clash.config.yaml",
+    },
+    {
+        "name": "Ruk1ng001/freeSub",
+        "url": "https://raw.githubusercontent.com/Ruk1ng001/freeSub/main/clash.yaml",
+    },
+    {
+        "name": "shaoyouvip/free",
+        "url": "https://raw.githubusercontent.com/shaoyouvip/free/main/mihomo.yaml",
+    },
+    {
+        "name": "kooker/FreeSubsCheck",
+        "url": "https://raw.githubusercontent.com/kooker/FreeSubsCheck/main/mihomo.yaml",
+    },
+    {
+        "name": "haiwanai/free-nodes",
+        "url": "https://raw.githubusercontent.com/haiwanai/free-nodes/main/sub.yaml",
+    },
+    {
+        "name": "xyfqzy/free-nodes",
+        "url": "https://raw.githubusercontent.com/xyfqzy/free-nodes/main/docs/subscriptions/clash.yaml",
+    },
+    {
+        "name": "lemonnova/free-clash-nodes",
+        "url": "https://raw.githubusercontent.com/lemonnova/free-clash-nodes/main/clash.yaml",
+    },
+    {
+        "name": "awesome-vpn/awesome-vpn",
+        "url": "https://raw.githubusercontent.com/awesome-vpn/awesome-vpn/master/clash.yaml",
+    },
+    {
+        "name": "zhuhaiuk/free-nodes",
+        "url": "https://raw.githubusercontent.com/zhuhaiuk/free-nodes/main/clash_config.yaml",
+    },
+    {
+        "name": "ghostLL/free-nodes",
+        "url": "https://raw.githubusercontent.com/ghostLL/free-nodes/main/subs/free-nodes.yaml",
+    },
+    {
+        "name": "sunmiao4458/free-proxy-airport",
+        "url": "https://raw.githubusercontent.com/sunmiao4458/free-proxy-airport/main/output/clash.yaml",
+    },
 ]
 
 # 订阅策略组里地区的展示顺序：常用的放前面，其余按节点数排序。
@@ -75,7 +128,7 @@ REGION_ORDER = [
     "RU", "IN", "TR", "BR", "UA", "ES", "IT", "PL", "MX", "SE", "CH", "FI",
     "AR", "VN", "TH", "MY", "PH", "ID", "AE", "CN", "XX",
 ]
-VERSION = "0.0.6"
+VERSION = "0.0.7"
 LITE_COUNT = 30
 
 # 体检：每批交给同一个 Mihomo 实例的存活节点数（每个节点开一个本地 mixed 监听口用于取出口 IP）
@@ -303,7 +356,7 @@ def fetch_source(src: dict, timeout: int = 30) -> tuple[list[dict], dict]:
         return [], info
 
 
-def normalize_proxies(rows_by_source: list[list[dict]], limit: int = 6000) -> list[dict]:
+def normalize_proxies(rows_by_source: list[list[dict]], limit: int = 16000) -> list[dict]:
     merged: list[dict] = []
     seen: set[str] = set()
     used_names: dict[str, int] = {}
@@ -948,7 +1001,7 @@ def main() -> int:
     started = time.time()
     source_infos: list[dict] = []
     rows_by_source: list[list[dict]] = []
-    with concurrent.futures.ThreadPoolExecutor(max_workers=4) as ex:
+    with concurrent.futures.ThreadPoolExecutor(max_workers=6) as ex:
         futs = [ex.submit(fetch_source, s) for s in SOURCES]
         for fut in futs:
             rows, info = fut.result()

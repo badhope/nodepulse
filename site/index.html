@@ -393,7 +393,7 @@
       <div>
         <div class="eyebrow">NODE PULSE · LIVE SNAPSHOT</div>
         <h1 id="ov-title">节点总览</h1>
-        <p class="page-sub">每 30 分钟从 10 个公开订阅源收集、探测、体检一次，只把当轮还活着的节点写进页面和订阅。这里没有机场推荐，也不卖流量。</p>
+        <p class="page-sub">每 30 分钟从 <span class="src-count">23</span> 个公开订阅源收集、探测、体检一次，只把当轮还活着的节点写进页面和订阅。这里没有机场推荐，也不卖流量。</p>
       </div>
       <div class="head-meta" id="ov-fresh">每 30 分钟一轮</div>
     </div>
@@ -709,7 +709,7 @@
     <div class="faq">
       <details open>
         <summary>多久刷新一次？节点从哪来？</summary>
-        <p>GitHub Actions 每 30 分钟跑一次采集脚本：并发拉取公开 GitHub 订阅源，清洗去重后用 Mihomo 逐个测延迟，只把当次存活的节点写进页面和订阅；随后给每个存活节点再做一次体检（出口 IP、纯净度、服务连通）。所有节点都不属于本站。</p>
+        <p>GitHub Actions 每 30 分钟跑一次采集脚本：并发拉取 <span class="src-count">23</span> 个公开 GitHub 订阅源（含几个聚合仓库），清洗去重后用 Mihomo 逐个测延迟，只把当次存活的节点写进页面和订阅；随后给每个存活节点再做一次体检（出口 IP、纯净度、服务连通）。所有节点都不属于本站，页脚列出了每个源这一轮的贡献。</p>
       </details>
       <details>
         <summary>为什么每次来看节点都不一样？</summary>
@@ -751,7 +751,7 @@
       <div class="sources" id="sources"></div>
     </div>
     <div class="footer-right">
-      <strong>NodePulse · 0.0.6</strong><br>
+      <strong>NodePulse · 0.0.7</strong><br>
       定时刷新 · 不做登录 · 不保存访客数据<br>
       免费公共节点有风险，请自行判断。
     </div>
@@ -1572,6 +1572,8 @@ function updateFreshness() {
 function renderSources() {
   const s = el("sources");
   s.innerHTML = "";
+  const srcN = (data.sources || []).length;
+  if (srcN) document.querySelectorAll(".src-count").forEach(x => { x.textContent = srcN; });
   (data.sources || []).forEach(it => {
     const i = document.createElement("span");
     i.className = "source" + (it.ok === false ? " bad" : "");

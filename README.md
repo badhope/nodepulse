@@ -2,16 +2,16 @@
 
 把公开订阅源里的 Clash 节点收集起来，筛掉沉睡的，留下还在呼吸的。
 
-NodePulse 是一个自动刷新的免费节点站：每 30 分钟从 10 个公开 GitHub 订阅源拉取节点，合并去重，用 Mihomo 逐节点测延迟，只发布存活的节点，并顺手给每个存活节点做一次体检（出口 IP、纯净度、服务连通），同时生成一份可以直接导入 Clash / Mihomo 的订阅文件。
+NodePulse 是一个自动刷新的免费节点站：每 30 分钟从 23 个公开 GitHub 订阅源拉取节点，合并去重，用 Mihomo 逐节点测延迟，只发布存活的节点，并顺手给每个存活节点做一次体检（出口 IP、纯净度、服务连通），同时生成一份可以直接导入 Clash / Mihomo 的订阅文件。
 
 - 站点：https://badhope.github.io/nodepulse/
 - Clash 订阅：https://badhope.github.io/nodepulse/clash.yaml
 - 轻量订阅（延迟最低的前 30 个）：https://badhope.github.io/nodepulse/clash-lite.yaml
-- 版本：0.0.6
+- 版本：0.0.7
 
 ## 它做什么
 
-1. 并发拉取 10 个公开订阅源，兼容 YAML 与 Base64 编码的订阅。
+1. 并发拉取 23 个公开订阅源（含几个聚合仓库），兼容 YAML 与 Base64 编码的订阅。
 2. 清洗节点名称，过滤私网/本机地址，按协议指纹去重，并保证节点名唯一。
 3. 生成临时 Mihomo 配置，通过本地控制接口逐节点探测 `https://www.gstatic.com/generate_204`；个别格式有问题的节点会让 Mihomo 拒绝启动，脚本会自动剔除错误日志里点名的节点后重试。
 4. 名字里看不出地区的存活节点，用服务器 IP 通过 ip-api.com 批量归属补全地区。
@@ -90,10 +90,32 @@ site/clash-lite.yaml          轻量订阅：前 30 个最低延迟节点（自�
 - [mahdibland/V2RayAggregator](https://github.com/mahdibland/V2RayAggregator)
 - [ts-sf/fly](https://github.com/ts-sf/fly)
 - [free18/v2ray](https://github.com/free18/v2ray)
+- [Barabama/FreeNodes](https://github.com/Barabama/FreeNodes)（聚合）
+- [Au1rxx/free-vpn-subscriptions](https://github.com/Au1rxx/free-vpn-subscriptions)
+- [VPN-Subcription-Links/ClashX-V2Ray-TopFreeProxy](https://github.com/VPN-Subcription-Links/ClashX-V2Ray-TopFreeProxy)（聚合）
+- [Ruk1ng001/freeSub](https://github.com/Ruk1ng001/freeSub)
+- [shaoyouvip/free](https://github.com/shaoyouvip/free)
+- [kooker/FreeSubsCheck](https://github.com/kooker/FreeSubsCheck)
+- [haiwanai/free-nodes](https://github.com/haiwanai/free-nodes)
+- [xyfqzy/free-nodes](https://github.com/xyfqzy/free-nodes)
+- [lemonnova/free-clash-nodes](https://github.com/lemonnova/free-clash-nodes)
+- [awesome-vpn/awesome-vpn](https://github.com/awesome-vpn/awesome-vpn)
+- [zhuhaiuk/free-nodes](https://github.com/zhuhaiuk/free-nodes)
+- [ghostLL/free-nodes](https://github.com/ghostLL/free-nodes)
+- [sunmiao4458/free-proxy-airport](https://github.com/sunmiao4458/free-proxy-airport)
+
+新增的源都是 0.0.7（2026-12-25）核过仍在每天/每小时更新、且原始文件是 Clash YAML 的仓库；聚合仓库会和其它源有重叠，由去重逻辑合并。
 
 这些节点来自公开网络，不属于本项目，也不保证长期可用。NodePulse 只做收集、去重与延迟探测，不托管、不运营任何节点。
 
 ## 更新记录
+
+### 0.0.7 · 2026-12-25
+
+- 订阅源从 10 个扩到 23 个：新增 Barabama/FreeNodes、Au1rxx/free-vpn-subscriptions、VPN-Subcription-Links/ClashX-V2Ray-TopFreeProxy、Ruk1ng001/freeSub、shaoyouvip/free、kooker/FreeSubsCheck、haiwanai/free-nodes、xyfqzy/free-nodes、lemonnova/free-clash-nodes、awesome-vpn/awesome-vpn、zhuhaiuk/free-nodes、ghostLL/free-nodes、sunmiao4458/free-proxy-airport，均核实仍在每日/每小时更新。
+- 单轮去重后的候选节点从约 3,250 个增加到约 10,500 个；去重上限从 6,000 提到 16,000，订阅源并发拉取从 4 提到 6。
+- 页面「公开订阅源」数量改为按数据动态显示（首屏副标题与问答），页脚来源胶囊随当轮结果列出 23 个源各自贡献的节点数。
+- Actions 运行超时从 25 分钟放宽到 35 分钟，运行摘要增加采集源成功数。
 
 ### 0.0.6 · 2026-12-25
 

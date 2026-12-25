@@ -23,7 +23,7 @@ concurrency:
 jobs:
   refresh:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 35
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -61,6 +61,7 @@ jobs:
           lines = [
               "## NodePulse refresh", "",
               f"- 生成时间：{d.get('generated_at')}",
+              f"- 采集源：{sum(1 for x in d.get('sources', []) if x.get('ok'))} / {len(d.get('sources', []))} 个成功",
               f"- 累计收集：{d.get('total_collected')}",
               f"- 当前存活：{d.get('alive')}（连存 ≥2 轮：{d.get('stable', 0)}）",
               f"- 覆盖地区：{len(d.get('by_region', []))}（{regions}）",
