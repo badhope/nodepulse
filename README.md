@@ -11,7 +11,7 @@ NodePulse 是一个自动刷新的免费节点站：每 30 分钟从 293+ 个公
 - 纯净优先订阅（纯净度 B 级及以上）：https://nodepulse.badhope.top/clash-pure.yaml
 - 通用链接订阅（Base64，v2rayN / Shadowrocket / NekoBox 等）：https://nodepulse.badhope.top/v2ray.txt
 - 安卓客户端 APK：https://github.com/badhope/nodepulse/releases/latest/download/nodepulse-android.apk （说明见页面「安卓端」）
-- 版本：v0.4.4
+- 版本：v0.4.5
 
 ## 它做什么
 
@@ -414,6 +414,11 @@ GITHUB_TOKEN=... python3 collector/discover.py --mihomo /path/to/mihomo --max-ca
 这些节点来自公开网络，不属于本项目，也不保证长期可用。NodePulse 只做收集、去重与延迟探测，不托管、不运营任何节点。
 
 ## 更新记录
+
+### v0.4.5 · 2026-12-27
+
+- **继续扩充非 GitHub 每日文章源（6 → 8 个）**：新增 `web/v2rayfree.net`（列表 `https://v2rayfree.net/free-node/`，最新文章内 3 个当日 YAML + 2 个 TXT，本轮共 2684 条）与 `web/clashnodes.com`（列表 `https://clashnodes.com/free-node/`，最新文章内当日 YAML/TXT，本轮 3270 条）；两者与 FreeClashNode/ClashNode 同为“每日文章 + 日期文件名”结构，接入后由每轮刷新自动跟进最新文章。
+- `sources_web.json` 共 8 个网页源（3 个固定订阅 + 5 个每日文章），总源数 304（293 内置 + 3 GitHub 自动 + 8 网页）；FAQ/首页文案同步更新。
 
 ### v0.4.4 · 2026-12-27
 

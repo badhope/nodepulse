@@ -511,7 +511,7 @@
       <div>
         <div class="eyebrow">NODE PULSE · LIVE SNAPSHOT</div>
         <h1 id="ov-title">节点总览</h1>
-        <p class="page-sub">每 30 分钟从 <span class="src-count">302</span> 个公开订阅源收集、探测、体检一次，只把当轮还活着的节点写进页面和订阅。这里没有机场推荐，也不卖流量。</p>
+        <p class="page-sub">每 30 分钟从 <span class="src-count">304</span> 个公开订阅源收集、探测、体检一次，只把当轮还活着的节点写进页面和订阅。这里没有机场推荐，也不卖流量。</p>
       </div>
       <div class="head-meta" id="ov-fresh">每 30 分钟一轮</div>
     </div>
@@ -993,7 +993,7 @@
     <div class="faq">
       <details open>
         <summary>多久刷新一次？节点从哪来？</summary>
-        <p>GitHub Actions 自带定时每 30 分钟（cron 7,37）跑一次采集脚本，不依赖任何外部服务器；GitHub 免费调度在高峰期可能延迟，页面顶部会如实显示上次刷新时间：并发拉取 <span class="src-count">302</span> 个公开订阅源（GitHub 订阅源 + 非 GitHub 的每日节点站/文章），既支持 Clash YAML，也支持 <code>vless://</code>、<code>vmess://</code>、<code>trojan://</code>、<code>ss://</code>、<code>hysteria2://</code> 等分享链接；清洗去重后用 Mihomo 逐个测延迟，只把当次存活的节点写进页面和订阅；随后给每个存活节点再做一次体检（出口 IP、纯净度、服务连通）。所有节点都不属于本站，页脚列出了每个源这一轮的贡献。</p>
+        <p>GitHub Actions 自带定时每 30 分钟（cron 7,37）跑一次采集脚本，不依赖任何外部服务器；GitHub 免费调度在高峰期可能延迟，页面顶部会如实显示上次刷新时间：并发拉取 <span class="src-count">304</span> 个公开订阅源（GitHub 订阅源 + 非 GitHub 的每日节点站/文章），既支持 Clash YAML，也支持 <code>vless://</code>、<code>vmess://</code>、<code>trojan://</code>、<code>ss://</code>、<code>hysteria2://</code> 等分享链接；清洗去重后用 Mihomo 逐个测延迟，只把当次存活的节点写进页面和订阅；随后给每个存活节点再做一次体检（出口 IP、纯净度、服务连通）。所有节点都不属于本站，页脚列出了每个源这一轮的贡献。</p>
       </details>
       <details>
         <summary>为什么每次来看节点都不一样？</summary>
@@ -1038,7 +1038,7 @@
       <details>
         <summary>节点源会自己增加吗？</summary>
         <p>会。除了内置的公开源，还有一个定时运行的「自动发现」任务：每 8 小时去 GitHub 搜最近推送过的订阅仓库和常见订阅文件，拉下来用同一套解析器解析，再用 Mihomo 抽样探测；有效节点 ≥ 15 且抽样存活达标的文件会被自动追加到自动源清单（<code>collector/sources_auto.json</code>），下一轮采集就一起用。手工放进 <code>sources_auto.json</code> 的源同样有效。</p>
-        <p><strong>非 GitHub 的站点和每日文章也已接入</strong>（<code>collector/sources_web.json</code>，当前 6 个）：固定订阅类有 v2rayfree.cc（每日）、leidahub.top（免费节点雷达，约 6 小时）、xrayvip.com；每日文章类有 FreenodeSub、FreeClashNode、ClashNode——每轮刷新先抓列表页找最新一篇带日期的文章，再从文章里提取当日订阅文件（如 <code>...-20261226.yaml</code>）自动拉取，所以站点每天换文章/换日期文件名也会自动跟上。站点改版或文章失效时只是这一源报错跳过，不影响其它源；手工把新站点按 <code>direct / article / page</code> 三种类型加进 <code>sources_web.json</code> 即可长期采集。</p>
+        <p><strong>非 GitHub 的站点和每日文章也已接入</strong>（<code>collector/sources_web.json</code>，当前 8 个）：固定订阅类有 v2rayfree.cc（每日）、leidahub.top（免费节点雷达，约 6 小时）、xrayvip.com；每日文章类有 FreenodeSub、FreeClashNode、ClashNode、V2RayFree.net、ClashNodes.com——每轮刷新先抓列表页找最新一篇带日期的文章，再从文章里提取当日订阅文件（如 <code>...-20261226.yaml</code>）自动拉取，所以站点每天换文章/换日期文件名也会自动跟上。站点改版或文章失效时只是这一源报错跳过，不影响其它源；手工把新站点按 <code>direct / article / page</code> 三种类型加进 <code>sources_web.json</code> 即可长期采集。</p>
       </details>
       <details>
         <summary>「IP 自检」测什么？准吗？</summary>
@@ -1200,7 +1200,7 @@
       <div class="sources" id="sources"></div>
     </div>
     <div class="footer-right">
-      <strong>NodePulse · v0.4.4</strong><br>
+      <strong>NodePulse · v0.4.5</strong><br>
       定时刷新 · 不做登录 · 不保存访客数据<br>
       免费公共节点有风险，请自行判断。
     </div>
