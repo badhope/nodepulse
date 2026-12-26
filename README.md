@@ -147,7 +147,7 @@ site/clash-lite.yaml          轻量订阅：前 30 个最低延迟节点（自�
 
 - **撤掉放在香港野草云机（Astra 那台）上的外部心跳**：`nodepulse-dispatch.timer` / `nodepulse-dispatch.service` 已停止并删除，`/opt/nodepulse-dispatch/` 已整目录删除，该机不留 NodePulse 的任何单元、脚本或 token 副本；NodePulse 不再借用其它项目的服务器。
 - 刷新时钟改回纯 GitHub Actions 自带的 `schedule`（cron `7,37 * * * *`，每 30 分钟一轮）；不承诺精确到分钟——GitHub 免费调度在高峰期会延迟，页面顶部按实际快照时间显示「上次 X 分钟前」。
-- 保留 0.0.18 里与服务器无关的加固：`Checkout` 的 `ref: main` + 全量历史、push 被抢先时的快照重放、体检未应答节点补测、以及每次刷新后 automatic 镜像推送 Gitee / GitCode（用仓库 Secrets `GITEE_TOKEN` / `GITCODE_TOKEN`）。
+- 保留 0.0.18 里与服务器无关的加固：`Checkout` 的 `ref: main` + 全量历史、push 被抢先时的快照重放（只重放 `data.json` / `clash*.yaml` 并把快照重新注入最新的 `index.html`，不再整份覆盖页面模板，避免冲掉并发提交的文案与版本号）、体检未应答节点补测、以及每次刷新后自动镜像推送 Gitee / GitCode（用仓库 Secrets `GITEE_TOKEN` / `GITCODE_TOKEN`）。
 - 版本号从 0.0.18 起改用语义化版本，本版记为 v0.1.0（代码里的 `VERSION`、`data.json` 与页脚同步）。
 
 ### 0.0.18 · 2026-12-26（其中外部心跳部分已在 v0.1.0 移除）

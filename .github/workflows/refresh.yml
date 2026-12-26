@@ -98,11 +98,21 @@ jobs:
           if git push; then
             exit 0
           fi
-          # 推送被别的 run 抢先（比如手动刷新刚推过一条）：把本次生成的快照重新盖回最新 main 上再推，避免 rebase 冲突。
+          # 推送被别的 run 抢先（比如手动刷新刚推过一条）：只把本次生成的数据文件盖回最新 main，
+          # 再把快照重新注入最新的 index.html（不能整份覆盖 index.html，否则会冲掉期间提交的页面文案/版本改动）。
           echo "push rejected, re-applying snapshot on latest main"
           git fetch origin main
           git reset --hard origin/main
-          cp /tmp/np-snapshot/* site/
+          cp /tmp/np-snapshot/data.json /tmp/np-snapshot/clash.yaml /tmp/np-snapshot/clash-lite.yaml site/
+          python3 - <<'PY'
+          import json, sys
+          from pathlib import Path
+          sys.path.insert(0, "collector")
+          from collect import inject_snapshot
+          snap = json.load(open("site/data.json", encoding="utf-8"))
+          if not inject_snapshot(Path("site/index.html"), snap):
+              raise SystemExit("inject_snapshot failed after re-applying on latest main")
+          PY
           git add site/data.json site/clash.yaml site/clash-lite.yaml site/index.html
           if git diff --cached --quiet; then
             echo "already up to date after re-apply"
