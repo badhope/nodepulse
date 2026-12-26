@@ -23,6 +23,10 @@ from pathlib import Path
 
 import requests
 import yaml
+from babel import Locale
+import pycountry
+from requests.adapters import HTTPAdapter
+from urllib3.util.retry import Retry
 
 CST = timezone(timedelta(hours=8))
 
@@ -36,7 +40,11 @@ _YAML_AMBIGUOUS = re.compile(
 )
 
 
-class _SafeDumper(yaml.SafeDumper):
+# PyYAML 自带 libyaml 的 C 实现（CSafeDumper）比纯 Python SafeDumper 快一个数量级：19 万节点配置从一分多钟降到几秒。
+_YAML_DUMPER_BASE = getattr(yaml, "CSafeDumper", yaml.SafeDumper)
+
+
+class _SafeDumper(_YAML_DUMPER_BASE):
     pass
 
 
@@ -522,7 +530,7 @@ REGION_ORDER = [
     "RU", "IN", "TR", "BR", "UA", "ES", "IT", "PL", "MX", "SE", "CH", "FI",
     "AR", "VN", "TH", "MY", "PH", "ID", "AE", "CN", "XX",
 ]
-VERSION = "v0.2.0"
+VERSION = "v0.3.0"
 LITE_COUNT = 30
 GEO_LOOKUP_LIMIT = 300
 EXIT_CHECK_PER_REGION = 25
@@ -575,61 +583,64 @@ VALID_FINGERPRINTS = {
     "chrome", "firefox", "safari", "ios", "android", "edge", "360", "qq", "random", "randomized",
 }
 
-REGIONS = [
-    ("香港", "HK", ("香港", "Hong Kong", "HKG")),
-    ("台湾", "TW", ("台湾", "台灣", "Taiwan", "TWN")),
-    ("日本", "JP", ("日本", "Japan", "JPN", "东京", "大阪")),
-    ("新加坡", "SG", ("新加坡", "狮城", "Singapore", "SGP")),
-    ("美国", "US", ("美国", "美國", "United States", "USA", "洛杉矶", "纽约", "西雅图", "硅谷")),
-    ("德国", "DE", ("德国", "德國", "Germany", "DEU", "法兰克福")),
-    ("法国", "FR", ("法国", "法國", "France", "FRA")),
-    ("英国", "GB", ("英国", "英國", "United Kingdom", "Britain", "GBR")),
-    ("韩国", "KR", ("韩国", "韓國", "Korea", "KOR", "首尔")),
-    ("加拿大", "CA", ("加拿大", "Canada", "CAN")),
-    ("荷兰", "NL", ("荷兰", "荷蘭", "Netherlands", "NLD")),
-    ("俄罗斯", "RU", ("俄罗斯", "俄羅斯", "Russia", "RUS")),
-    ("印度", "IN", ("印度", "India", "IND")),
-    ("澳大利亚", "AU", ("澳大利亚", "澳洲", "Australia", "AUS")),
-    ("土耳其", "TR", ("土耳其", "Turkey", "TUR")),
-    ("巴西", "BR", ("巴西", "Brazil", "BRA")),
-    ("阿根廷", "AR", ("阿根廷", "Argentina", "ARG")),
-    ("越南", "VN", ("越南", "Vietnam", "VNM")),
-    ("泰国", "TH", ("泰国", "泰國", "Thailand", "THA")),
-    ("马来西亚", "MY", ("马来西亚", "馬來西亞", "Malaysia", "MYS")),
-    ("菲律宾", "PH", ("菲律宾", "菲律賓", "Philippines", "PHL")),
-    ("印尼", "ID", ("印尼", "印度尼西亚", "Indonesia", "IDN")),
-    ("波兰", "PL", ("波兰", "波蘭", "Poland", "POL")),
-    ("意大利", "IT", ("意大利", "Italy", "ITA")),
-    ("墨西哥", "MX", ("墨西哥", "Mexico", "MEX")),
-    ("芬兰", "FI", ("芬兰", "Finland", "FIN")),
-    ("瑞典", "SE", ("瑞典", "Sweden", "SWE")),
-    ("瑞士", "CH", ("瑞士", "Switzerland", "CHE")),
-    ("西班牙", "ES", ("西班牙", "Spain", "ESP")),
-    ("乌克兰", "UA", ("乌克兰", "Ukraine", "UKR")),
-    ("阿联酋", "AE", ("阿联酋", "UAE", "United Arab Emirates")),
-]
-
-FLAG_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
-CODE_NAMES = {code: zh for zh, code, _ in REGIONS}
-# 地区归属兜底用的补充中文名：ip-api / ipwho.is 对 REGIONS 之外的国家也会返回中文名，但同一个国家偶尔出现
-# 两种写法（如 IE 的「爱尔兰」与「爱尔兰共和国」），统一在这里翻译，保证同一代码只有一个地区名。
-EXTRA_CODE_NAMES = {
-    "CN": "中国", "IE": "爱尔兰", "BE": "比利时", "LU": "卢森堡", "EE": "爱沙尼亚", "LV": "拉脱维亚", "LT": "立陶宛",
-    "SK": "斯洛伐克", "SI": "斯洛文尼亚", "HR": "克罗地亚", "RS": "塞尔维亚", "BA": "波黑", "ME": "黑山",
-    "MK": "北马其顿", "AL": "阿尔巴尼亚", "MD": "摩尔多瓦", "NO": "挪威", "IS": "冰岛", "GR": "希腊",
-    "CY": "塞浦路斯", "MT": "马耳他", "BG": "保加利亚", "CZ": "捷克", "AT": "奥地利", "PT": "葡萄牙",
-    "RO": "罗马尼亚", "HU": "匈牙利", "NZ": "新西兰", "IL": "以色列", "ZA": "南非", "EG": "埃及",
-    "NG": "尼日利亚", "KE": "肯尼亚", "CM": "喀麦隆", "KZ": "哈萨克斯坦", "KH": "柬埔寨", "LK": "斯里兰卡",
-    "NP": "尼泊尔", "PE": "秘鲁", "EC": "厄瓜多尔", "CO": "哥伦比亚", "CL": "智利", "CR": "哥斯达黎加",
-    "PA": "巴拿马", "UY": "乌拉圭", "PY": "巴拉圭", "BO": "玻利维亚", "GT": "危地马拉", "DO": "多米尼加",
-    "BY": "白俄罗斯", "GE": "格鲁吉亚", "AM": "亚美尼亚", "AZ": "阿塞拜疆", "UZ": "乌兹别克斯坦",
-    "MN": "蒙古", "BD": "孟加拉国", "PK": "巴基斯坦", "MM": "缅甸", "LA": "老挝", "BN": "文莱",
-    "MO": "澳门", "QA": "卡塔尔", "KW": "科威特", "SA": "沙特阿拉伯", "BH": "巴林", "JO": "约旦",
-    "LB": "黎巴嫩", "IQ": "伊拉克", "IR": "伊朗", "OM": "阿曼", "MA": "摩洛哥", "TN": "突尼斯",
-    "DZ": "阿尔及利亚", "GH": "加纳", "ET": "埃塞俄比亚", "TZ": "坦桑尼亚", "UG": "乌干达", "ZW": "津巴布韦",
-    "ZM": "赞比亚", "MZ": "莫桑比克", "AO": "安哥拉", "SN": "塞内加尔", "MU": "毛里求斯", "MG": "马达加斯加",
-    "JM": "牙买加", "PR": "波多黎各", "CU": "古巴",
+# —— 国家/地区：中文名、旗帜与 ISO 码来自 CLDR（babel）与 ISO 3166（pycountry），不再手写国家名称表 ——
+_ZH = Locale.parse("zh_Hans")
+_ZH_HANT = Locale.parse("zh_Hant")
+_EN = Locale.parse("en")
+COUNTRY_CODES = frozenset(k for k in _ZH.territories if len(k) == 2 and k.isalpha())
+# CLDR 的官方全称偏长（如「中国香港特别行政区」「阿拉伯联合酋长国」），界面沿用更短的常用叫法。
+_COUNTRY_ZH_OVERRIDES = {
+    "HK": "香港", "MO": "澳门", "AE": "阿联酋", "BA": "波黑", "DO": "多米尼加", "ID": "印尼",
 }
+
+
+def country_name_zh(code: str, fallback: str = "") -> str:
+    code = (code or "").strip().upper()
+    if code in ("", "ZZ"):
+        return fallback or code
+    return _COUNTRY_ZH_OVERRIDES.get(code) or _ZH.territories.get(code) or fallback or code
+
+
+def _iso3(code: str) -> str:
+    c = pycountry.countries.get(alpha_2=code)
+    return c.alpha_3 if c else ""
+
+
+# 参与「按节点名猜地区」的常用地区（顺序即优先级）；其余国家交给 geo / 出口实测，避免把英文常用词误判成国家。
+# 城市与俗称属于业务补充词，其余别名由 CLDR 中英文名 + ISO alpha-3 自动生成。
+_EXTRA_REGION_WORDS = {
+    "HK": ("香港", "Hong Kong"),
+    "JP": ("东京", "大阪", "Tokyo", "Osaka"),
+    "SG": ("狮城",),
+    "US": ("洛杉矶", "纽约", "西雅图", "硅谷", "Los Angeles", "New York", "Seattle"),
+    "DE": ("法兰克福", "Frankfurt"),
+    "GB": ("Britain",),
+    "KR": ("Korea", "首尔", "Seoul"),
+    "AU": ("澳洲",),
+    "ID": ("印尼",),
+    "AE": ("UAE",),
+    "TR": ("Turkiye", "Türkiye"),
+}
+
+
+def _region_words(code: str) -> tuple[str, ...]:
+    words: set[str] = set()
+    for loc in (_ZH, _ZH_HANT, _EN):
+        name = loc.territories.get(code)
+        if name:
+            words.add(name)
+    words.add(country_name_zh(code))
+    iso3 = _iso3(code)
+    if iso3:
+        words.add(iso3)
+    for w in _EXTRA_REGION_WORDS.get(code, ()):
+        words.add(w)
+    # 两个字母的拉丁词容易误伤，只保留 3 位以上（ISO alpha-3 如 USA/HKG/SGP）或含中文的词做子串匹配。
+    usable = [w.lower() for w in words if len(w) >= 3 or any(ord(ch) > 127 for ch in w)]
+    return tuple(sorted(usable, key=len, reverse=True))
+
+
+REGION_ALIASES: list[tuple[str, tuple[str, ...]]] = [(code, _region_words(code)) for code in REGION_ORDER]
 
 
 def now_cst() -> datetime:
@@ -643,27 +654,28 @@ def flag_from_name(name: str) -> str | None:
         a = chr(ord(chars[0]) - 0x1F1E6 + ord("A"))
         b = chr(ord(chars[1]) - 0x1F1E6 + ord("A"))
         code = a + b
-        if code in CODE_NAMES:
+        if code in COUNTRY_CODES:
             return code
     return None
 
 
 def detect_region(name: str) -> tuple[str, str, str]:
     code = flag_from_name(name)
+    low = name.lower()
     if not code:
-        for _zh, c, words in REGIONS:
-            if any(w in name for w in words):
+        for c, words in REGION_ALIASES:
+            if any(w in low for w in words):
                 code = c
                 break
     if not code:
         # Avoid matching short codes inside unrelated words.
-        for _zh, c, _words in REGIONS:
+        for c in REGION_ORDER:
             if re.search(rf"(?<![A-Za-z]){re.escape(c)}(?![A-Za-z])", name, re.I):
                 code = c
                 break
     if not code:
         return "其他", "XX", "🌐"
-    zh = CODE_NAMES.get(code, code)
+    zh = country_name_zh(code)
     flag = chr(0x1F1E6 + ord(code[0]) - 65) + chr(0x1F1E6 + ord(code[1]) - 65)
     return zh, code, flag
 
@@ -680,7 +692,7 @@ def region_from_code(code: str) -> tuple[str, str, str] | None:
     code = (code or "").strip().upper()
     if not re.fullmatch(r"[A-Z]{2}", code) or code == "XX":
         return None
-    zh = CODE_NAMES.get(code) or EXTRA_CODE_NAMES.get(code) or code
+    zh = country_name_zh(code)
     return zh, code, flag_for_code(code)
 
 
@@ -733,11 +745,9 @@ def ipwho_lookup(ips: list[str], workers: int = 12, timeout: float = 8.0) -> dic
     """Fallback geolocation via ipwho.is (HTTPS, no key); returns ip-api-shaped rows. Best effort."""
     if not ips:
         return {}
-    headers = {"User-Agent": f"NodePulse/{VERSION} (+https://github.com/badhope/nodepulse)"}
-
     def one(ip: str) -> tuple[str, dict]:
         try:
-            r = requests.get(f"https://ipwho.is/{ip}", timeout=timeout, headers=headers)
+            r = _HTTP.get(f"https://ipwho.is/{ip}", timeout=timeout)
             if r.status_code != 200:
                 return ip, {}
             d = r.json()
@@ -811,7 +821,7 @@ def geolocate_servers(servers: list[str]) -> dict[str, tuple[str, str, str]]:
     for ip, row in zip(unique_ips, rows):
         if row.get("status") == "success" and row.get("countryCode"):
             code = str(row["countryCode"]).upper()
-            zh = CODE_NAMES.get(code) or EXTRA_CODE_NAMES.get(code) or str(row.get("country") or code)
+            zh = country_name_zh(code, str(row.get("country") or ""))
             if code == "TW":
                 zh = "台湾"
             elif code == "HK":
@@ -1056,28 +1066,26 @@ def decode_possible_base64(text: str) -> str | None:
         return None
 
 
-def fetch_source(src: dict, timeout: int = 30, attempts: int = 3) -> tuple[list[dict], dict]:
+# 连接复用 + 自动重试交给 requests / urllib3.Retry：raw.githubusercontent.com 并发拉取时偶发 503
+# "Backend.max_conn reached"，原先手写的 3 次循环退避现在由 Retry(status_forcelist + backoff_factor) 处理。
+_HTTP_RETRY = Retry(
+    total=2, connect=2, read=2, status=2, backoff_factor=1.5,
+    status_forcelist=(500, 502, 503, 504), allowed_methods=frozenset(["GET"]), raise_on_status=False,
+)
+_HTTP = requests.Session()
+_HTTP.headers.update({"User-Agent": f"NodePulse/{VERSION} (+https://github.com/badhope/nodepulse)"})
+_HTTP.mount("https://", HTTPAdapter(max_retries=_HTTP_RETRY, pool_connections=16, pool_maxsize=16))
+_HTTP.mount("http://", HTTPAdapter(max_retries=_HTTP_RETRY, pool_connections=16, pool_maxsize=16))
+
+
+def fetch_source(src: dict, timeout: int = 30) -> tuple[list[dict], dict]:
     info = {"name": src["name"], "url": src["url"], "ok": False, "count": 0, "error": ""}
-    text: str | None = None
-    last_exc: Exception | None = None
-    for attempt in range(attempts):
-        try:
-            r = requests.get(
-                src["url"],
-                timeout=timeout,
-                headers={"User-Agent": f"NodePulse/{VERSION} (+https://github.com/badhope/nodepulse)"},
-            )
-            r.raise_for_status()
-            text = r.text
-            break
-        except Exception as exc:
-            # raw.githubusercontent.com occasionally answers 503 "Backend.max_conn reached" under bursts;
-            # back off a little and try again before giving up on this source for the round.
-            last_exc = exc
-            if attempt < attempts - 1:
-                time.sleep(1.5 * (attempt + 1))
-    if text is None:
-        info["error"] = f"{type(last_exc).__name__}: {last_exc}"[:240]
+    try:
+        r = _HTTP.get(src["url"], timeout=timeout)
+        r.raise_for_status()
+        text = r.text
+    except Exception as exc:
+        info["error"] = f"{type(exc).__name__}: {exc}"[:240]
         return [], info
     try:
         rows: list[dict] = []
@@ -1716,7 +1724,7 @@ def collect_quality(
         exit_code = (tr.get("loc") or info.get("countryCode") or "").upper()
         m["exit_ip"] = ip
         m["exit_country"] = exit_code
-        m["exit_country_zh"] = CODE_NAMES.get(exit_code) or EXTRA_CODE_NAMES.get(exit_code) or info.get("country") or ""
+        m["exit_country_zh"] = country_name_zh(exit_code, str(info.get("country") or "")) if exit_code else ""
         m["exit_isp"] = info.get("isp") or ""
         m["exit_asn"] = info.get("as") or ""
         m["exit_asname"] = info.get("asname") or ""

@@ -7,7 +7,7 @@ NodePulse 是一个自动刷新的免费节点站：每 30 分钟从 293 个公�
 - 站点：https://badhope.github.io/nodepulse/
 - Clash 订阅：https://badhope.github.io/nodepulse/clash.yaml
 - 轻量订阅（延迟最低的前 30 个）：https://badhope.github.io/nodepulse/clash-lite.yaml
-- 版本：v0.2.0
+- 版本：v0.3.0
 
 ## 它做什么
 
@@ -386,6 +386,16 @@ site/clash-lite.yaml          轻量订阅：前 30 个最低延迟节点（自�
 这些节点来自公开网络，不属于本项目，也不保证长期可用。NodePulse 只做收集、去重与延迟探测，不托管、不运营任何节点。
 
 ## 更新记录
+
+### v0.3.0 · 2026-12-26
+
+- 按「通用能力不重复造轮子」做了一次依赖与代码审计，替换掉 4 处手写通用逻辑：
+  1. **国家/地区表**：删掉手写的 `CODE_NAMES` / `EXTRA_CODE_NAMES` / `REGIONS`（118 个中文名 + 31 组别名），改用 `babel`（CLDR 中文名）+ `pycountry`（ISO 3166 alpha-2 / alpha-3）自动生成；只保留 6 个界面短名覆盖（香港、澳门、阿联酋、波黑、多米尼加、印尼）和少量城市补充词。`region_from_code()` 现在能给全部 249 个 ISO 国家/地区中文名，`flag_from_name()` 可识别全部国旗（原来只认 31 国）；31 个常用地区用节点名检测的行为与旧版 200 个线上节点逐一比对无差异。
+  2. **YAML 序列化**：`_SafeDumper` 从纯 Python `SafeDumper` 改为优先使用 PyYAML 自带的 libyaml C 实现 `CSafeDumper`（没有 libyaml 时自动回退），保留给「看起来像数字/布尔」的字符串加引号的 representer；166,503 个节点的探测配置 dump 从 60.9 秒降到 25.1 秒（约 2.4 倍）。
+  3. **HTTP 重试与连接复用**：`fetch_source()` 手写的「3 次循环 + 1.5s/3s 退避」改为 `requests.Session` + `urllib3.Retry`（500/502/503/504、GET、backoff_factor=1.5、连接池复用），`ipwho_lookup()` 共用同一会话；404/503 报错行为保持一致。
+  4. **依赖声明**：`collector/requirements.txt` 增加 `babel>=2.15`、`pycountry>=24.6`。
+- 评估后**保留**手写的部分：① 分享链接解析（vmess/vless/trojan/ss/hysteria2/tuic）——实测 `subconverter-py` 只支持 4 种协议、不含 REALITY/hysteria2/tuic 且要求 Python≥3.13，`tindy2013/subconverter` 是额外转换服务二进制，接入更重还会丢新协议；现有解析器紧贴 Mihomo 字段（293 个源实测零失败），继续保留；② 前端继续原生 `<dialog>`、`URLSearchParams`、CSS 与零依赖，不引框架；③ Scamalytics 欺诈分没有免费官方 API，保留公开页抓取 + 启发式兜底。
+- 页脚与 `data.json` 的版本号同步为 v0.3.0。
 
 ### v0.2.0 · 2026-12-26
 
