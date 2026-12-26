@@ -560,7 +560,7 @@ REGION_ORDER = [
     "RU", "IN", "TR", "BR", "UA", "ES", "IT", "PL", "MX", "SE", "CH", "FI",
     "AR", "VN", "TH", "MY", "PH", "ID", "AE", "CN", "XX",
 ]
-VERSION = "v0.4.1"
+VERSION = "v0.4.2"
 LITE_COUNT = 30
 GEO_LOOKUP_LIMIT = 300
 EXIT_CHECK_PER_REGION = 25
@@ -1607,6 +1607,54 @@ def fetch_fraud_scores(ips: list[str], workers: int = 5) -> dict[str, int]:
     return out
 
 
+# 国内估算延迟：入口在海外采集机，无法直接测中国大陆到节点的真实 RTT；
+# 这里按「出口地区 → 国内常见 RTT 经验区间」+ 复测波动/成功率修正，页面明确标注为估算值。
+CN_EST_GROUPS = [
+    ({"CN"}, 35, 15, 80),
+    ({"HK", "MO"}, 55, 35, 85),
+    ({"TW"}, 75, 50, 110),
+    ({"JP"}, 95, 65, 135),
+    ({"KR"}, 105, 70, 150),
+    ({"SG"}, 90, 60, 125),
+    ({"VN", "TH", "MY", "PH", "ID", "KH", "LA", "MM"}, 115, 75, 170),
+    ({"US"}, 190, 140, 260),
+    ({"CA"}, 220, 165, 290),
+    ({"AU", "NZ"}, 180, 135, 240),
+    ({"AE", "TR", "IL", "SA", "QA", "KW", "BH", "OM", "JO", "LB", "GE", "AM", "AZ"}, 190, 140, 260),
+    ({"IN", "PK", "BD", "LK", "NP"}, 155, 110, 210),
+    ({"RU", "KZ", "UZ", "KG", "TJ", "TM", "MN"}, 170, 120, 230),
+    ({"GB", "IE", "FR", "DE", "NL", "BE", "LU", "CH", "AT", "IT", "ES", "PT", "PL", "CZ", "SK",
+      "HU", "RO", "BG", "GR", "HR", "SI", "RS", "BA", "MK", "AL", "ME", "EE", "LV", "LT", "FI",
+      "SE", "NO", "DK", "IS", "MD", "BY", "UA", "CY", "MT"}, 250, 190, 330),
+    ({"MX", "GT", "CR", "PA", "DO", "CU", "PR", "JM", "TT"}, 255, 200, 330),
+    ({"BR", "AR", "CL", "CO", "PE", "EC", "VE", "UY", "PY", "BO"}, 340, 270, 430),
+    ({"ZA", "EG", "NG", "KE", "MA", "TN", "DZ", "GH", "ET", "TZ", "UG", "CM", "CI", "SN", "AO",
+      "MZ", "ZW", "ZM", "BW", "NA"}, 360, 290, 460),
+]
+# 让估算可复现：同样的出口地区 + 同样的复测统计，永远得到同一个估算值。
+def estimate_cn_latency(
+    region_code: str,
+    delay_ms: int | None = None,
+    jitter: int | None = None,
+    delay_ok: int | None = None,
+    delay_tries: int | None = None,
+) -> tuple[int, list[int]]:
+    code = (region_code or "").upper()
+    base, lo, hi = 200, 150, 300
+    for codes, b, l, h in CN_EST_GROUPS:
+        if code in codes:
+            base, lo, hi = b, l, h
+            break
+    penalty = 0
+    if jitter is not None:
+        penalty += min(70, max(0, int(round(int(jitter) * 1.2))))
+    if delay_ok and delay_tries and int(delay_ok) < int(delay_tries):
+        penalty += 35  # 复测中有失败：稳定性差，国内晚高峰波动通常更大
+    if delay_ms is not None and int(delay_ms) > 300:
+        penalty += min(100, int(round((int(delay_ms) - 300) * 0.35)))
+    return int(base + penalty), [int(lo + penalty), int(hi + penalty)]
+
+
 def purity_grade(score: int | None) -> str:
     if score is None:
         return ""
@@ -1827,9 +1875,18 @@ def collect_quality(
             m["delay_max"] = None
             m["delay_jitter"] = None
             m["strict_latency"] = False
+        est, est_range = estimate_cn_latency(
+            m.get("region_code") or "", m.get("delay_ms"), m.get("delay_jitter"),
+            m.get("delay_ok"), m.get("delay_tries"),
+        )
+        m["delay_est_cn_ms"] = est
+        m["delay_est_cn_range"] = est_range
+        m["delay_est_method"] = "region_heuristic_v1"
     q = summarize_quality(alive_meta)
     q["latency_samples"] = STRICT_LATENCY_SAMPLES
     q["latency_retested"] = sum(1 for m in alive_meta if m.get("strict_latency"))
+    ests = [m["delay_est_cn_ms"] for m in alive_meta if isinstance(m.get("delay_est_cn_ms"), int)]
+    q["avg_est_cn_ms"] = int(round(sum(ests) / len(ests))) if ests else None
     return q
 
 
@@ -2441,6 +2498,8 @@ def main() -> int:
             quality = summarize_quality(alive_meta)
             quality["latency_samples"] = STRICT_LATENCY_SAMPLES
             quality["latency_retested"] = sum(1 for m in alive_meta if m.get("strict_latency"))
+            ests = [m["delay_est_cn_ms"] for m in alive_meta if isinstance(m.get("delay_est_cn_ms"), int)]
+            quality["avg_est_cn_ms"] = int(round(sum(ests) / len(ests))) if ests else None
             print(f"strict latency: dropped {dropped} nodes with <{STRICT_LATENCY_MIN_OK}/{STRICT_LATENCY_SAMPLES} valid samples")
         # 用 3 次中位延迟重新排序，clash-lite 与地区均值都以严格复测后的值为准
         rank = {m["name"]: i for i, m in enumerate(sorted(

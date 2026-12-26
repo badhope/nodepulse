@@ -11,7 +11,7 @@ NodePulse 是一个自动刷新的免费节点站：每 30 分钟从 293+ 个公
 - 纯净优先订阅（纯净度 B 级及以上）：https://nodepulse.badhope.top/clash-pure.yaml
 - 通用链接订阅（Base64，v2rayN / Shadowrocket / NekoBox 等）：https://nodepulse.badhope.top/v2ray.txt
 - 安卓客户端 APK：https://github.com/badhope/nodepulse/releases/latest/download/nodepulse-android.apk （说明见页面「安卓端」）
-- 版本：v0.4.1
+- 版本：v0.4.2
 
 ## 它做什么
 
@@ -413,6 +413,12 @@ GITHUB_TOKEN=... python3 collector/discover.py --mihomo /path/to/mihomo --max-ca
 这些节点来自公开网络，不属于本项目，也不保证长期可用。NodePulse 只做收集、去重与延迟探测，不托管、不运营任何节点。
 
 ## 更新记录
+
+### v0.4.2 · 2026-12-26
+
+- **为国内用户增加「国内≈」估算延迟**：采集机在海外，真实国内延迟无法直接测得；现在对每个节点按「出口地区经验区间」+ 复测波动/失败次数修正生成估算值，写入 `delay_est_cn_ms`、`delay_est_cn_range`（如香港/澳门约 55ms、台湾约 75ms、日本约 95ms、新加坡约 90ms、东南亚约 115ms、美国约 190ms、欧洲约 250ms，区间见 `CN_EST_GROUPS`；抖动 +`jitter×1.2` 封顶 70ms，3 次中有失败 +35ms，海外实测 >300ms 再上浮）；所有估算在页面上都明确标「≈ / 估算 / 非本地实测」，不冒充实测值。
+- **页面/排序/地区视图接入估算值**：节点卡片在海外实测延迟旁显示 `国内≈Nms`，体检弹窗新增「国内估算延迟」（区间 + 方法说明）；新增排序「国内估算延迟从低到高（推荐）」并设为默认；场景「低延迟」改为国内估算 ≤ 200ms；地区页新增「国内估算最低」概况与「国内估算」指标，地区排序支持「国内估算从低到高」；总览 KPI 脚注显示国内估算均值，说明条与 FAQ 解释估算公式与局限。`quality` 增加 `avg_est_cn_ms`。
+- `VERSION`/页脚升至 v0.4.2（安卓壳仍 v0.4.0 未变）。
 
 ### v0.4.1 · 2026-12-26
 

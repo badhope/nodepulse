@@ -174,7 +174,8 @@
   .node-name { font-family: "Noto Serif SC", "Songti SC", serif; font-size: 21px; font-weight: 700; letter-spacing: .01em; cursor: pointer; border-radius: 6px; }
   .node-name:hover { color: var(--accent); }
   .node-region { font-size: 12px; color: var(--muted); margin-top: 4px; }
-  .delay { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; font-weight: 700; padding: 5px 8px; border-radius: 999px; background: #e3efe9; color: var(--green); white-space: nowrap; }
+  .delay { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; font-weight: 700; padding: 5px 8px; border-radius: 999px; background: #e3efe9; color: var(--green); white-space: nowrap; display: inline-flex; flex-direction: column; align-items: flex-end; line-height: 1.25; }
+  .delay small { display: block; font-family: "Noto Sans SC", "PingFang SC", sans-serif; font-size: 10px; font-weight: 600; opacity: .82; margin-top: 2px; white-space: nowrap; }
   .delay.mid { background: #f3e8cc; color: #866223; }
   .delay.slow { background: #f2dcd3; color: #9d4b30; }
   .node-bottom { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 15px; border-top: 1px dashed var(--line); padding-top: 11px; }
@@ -221,6 +222,7 @@
   .rank-svc b { font-size: 13px; font-variant-numeric: tabular-nums; }
   .rank-svc small { font-size: 10px; color: var(--muted); }
   .rank-delay { text-align: right; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; color: var(--ink-soft); white-space: nowrap; }
+  .rank-delay small { display: block; font-family: "Noto Sans SC", "PingFang SC", sans-serif; font-size: 10px; color: var(--muted); margin-top: 2px; }
   .mismatch-chips { display: flex; flex-wrap: wrap; gap: 7px; }
   .mismatch-chip { appearance: none; border: 1px solid rgba(196, 90, 56, .35); background: #f7e6db; color: #8a3d24; border-radius: 999px; padding: 4px 10px; font: inherit; font-size: 11px; cursor: pointer; }
   .mismatch-chip:hover { background: #f0d8c8; }
@@ -559,7 +561,7 @@
     </div>
 
     <div class="latency-note">
-      <b>延迟口径说清楚</b>：页面里的延迟由 <b>GitHub Actions 海外采集机</b>对 <code>generate_204</code> 连续测 3 次取中位数（并记录最小/最大与波动；3 次里少于 2 次成功直接淘汰），只适合横向比较节点，<b>不等于你本地到节点的延迟</b>。海外采集机到美国节点可能只有几毫秒，你在国内实测可能是几百毫秒；本地真实速度以客户端测速为准，订阅里的 <code>AUTO</code> 分组是在你的客户端本地测速选优的。
+      <b>延迟口径说清楚</b>：前面的毫秒数是 <b>GitHub Actions 海外采集机</b>对 <code>generate_204</code> 连续测 3 次的中位数（3 次里少于 2 次成功直接淘汰），只适合横向比较，<b>不等于你本地到节点的延迟</b>。为了方便国内使用，节点卡片旁另标了 <b>「国内≈」估算值</b>：按出口地区经验区间（如香港/澳门约 55ms、日本约 95ms、新加坡约 90ms、美国约 190ms、欧洲约 250ms）再按复测波动和失败次数上浮，<b>是参考估算，不是实测</b>；真实速度请以你本地客户端测速为准，订阅里的 <code>AUTO</code> 分组会在客户端本地测速选优。
     </div>
 
     <div class="grid-2">
@@ -649,6 +651,7 @@
         <option value="3">连存 ≥ 3 轮</option>
       </select>
       <select class="select" id="sort" aria-label="排序方式">
+        <option value="est">国内估算延迟从低到高（推荐）</option>
         <option value="delay">3 次中位延迟从低到高</option>
         <option value="delay-desc">3 次中位延迟从高到低</option>
         <option value="purity">纯净优先（分数从高）</option>
@@ -678,6 +681,7 @@
       <span class="meta" id="region-meta">—</span>
       <select class="select" id="region-sort" aria-label="地区排序方式">
         <option value="count">节点数从多到少</option>
+        <option value="est">国内估算从低到高</option>
         <option value="delay">平均延迟从低到高</option>
         <option value="purity">平均纯净分从高到低</option>
         <option value="name">按地区名称</option>
@@ -1013,7 +1017,7 @@
       </details>
       <details>
         <summary>为什么页面延迟只有几毫秒，我本地测却是几百毫秒？</summary>
-        <p>因为测量点不是你家。采集脚本跑在 GitHub Actions 的海外机器上（通常是美国机房），美国节点离采集机只有几毫秒，所以页面会显示 6–7ms；但从国内连到同一台美国节点，跨境链路通常要 200–500ms。现在每轮会对存活节点连续测 3 次取中位数，同时记录最小/最大、波动和成功次数（3 次里少于 2 次成功直接淘汰），数值不再是单次偶发值；但地理位置差异没法靠软件消除。想看自己的真实延迟：请在 Clash / Mihomo 客户端里测速，或者用订阅的 <code>AUTO</code> 分组（它在你本地客户端测速选优）。</p>
+        <p>因为测量点不是你家。采集脚本跑在 GitHub Actions 的海外机器上（通常是美国机房），美国节点离采集机只有几毫秒，所以海外实测会显示 6–7ms；但从国内连到同一台美国节点，跨境链路通常要 200–500ms。现在每轮会对存活节点连续测 3 次取中位数，同时记录最小/最大、波动和成功次数（3 次里少于 2 次成功直接淘汰），数值不再是单次偶发值。为了方便国内用户，页面还按<strong>出口地区经验区间</strong>给出「国内≈」估算：香港/澳门约 55ms、台湾约 75ms、日本约 95ms、新加坡约 90ms、东南亚约 115ms、美国约 190ms、欧洲约 250ms 等，再按复测波动和失败次数上浮；节点卡片、体检弹窗、地区页和「国内估算延迟」排序都用这个估算值，并明确标「≈ / 估算」。它只是经验参考，不保证你所在省份/运营商的实际延迟；真实速度请在 Clash / Mihomo 客户端里测速，或用订阅的 <code>AUTO</code> 分组（它在你本地客户端测速选优）。</p>
       </details>
       <details>
         <summary>安全吗？能用来登录账号吗？</summary>
@@ -1195,7 +1199,7 @@
       <div class="sources" id="sources"></div>
     </div>
     <div class="footer-right">
-      <strong>NodePulse · v0.4.1</strong><br>
+      <strong>NodePulse · v0.4.2</strong><br>
       定时刷新 · 不做登录 · 不保存访客数据<br>
       免费公共节点有风险，请自行判断。
     </div>
@@ -1231,7 +1235,7 @@ const SERVICES = [
 const GRADE_RANK = { A: 4, B: 3, C: 2, D: 1 };
 const GRADE_LABEL = { A: "A 级 · 纯净", B: "B 级 · 良好", C: "C 级 · 一般", D: "D 级 · 较差" };
 const VIEWS = ["overview", "nodes", "regions", "check", "subscribe", "ipcheck", "download", "faq"];
-const SORT_MODES = ["delay", "delay-desc", "purity", "streak", "region", "type", "name"];
+const SORT_MODES = ["est", "delay", "delay-desc", "purity", "streak", "region", "type", "name"];
 const SCENES = [
   {
     id: "ai", name: "AI 助手", need: "ChatGPT / Claude / Gemini 全通",
@@ -1259,17 +1263,17 @@ const SCENES = [
     cmp: (a, b) => Number(b.streak || 1) - Number(a.streak || 1) || (b.purity == null ? -1 : b.purity) - (a.purity == null ? -1 : a.purity) || (a.delay_ms || 99999) - (b.delay_ms || 99999),
   },
   {
-    id: "lowdelay", name: "低延迟", need: "延迟 ≤ 200ms",
-    match: n => Number(n.delay_ms || 99999) <= 200,
-    cmp: (a, b) => (a.delay_ms || 99999) - (b.delay_ms || 99999) || (b.purity == null ? -1 : b.purity) - (a.purity == null ? -1 : a.purity),
+    id: "lowdelay", name: "低延迟", need: "国内估算 ≤ 200ms",
+    match: n => cnEstMs(n) <= 200,
+    cmp: (a, b) => cnEstMs(a) - cnEstMs(b) || (a.delay_ms || 99999) - (b.delay_ms || 99999) || (b.purity == null ? -1 : b.purity) - (a.purity == null ? -1 : a.purity),
   },
 ];
 const REGION_ORDER_JS = ["HK","TW","JP","SG","US","GB","DE","FR","NL","CA","AU","KR","RU","IN","TR","BR","UA","ES","IT","PL","MX","SE","CH","FI","AR","VN","TH","MY","PH","ID","AE","CN","XX"];
 const CHECK_SORTS = ["purity-desc", "purity-asc", "delay", "svc"];
-const REGION_SORTS = ["count", "delay", "purity", "name"];
+const REGION_SORTS = ["count", "est", "delay", "purity", "name"];
 let data = { generated_at: "", sources: [], total_collected: 0, alive: 0, stable: 0, nodes: [], by_region: [], by_type: [], history: [] };
 try { data = JSON.parse(document.getElementById("snapshot-data").textContent); } catch (e) {}
-let activeRegion = "", activeType = "", queryText = "", sortMode = "delay", minStreak = 0, minGrade = "", activeService = "", activeScene = "";
+let activeRegion = "", activeType = "", queryText = "", sortMode = "est", minStreak = 0, minGrade = "", activeService = "", activeScene = "";
 let pageLimit = PAGE_SIZE;
 let checkGrade = "", checkService = "", checkMismatch = false, checkLimit = CHECK_PAGE_SIZE, checkSort = "purity-desc";
 let regionSort = "count";
@@ -1306,6 +1310,11 @@ function agoText(min) {
   return m ? `${h} 小时 ${m} 分钟前` : `${h} 小时前`;
 }
 function delayClass(ms) { return ms <= 500 ? "" : ms <= 1100 ? "mid" : "slow"; }
+function cnEstMs(n) {
+  if (n && typeof n.delay_est_cn_ms === "number") return n.delay_est_cn_ms;
+  if (n && typeof n.delay_ms === "number") return n.delay_ms; // 旧快照没有估算字段时退回采集机延迟
+  return 99999;
+}
 function flagForCode(code) {
   code = (code || "").toUpperCase();
   if (!/^[A-Z]{2}$/.test(code)) return "🌐";
@@ -1364,7 +1373,7 @@ function nodesHash() {
   if (minGrade) p.set("grade", minGrade);
   if (minStreak) p.set("streak", String(minStreak));
   if (activeService) p.set("service", activeService);
-  if (sortMode && sortMode !== "delay") p.set("sort", sortMode);
+  if (sortMode && sortMode !== "est") p.set("sort", sortMode);
   if (queryText.trim()) p.set("q", queryText.trim());
   const qs = p.toString();
   return "#nodes" + (qs ? "?" + qs : "");
@@ -1403,7 +1412,7 @@ function applyHashState(view, params) {
     minGrade = ["A", "B", "C"].includes(params.get("grade") || "") ? params.get("grade") : "";
     minStreak = Math.max(0, Math.min(9, Number(params.get("streak")) || 0));
     activeService = SERVICES.some(s => s.id === params.get("service")) ? params.get("service") : "";
-    sortMode = SORT_MODES.includes(params.get("sort")) ? params.get("sort") : "delay";
+    sortMode = SORT_MODES.includes(params.get("sort")) ? params.get("sort") : "est";
     queryText = params.get("q") || "";
     pageLimit = PAGE_SIZE;
     syncFilterControls();
@@ -1461,7 +1470,11 @@ function renderOverview() {
   el("kpi-region").innerHTML = `${regions.length}<small>个</small>`;
   el("kpi-region-foot").textContent = regions.length ? `最热：${regions.slice(0, 2).map(r => `${r.flag} ${r.region} ${r.count}`).join(" · ")}` : "按节点归属统计";
   el("kpi-delay").innerHTML = avgDelay == null ? "—" : `${avgDelay}<small>ms</small>`;
-  el("kpi-delay-foot").textContent = delays.length ? `3 次中位 · 采集机海外 · 最低 ${minDelay} / 最高 ${maxDelay} ms` : "海外采集机到 generate_204";
+  const ests = all.map(n => n.delay_est_cn_ms).filter(v => typeof v === "number");
+  const avgEst = ests.length ? Math.round(ests.reduce((a, b) => a + b, 0) / ests.length) : null;
+  el("kpi-delay-foot").textContent = delays.length
+    ? `海外采集机 3 次中位 · 国内估算均 ≈ ${avgEst == null ? "—" : avgEst} ms`
+    : "海外采集机到 generate_204";
   el("tab-count-nodes").textContent = alive ? String(alive) : "";
   renderCleanList(all);
   renderFacts(q, total, alive);
@@ -1494,6 +1507,7 @@ function renderFacts(q, total, alive) {
     ["历史采样", `${(data.history || []).length} 次`],
     ["已测出口", q.checked ? `${q.checked} 个（${q.graded || 0} 个有分）` : "—"],
     ["延迟口径", "海外采集机 · 3 次中位"],
+    ["国内估算", "按出口地区经验值 + 波动修正"],
     ["快照版本", `NodePulse ${data.version || "—"}`],
   ];
   rows.forEach(([k, v]) => {
@@ -1595,12 +1609,13 @@ function regionStats() {
   (data.nodes || []).forEach(n => {
     const key = n.region || "其他";
     let s = acc[key];
-    if (!s) s = acc[key] = { region: key, code: n.region_code || "XX", flag: n.flag || "🌐", count: 0, delay_sum: 0, min_delay: null, purity_sum: 0, purity_n: 0, a: 0, svc_sum: 0, svc_n: 0, mismatch: 0 };
+    if (!s) s = acc[key] = { region: key, code: n.region_code || "XX", flag: n.flag || "🌐", count: 0, delay_sum: 0, min_delay: null, est_sum: 0, est_n: 0, purity_sum: 0, purity_n: 0, a: 0, svc_sum: 0, svc_n: 0, mismatch: 0 };
     s.count++;
     if (Number(n.delay_ms)) {
       s.delay_sum += Number(n.delay_ms);
       s.min_delay = s.min_delay == null ? Number(n.delay_ms) : Math.min(s.min_delay, Number(n.delay_ms));
     }
+    if (typeof n.delay_est_cn_ms === "number") { s.est_sum += n.delay_est_cn_ms; s.est_n++; }
     if (typeof n.purity === "number") { s.purity_sum += n.purity; s.purity_n++; }
     if (n.grade === "A") s.a++;
     if (Array.isArray(n.svc)) { s.svc_sum += n.svc.length; s.svc_n++; }
@@ -1610,6 +1625,7 @@ function regionStats() {
     region: s.region, code: s.code, flag: s.flag, count: s.count,
     avg_delay: s.delay_sum && s.count ? Math.round(s.delay_sum / s.count) : null,
     min_delay: s.min_delay,
+    avg_est_cn: s.est_n ? Math.round(s.est_sum / s.est_n) : null,
     avg_purity: s.purity_n ? Math.round(s.purity_sum / s.purity_n) : null,
     a_count: s.a,
     avg_svc: s.svc_n ? s.svc_sum / s.svc_n : null,
@@ -1630,12 +1646,13 @@ function renderRegions() {
   }
   const byCount = stats.slice().sort((a, b) => b.count - a.count || (a.avg_delay == null ? 9999 : a.avg_delay) - (b.avg_delay == null ? 9999 : b.avg_delay));
   const byDelay = stats.filter(r => r.avg_delay != null).sort((a, b) => a.avg_delay - b.avg_delay);
+  const byEst = stats.filter(r => r.avg_est_cn != null).sort((a, b) => a.avg_est_cn - b.avg_est_cn);
   const byPurity = stats.filter(r => r.avg_purity != null).sort((a, b) => b.avg_purity - a.avg_purity || b.count - a.count);
   const totalNodes = stats.reduce((s, r) => s + r.count, 0);
   const cards = [
     { label: "覆盖地区", value: String(stats.length), unit: "个", foot: `共 ${totalNodes} 个存活节点` },
-    { label: "节点最多", value: `${byCount[0].flag} ${byCount[0].region}`, foot: `${byCount[0].count} 个节点 · 均 ${byCount[0].avg_delay == null ? "—" : byCount[0].avg_delay + " ms"}`, text: true },
-    { label: "延迟最低", value: byDelay[0] ? `${byDelay[0].flag} ${byDelay[0].region}` : "—", foot: byDelay[0] ? `平均 ${byDelay[0].avg_delay} ms · 最低 ${byDelay[0].min_delay} ms` : "暂无延迟数据", text: true },
+    { label: "节点最多", value: `${byCount[0].flag} ${byCount[0].region}`, foot: `${byCount[0].count} 个节点 · 采集均 ${byCount[0].avg_delay == null ? "—" : byCount[0].avg_delay + " ms"}${byCount[0].avg_est_cn == null ? "" : ` · 国内估≈${byCount[0].avg_est_cn} ms`}`, text: true },
+    { label: "国内估算最低", value: byEst[0] ? `${byEst[0].flag} ${byEst[0].region}` : "—", foot: byEst[0] ? `国内估算均 ≈ ${byEst[0].avg_est_cn} ms · 采集机均 ${byEst[0].avg_delay} ms` : "暂无估算数据", text: true },
     { label: "纯净分最高", value: byPurity[0] ? `${byPurity[0].flag} ${byPurity[0].region}` : "—", foot: byPurity[0] ? `平均 ${byPurity[0].avg_purity} 分 · A 级 ${byPurity[0].a_count} 个` : "暂无体检数据", text: true },
   ];
   cards.forEach(c => {
@@ -1649,7 +1666,8 @@ function renderRegions() {
     sumBox.appendChild(k);
   });
   const cmp = {
-    count: (a, b) => b.count - a.count || (a.avg_delay == null ? 9999 : a.avg_delay) - (b.avg_delay == null ? 9999 : b.avg_delay),
+    count: (a, b) => b.count - a.count || (a.avg_est_cn == null ? 9999 : a.avg_est_cn) - (b.avg_est_cn == null ? 9999 : b.avg_est_cn),
+    est: (a, b) => (a.avg_est_cn == null ? 9999 : a.avg_est_cn) - (b.avg_est_cn == null ? 9999 : b.avg_est_cn) || b.count - a.count,
     delay: (a, b) => (a.avg_delay == null ? 9999 : a.avg_delay) - (b.avg_delay == null ? 9999 : b.avg_delay),
     purity: (a, b) => (b.avg_purity == null ? -1 : b.avg_purity) - (a.avg_purity == null ? -1 : a.avg_purity),
     name: (a, b) => a.region.localeCompare(b.region, "zh"),
@@ -1675,8 +1693,8 @@ function renderRegions() {
       const s = document.createElement("span"); s.textContent = label;
       d.append(b, s); metrics.appendChild(d);
     };
-    metric(st.avg_delay == null ? "—" : String(st.avg_delay), "ms", "平均延迟");
-    metric(st.min_delay == null ? "—" : String(st.min_delay), "ms", "最低延迟");
+    metric(st.avg_delay == null ? "—" : String(st.avg_delay), "ms", "采集均延迟");
+    metric(st.avg_est_cn == null ? "—" : "≈" + st.avg_est_cn, "ms", "国内估算");
     metric(st.avg_purity == null ? "—" : String(st.avg_purity), "", "平均纯净分");
     metric(st.avg_svc == null ? "—" : st.avg_svc.toFixed(1), "/12", "平均可通");
     const foot = document.createElement("span"); foot.className = "rg-foot";
@@ -1749,7 +1767,7 @@ function renderSceneTop(list) {
     const rk = document.createElement("div"); rk.className = "sc-rank"; rk.textContent = `NO.${i + 1}`;
     const nm = document.createElement("div"); nm.className = "sc-name"; nm.textContent = `${n.flag || "🌐"} ${n.name}`;
     const meta = document.createElement("div"); meta.className = "sc-meta";
-    meta.textContent = `${n.region || "其他"} · ${n.type || "proxy"} · ${n.delay_ms || "?"} ms${n.delay_jitter != null ? ` ±${n.delay_jitter}` : ""} · 连存 ${n.streak || 1} 轮`;
+    meta.textContent = `${n.region || "其他"} · ${n.type || "proxy"} · 采集 ${n.delay_ms || "?"} ms${n.delay_jitter != null ? ` ±${n.delay_jitter}` : ""}${typeof n.delay_est_cn_ms === "number" ? ` · 国内≈${n.delay_est_cn_ms} ms` : ""} · 连存 ${n.streak || 1} 轮`;
     const line = document.createElement("div"); line.className = "sc-line";
     if (n.grade) {
       const g = document.createElement("span"); g.className = `grade grade-${n.grade}`;
@@ -1856,6 +1874,7 @@ function renderNodes() {
       ...(n.svc || [])].join(" ").toLowerCase().includes(q);
   });
   const cmp = {
+    "est": (a, b) => cnEstMs(a) - cnEstMs(b) || (a.delay_ms || 99999) - (b.delay_ms || 99999) || (b.purity == null ? -1 : b.purity) - (a.purity == null ? -1 : a.purity),
     "delay": (a, b) => (a.delay_ms || 99999) - (b.delay_ms || 99999),
     "delay-desc": (a, b) => (b.delay_ms || 0) - (a.delay_ms || 0),
     "region": (a, b) => (a.region || "").localeCompare(b.region || "", "zh") || (a.delay_ms || 99999) - (b.delay_ms || 99999),
@@ -1898,9 +1917,14 @@ function renderNodes() {
     left.appendChild(name); left.appendChild(region);
     const delay = document.createElement("span"); delay.className = "delay " + delayClass(n.delay_ms || 9999);
     delay.textContent = `${n.delay_ms || "?"} ms`;
-    delay.title = n.delay_samples && n.delay_samples.length
+    if (typeof n.delay_est_cn_ms === "number") {
+      const sm = document.createElement("small"); sm.textContent = `国内≈${n.delay_est_cn_ms}ms`;
+      delay.appendChild(sm);
+    }
+    delay.title = (n.delay_samples && n.delay_samples.length
       ? `海外采集机 3 次探测：${n.delay_samples.join(" / ")} ms；中位 ${n.delay_ms} ms，波动 ${n.delay_jitter} ms（${n.delay_ok}/${n.delay_tries} 次成功）`
-      : "单项探测值";
+      : "单项探测值")
+      + (typeof n.delay_est_cn_ms === "number" ? `；国内估算约 ${n.delay_est_cn_ms} ms（区间 ${(n.delay_est_cn_range || []).join("–")} ms，按出口地区经验值 + 波动修正，非本地实测）` : "");
     top.appendChild(left); top.appendChild(delay);
     const bottom = document.createElement("div"); bottom.className = "node-bottom";
     const tags = document.createElement("div"); tags.className = "node-tags";
@@ -2065,7 +2089,11 @@ function buildRankRow(n, i) {
   svc.append(sb, ss);
   const delay = document.createElement("span"); delay.className = "rank-delay";
   delay.textContent = `${n.delay_ms || "?"} ms`;
-  delay.title = n.delay_jitter != null ? `海外采集机 3 次中位；波动 ${n.delay_jitter} ms` : "采集机延迟";
+  if (typeof n.delay_est_cn_ms === "number") {
+    const sm = document.createElement("small"); sm.textContent = `国内≈${n.delay_est_cn_ms}ms`; delay.appendChild(sm);
+  }
+  delay.title = (n.delay_jitter != null ? `海外采集机 3 次中位；波动 ${n.delay_jitter} ms` : "采集机延迟")
+    + (typeof n.delay_est_cn_ms === "number" ? `；国内估算约 ${n.delay_est_cn_ms} ms` : "");
   row.append(no, node, purity, exit, svc, delay);
   row.addEventListener("click", () => openNodeDialog(n));
   return row;
@@ -2111,6 +2139,10 @@ function openNodeDialog(n) {
     row("延迟（3 次中位）", `${n.delay_ms || "?"} ms`, extra);
   } else {
     row("延迟（采集机）", `${n.delay_ms || "?"} ms`, "海外采集机测速，不等于你本地延迟");
+  }
+  if (typeof n.delay_est_cn_ms === "number") {
+    const rng = Array.isArray(n.delay_est_cn_range) && n.delay_est_cn_range.length === 2 ? `区间 ${n.delay_est_cn_range[0]}–${n.delay_est_cn_range[1]} ms · ` : "";
+    row("国内估算延迟", `≈ ${n.delay_est_cn_ms} ms`, `${rng}按出口地区经验值 + 复测波动/失败次数修正，非本地实测`);
   }
   row("连续存活", `${n.streak || 1} 轮`);
   row("协议 / 服务器", `${n.type || "proxy"} · ${n.server}:${n.port}`);
