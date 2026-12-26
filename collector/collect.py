@@ -6,6 +6,7 @@ import argparse
 import base64
 import concurrent.futures
 import hashlib
+import html as html_lib
 import ipaddress
 import json
 import os
@@ -25,6 +26,7 @@ import requests
 import yaml
 from babel import Locale
 import pycountry
+from bs4 import BeautifulSoup
 from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 
@@ -554,13 +556,49 @@ def load_auto_sources() -> list[dict]:
 
 SOURCES += load_auto_sources()
 
+# 非 GitHub 的网页源（手工筛选的站点 / 每日文章）：collector/sources_web.json
+# - kind=direct: 固定订阅地址（站点每日更新同一个 URL）
+# - kind=article: 先抓列表页，找最新一篇带日期的文章，再从文章里提取当日订阅文件
+# - kind=page: 页面本身每天刷新订阅地址列表（如 /s/<hash> 型入口）
+WEB_SOURCES_FILE = Path(__file__).resolve().parent / "sources_web.json"
+
+
+def load_web_sources() -> list[dict]:
+    if not WEB_SOURCES_FILE.exists():
+        return []
+    try:
+        raw = json.loads(WEB_SOURCES_FILE.read_text("utf-8"))
+    except Exception as exc:
+        print(f"warning: cannot read {WEB_SOURCES_FILE.name}: {exc}", file=sys.stderr)
+        return []
+    if not isinstance(raw, list):
+        return []
+    seen = {str(x.get("url") or "") for x in SOURCES}
+    out: list[dict] = []
+    for it in raw:
+        if not isinstance(it, dict):
+            continue
+        name = str(it.get("name") or "").strip()
+        url = str(it.get("url") or it.get("page") or "").strip()
+        kind = str(it.get("kind") or "direct").strip().lower()
+        if not name or not url or kind not in ("direct", "article", "page") or url in seen:
+            continue
+        seen.add(url)
+        src = dict(it)
+        src.update({"name": name, "url": url, "kind": kind, "_web": True})
+        out.append(src)
+    return out
+
+
+SOURCES += load_web_sources()
+
 # 订阅策略组里地区的展示顺序：常用的放前面，其余按节点数排序。
 REGION_ORDER = [
     "HK", "TW", "JP", "SG", "US", "GB", "DE", "FR", "NL", "CA", "AU", "KR",
     "RU", "IN", "TR", "BR", "UA", "ES", "IT", "PL", "MX", "SE", "CH", "FI",
     "AR", "VN", "TH", "MY", "PH", "ID", "AE", "CN", "XX",
 ]
-VERSION = "v0.4.3"
+VERSION = "v0.4.4"
 LITE_COUNT = 30
 GEO_LOOKUP_LIMIT = 300
 EXIT_CHECK_PER_REGION = 25
@@ -1171,6 +1209,134 @@ def fetch_source(src: dict, timeout: int = 30) -> tuple[list[dict], dict]:
     except Exception as exc:
         info["error"] = f"{type(exc).__name__}: {exc}"[:240]
         return [], info
+
+
+def _html_source_urls(page_url: str, html_text: str) -> tuple[list[str], str]:
+    """Return (hrefs, text) from a page, using BeautifulSoup when available."""
+    try:
+        soup = BeautifulSoup(html_text, "html.parser")
+        hrefs = [html_lib.unescape(str(a.get("href") or "")).strip() for a in soup.find_all("a", href=True)]
+        text = html_lib.unescape(soup.get_text(" "))
+        return [h for h in hrefs if h], f"{text} {html_text}"
+    except Exception:
+        plain = html_lib.unescape(re.sub(r"<[^>]+>", " ", html_text))
+        return [], f"{plain} {html_text}"
+
+
+def _match_urls(pattern: str, haystack: str, base: str) -> list[str]:
+    out: list[str] = []
+    for m in re.finditer(pattern, haystack, flags=re.I):
+        u = html_lib.unescape(m.group(0)).rstrip(".,);")
+        if u.startswith("/"):
+            u = urllib.parse.urljoin(base, u)
+        if u.startswith(("http://", "https://")) and u not in out:
+            out.append(u)
+    return out
+
+
+def _date_key(url: str) -> str:
+    m = re.search(r"(20\d{2})[-/]?(\d{2})[-/]?(\d{2})", url)
+    return "".join(m.groups()) if m else ""
+
+
+def resolve_web_source(src: dict, timeout: int = 30) -> tuple[list[str], str, list[str]]:
+    """Resolve a web/article source into direct subscription URLs.
+    Returns (sub_urls, latest_article_urls, error).
+    """
+    kind = str(src.get("kind") or "direct").lower()
+    url = str(src.get("url") or src.get("page") or "")
+    if kind == "direct":
+        return [url], [], ""
+    try:
+        r = _HTTP.get(url, timeout=timeout)
+        r.raise_for_status()
+        hrefs, hay = _html_source_urls(url, r.text)
+    except Exception as exc:
+        return [], [], f"{type(exc).__name__}: {exc}"[:220]
+
+    article_urls: list[str] = []
+    sub_urls: list[str] = []
+    if kind == "article":
+        pat = str(src.get("article_pattern") or "")
+        if not pat:
+            return [], [], "missing article_pattern"
+        for href in hrefs:
+            if re.search(pat, href, flags=re.I):
+                u = urllib.parse.urljoin(url, href)
+                if u not in article_urls:
+                    article_urls.append(u)
+        # 优先日期最新的文章（同时保留最先出现的顺序作为次级排序）
+        article_urls.sort(key=lambda u: (_date_key(u), u), reverse=True)
+        article_urls = article_urls[: int(src.get("article_limit") or 1)]
+        if not article_urls:
+            return [], [], "no article link matched"
+        sub_pat = str(src.get("sub_pattern") or "")
+        if not sub_pat:
+            return [], article_urls, "missing sub_pattern"
+        for art in article_urls:
+            try:
+                ar = _HTTP.get(art, timeout=timeout)
+                ar.raise_for_status()
+                _h, art_hay = _html_source_urls(art, ar.text)
+                for u in _match_urls(sub_pat, art_hay, art):
+                    if u not in sub_urls:
+                        sub_urls.append(u)
+            except Exception as exc:
+                err = f"{type(exc).__name__}: {exc}"[:120]
+                if not sub_urls:
+                    return [], article_urls, f"article fetch failed: {err}"
+    else:  # page
+        pat = str(src.get("sub_pattern") or "")
+        if not pat:
+            return [], [], "missing sub_pattern"
+        sub_urls = _match_urls(pat, hay, url)
+
+    rank_index = {u: i for i, u in enumerate(sub_urls)}
+
+    def _sub_rank(u: str):
+        ext = urllib.parse.urlparse(u).path.lower().rsplit(".", 1)[-1]
+        return (0 if ext in ("yaml", "yml") else 1, rank_index.get(u, 9999))
+
+    sub_urls.sort(key=_sub_rank)
+    sub_urls = sub_urls[: int(src.get("sub_limit") or 5)]
+    if not sub_urls:
+        return [], article_urls, "no subscription url matched"
+    return sub_urls, article_urls, ""
+
+
+def collect_source(src: dict, timeout: int = 30) -> tuple[list[dict], dict]:
+    """Fetch one source; web/article sources resolve to direct subscriptions first."""
+    if not src.get("_web"):
+        return fetch_source(src, timeout=timeout)
+    name = src.get("name") or "web"
+    url = src.get("url") or src.get("page") or ""
+    info = {"name": name, "url": url, "ok": False, "count": 0, "error": "", "via": "web"}
+    if src.get("kind") in ("article", "page"):
+        subs, arts, err = resolve_web_source(src, timeout=timeout)
+        if err or not subs:
+            info["error"] = err or "no subscription url resolved"
+            return [], info
+        info["resolved"] = subs[:8]
+        if arts:
+            info["article"] = arts[0]
+        all_rows: list[dict] = []
+        ok_any = False
+        errs: list[str] = []
+        for i, sub in enumerate(subs):
+            rows, sub_info = fetch_source({"name": f"{name}#{i + 1}", "url": sub}, timeout=timeout)
+            if sub_info.get("ok"):
+                ok_any = True
+                all_rows.extend(rows)
+            else:
+                errs.append(sub_info.get("error") or "failed")
+        info["ok"] = ok_any
+        info["count"] = len(all_rows)
+        if errs and not ok_any:
+            info["error"] = errs[0][:220]
+        return all_rows, info
+    rows, info = fetch_source(src, timeout=timeout)
+    info["via"] = "web"
+    return rows, info
 
 
 def normalize_proxies(rows_by_source: list[list[dict]], limit: int = 230000) -> list[dict]:
@@ -2392,7 +2558,7 @@ def main() -> int:
     source_infos: list[dict] = []
     rows_by_source: list[list[dict]] = []
     with concurrent.futures.ThreadPoolExecutor(max_workers=4) as ex:
-        futs = [ex.submit(fetch_source, s) for s in SOURCES]
+        futs = [ex.submit(collect_source, s) for s in SOURCES]
         for fut in futs:
             rows, info = fut.result()
             rows_by_source.append(rows)

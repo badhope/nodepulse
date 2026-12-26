@@ -11,7 +11,7 @@ NodePulse 是一个自动刷新的免费节点站：每 30 分钟从 293+ 个公
 - 纯净优先订阅（纯净度 B 级及以上）：https://nodepulse.badhope.top/clash-pure.yaml
 - 通用链接订阅（Base64，v2rayN / Shadowrocket / NekoBox 等）：https://nodepulse.badhope.top/v2ray.txt
 - 安卓客户端 APK：https://github.com/badhope/nodepulse/releases/latest/download/nodepulse-android.apk （说明见页面「安卓端」）
-- 版本：v0.4.3
+- 版本：v0.4.4
 
 ## 它做什么
 
@@ -413,6 +413,16 @@ GITHUB_TOKEN=... python3 collector/discover.py --mihomo /path/to/mihomo --max-ca
 这些节点来自公开网络，不属于本项目，也不保证长期可用。NodePulse 只做收集、去重与延迟探测，不托管、不运营任何节点。
 
 ## 更新记录
+
+### v0.4.4 · 2026-12-27
+
+- **接入非 GitHub 网页源**：新增 `collector/sources_web.json`（6 个持续更新的站点/每日文章源）以及 `collect.py` 的 `resolve_web_source()` / `collect_source()`，每轮刷新时自动解析：
+  - `direct`（固定订阅地址）：`v2rayfree.cc`（每日 60 节点）、`leidahub.top`（免费节点雷达，约每 6 小时，500 推荐节点）、`xrayvip.com`（每日 18 节点）；
+  - `article`（每日文章）：`freenodesub.com/freenode/`（抓最新日期文章→文章内当日 `nodesub.freenodesub.com/YYYY/MM/...` YAML/TXT）、`freeclashnode.com/free-node/` 与 `clashnode.net/free-node/`（抓最新日期文章→文章内 5 个当日 `node.*.com/uploads/YYYY/MM/...` YAML）；
+  - `page`（单页内每天变化订阅链接）已支持解析，保留给后续源；
+  - 文章列表按 URL 中日期取最新；订阅 URL 优先 `.yaml/.yml` 再 `.txt`；单源失败不影响其它源，信息里带 `via: web`、`resolved` 和 `article` 方便排查。
+- 依赖加入 `beautifulsoup4>=4.12`；`collector/requirements.txt` 更新；FAQ/首页文案同步更新为 300+ 源并解释网页源机制。实测 6 个源全部 ok：60 / 500 / 18 / 95 / 3023 / 3023 条（两个每日文章站为镜像站点，去重后不重复计入）。
+- **评估后未纳入**：`nodefree.me`（首页最新文章停在 2026-12-16，已停更）、`tizilab.cc`（71 天未更新）、`vfast.life` / `so.xfxssr.me`（页面 503，无法自动取最新链接）、Telegram `t.me/s/*`（503 不可达）、`43.207.145.186:8080` proxypool 演示（页面更新停在 12-24）、GitLab `avencores/goida-vpn-configs`（单文件可达 10 万条/100MB，体积不适合每小时拉取）。
 
 ### v0.4.3 · 2026-12-27
 
