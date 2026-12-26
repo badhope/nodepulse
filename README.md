@@ -2,16 +2,16 @@
 
 把公开订阅源里的 Clash 节点收集起来，筛掉沉睡的，留下还在呼吸的。
 
-NodePulse 是一个自动刷新的免费节点站：每 30 分钟从 55 个公开 GitHub 订阅源拉取节点，合并去重，用 Mihomo 逐节点测延迟，只发布存活的节点，并顺手给每个存活节点做一次体检（出口 IP、纯净度、服务连通），同时生成一份可以直接导入 Clash / Mihomo 的订阅文件。
+NodePulse 是一个自动刷新的免费节点站：每 30 分钟从 293 个公开 GitHub 订阅源拉取节点，合并去重，用 Mihomo 逐节点测延迟，只发布存活的节点，并顺手给每个存活节点做一次体检（出口 IP、纯净度、服务连通），同时生成一份可以直接导入 Clash / Mihomo 的订阅文件。
 
 - 站点：https://badhope.github.io/nodepulse/
 - Clash 订阅：https://badhope.github.io/nodepulse/clash.yaml
 - 轻量订阅（延迟最低的前 30 个）：https://badhope.github.io/nodepulse/clash-lite.yaml
-- 版本：v0.1.0
+- 版本：v0.2.0
 
 ## 它做什么
 
-1. 并发拉取 55 个公开订阅源（含几个聚合仓库），兼容 Clash YAML、Base64 编码的订阅，以及 `vless://` / `vmess://` / `trojan://` / `ss://` / `hysteria2://` / `tuic://` 分享链接（含 Base64 包裹的链接列表），链接会先转换成 Clash 节点再统一去重。
+1. 并发拉取 293 个公开订阅源（含几个聚合仓库），兼容 Clash YAML、Base64 编码的订阅，以及 `vless://` / `vmess://` / `trojan://` / `ss://` / `hysteria2://` / `tuic://` 分享链接（含 Base64 包裹的链接列表），链接会先转换成 Clash 节点再统一去重。
 2. 清洗节点名称，过滤私网/本机地址，按协议指纹去重，并保证节点名唯一。
 3. 生成临时 Mihomo 配置，通过本地控制接口逐节点探测 `https://www.gstatic.com/generate_204`；个别格式有问题的节点会让 Mihomo 拒绝启动，脚本会自动剔除错误日志里点名的节点后重试。
 4. 名字里看不出地区的存活节点，取延迟最低的前 300 个用服务器 IP 通过 ip-api.com 批量归属补全地区；ip-api 超时或限流时自动回退到 ipwho.is（HTTPS、免密钥）逐个查询，地区名统一用中文。只查前 300 个是因为存活节点可能有几千个，全查会撞 ipwho.is 的限流、连带出口体检也查不到归属。
@@ -137,11 +137,262 @@ site/clash-lite.yaml          轻量订阅：前 30 个最低延迟节点（自�
 - [MohammadBahemmat/V2ray-Collector](https://github.com/MohammadBahemmat/V2ray-Collector)（分享链接）
 - [LeilaoMi/AutoMergePublicNodes-Optimized](https://github.com/LeilaoMi/AutoMergePublicNodes-Optimized)（Clash YAML）
 
-0.0.7（2026-12-25）新增的 13 个源都是核过仍在每天/每小时更新、且原始文件是 Clash YAML 的仓库；0.0.13 新增的 12 个源里，前 8 个是 Clash YAML，后 4 个是分享链接订阅，用 0.0.13 新增的链接解析器转换；0.0.17 新增的 20 个源里 16 个是分享链接订阅（多数是每条链接都带完整体验参数的 vless/vmess/trojan/ss/hysteria2 列表）、4 个是 Clash YAML（Diversan313/apex-parser、lanzm/MetaFetch、share-daily/node、LeilaoMi/AutoMergePublicNodes-Optimized，其中 LeilaoMi 为聚合去重后的 YAML）。聚合仓库会和其它源有重叠，由去重逻辑合并。
+<details>
+<summary>v0.2.0 全量补漏新增的 238 个源（按去重后新增节点数从高到低）</summary>
+
+- [happ-tmn/happ-tmn-subscriptions](https://github.com/happ-tmn/happ-tmn-subscriptions)（分享链接）
+- [ovmvo/FreeSub](https://github.com/ovmvo/FreeSub)（Clash YAML）
+- [ericyj23-pixel/clash-config](https://github.com/ericyj23-pixel/clash-config)（Clash YAML）
+- [hamedmoradi70701-dotcom/Free-v2ray-Configs](https://github.com/hamedmoradi70701-dotcom/Free-v2ray-Configs)（Clash YAML）
+- [596012613lzq-afk/node-sub](https://github.com/596012613lzq-afk/node-sub)（Clash YAML）
+- [HotDrify/drifyconfigs](https://github.com/HotDrify/drifyconfigs)（分享链接）
+- [clashfreenodecom/clashfreenode.com](https://github.com/clashfreenodecom/clashfreenode.com)（Clash YAML）
+- [Egor09390/all-vpn-sub](https://github.com/Egor09390/all-vpn-sub)（分享链接）
+- [SoliSpirit/v2ray-configs](https://github.com/SoliSpirit/v2ray-configs)（分享链接）
+- [OlenniyPenis/ChaiVPN](https://github.com/OlenniyPenis/ChaiVPN)（分享链接）
+- [zhiweide/clash-nodes](https://github.com/zhiweide/clash-nodes)（Clash YAML）
+- [twj0/subseek](https://github.com/twj0/subseek)（分享链接）
+- [nexterade/hikari-clash](https://github.com/nexterade/hikari-clash)（分享链接）
+- [Andy181-github/Autoscrapefreenodes](https://github.com/Andy181-github/Autoscrapefreenodes)（Clash YAML）
+- [cheshi888/freesub-v2](https://github.com/cheshi888/freesub-v2)（Clash YAML）
+- [qjlxg/agg](https://github.com/qjlxg/agg)（Clash YAML）
+- [idtheo/V2Ray-CleanIPs-Servers](https://github.com/idtheo/V2Ray-CleanIPs-Servers)（分享链接）
+- [histeenn/VLESS-PO-GRIBI](https://github.com/histeenn/VLESS-PO-GRIBI)（分享链接）
+- [guhaoxin123/dsh-vpn](https://github.com/guhaoxin123/dsh-vpn)（分享链接）
+- [Faer888/node-aggregator](https://github.com/Faer888/node-aggregator)（Clash YAML）
+- [Billow001/free-nodes-sub](https://github.com/Billow001/free-nodes-sub)（Clash YAML）
+- [pmvmoscow777-cpu/jupiter-vpn](https://github.com/pmvmoscow777-cpu/jupiter-vpn)（分享链接）
+- [zz-want2sleep/daily-gist](https://github.com/zz-want2sleep/daily-gist)（Clash YAML）
+- [such757/freeip](https://github.com/such757/freeip)（Clash YAML）
+- [Authreponse/free-cv-nodes](https://github.com/Authreponse/free-cv-nodes)（Clash YAML）
+- [yijigu783/free-nodes](https://github.com/yijigu783/free-nodes)（Clash YAML）
+- [jostar1101/free-clash-sub](https://github.com/jostar1101/free-clash-sub)（Clash YAML）
+- [billkit/vanic-mix-subs](https://github.com/billkit/vanic-mix-subs)（Clash YAML）
+- [ali-moghadam/v2ray-sub](https://github.com/ali-moghadam/v2ray-sub)（分享链接）
+- [rzhy1/mihomo-warp](https://github.com/rzhy1/mihomo-warp)（Clash YAML）
+- [muks999/Clash-Vless-convert](https://github.com/muks999/Clash-Vless-convert)（分享链接）
+- [llcvds/gh-nodes](https://github.com/llcvds/gh-nodes)（Clash YAML）
+- [SoulBoy-01/free-nodes-clash](https://github.com/SoulBoy-01/free-nodes-clash)（Clash YAML）
+- [GuanmingLu/ScheduledTaskTest](https://github.com/GuanmingLu/ScheduledTaskTest)（Clash YAML）
+- [tvbs8366-glitch/all-sub](https://github.com/tvbs8366-glitch/all-sub)（分享链接）
+- [vien97/Hi](https://github.com/vien97/Hi)（分享链接）
+- [yanyuol/33ai-nodes](https://github.com/yanyuol/33ai-nodes)（Clash YAML）
+- [2OTT/Free-Nodes](https://github.com/2OTT/Free-Nodes)（Clash YAML）
+- [EmotionalRonan/proxy-pipeline](https://github.com/EmotionalRonan/proxy-pipeline)（Clash YAML）
+- [dalazhi/v2ray](https://github.com/dalazhi/v2ray)（Clash YAML）
+- [deakintsang/vanic-clash-subscription](https://github.com/deakintsang/vanic-clash-subscription)（Clash YAML）
+- [sun9426/sun9426.github.io](https://github.com/sun9426/sun9426.github.io)（分享链接）
+- [Berlinye555/vpn-node-crawler](https://github.com/Berlinye555/vpn-node-crawler)（Clash YAML）
+- [dongchengjie/airport](https://github.com/dongchengjie/airport)（Clash YAML）
+- [clashconfig/online](https://github.com/clashconfig/online)（Clash YAML）
+- [jackrun123/v2ray_configs](https://github.com/jackrun123/v2ray_configs)（分享链接）
+- [payne0502/aggregator-](https://github.com/payne0502/aggregator-)（分享链接）
+- [ILuer/clash_yaml](https://github.com/ILuer/clash_yaml)（Clash YAML）
+- [iaabedi1984-creator/mihomo-config](https://github.com/iaabedi1984-creator/mihomo-config)（Clash YAML）
+- [imaex/free-sub](https://github.com/imaex/free-sub)（Clash YAML）
+- [hezhanleiok/freesub](https://github.com/hezhanleiok/freesub)（Clash YAML）
+- [liuweicool77-maker/free-node-hub](https://github.com/liuweicool77-maker/free-node-hub)（Clash YAML）
+- [lang999/clash](https://github.com/lang999/clash)（Clash YAML）
+- [ceylan23/clash-agg](https://github.com/ceylan23/clash-agg)（Clash YAML）
+- [shabane/kamaji](https://github.com/shabane/kamaji)（分享链接）
+- [xiaomaoJT/clash](https://github.com/xiaomaoJT/clash)（Clash YAML）
+- [wangyingbo/YBSubCrawler](https://github.com/wangyingbo/YBSubCrawler)（Clash YAML）
+- [samur005/free-subs](https://github.com/samur005/free-subs)（分享链接）
+- [worldmarketing02-design/proxy-master-list](https://github.com/worldmarketing02-design/proxy-master-list)（分享链接）
+- [breezee8/clash-sub](https://github.com/breezee8/clash-sub)（Clash YAML）
+- [vien97/jubilant-train](https://github.com/vien97/jubilant-train)（分享链接）
+- [fdzzxzxx/gist-sub](https://github.com/fdzzxzxx/gist-sub)（Clash YAML）
+- [xiaxiamu876-prog/FreeProxyHub](https://github.com/xiaxiamu876-prog/FreeProxyHub)（Clash YAML）
+- [MahanKenway/Pusheen-V2Ray](https://github.com/MahanKenway/Pusheen-V2Ray)（分享链接）
+- [itxve/fetch-clash-node](https://github.com/itxve/fetch-clash-node)（Clash YAML）
+- [mingzzzz-qq/clash-subscriptions](https://github.com/mingzzzz-qq/clash-subscriptions)（Clash YAML）
+- [Premium-404/warp-plus](https://github.com/Premium-404/warp-plus)（Clash YAML）
+- [vien97/CONFIG-v2ray](https://github.com/vien97/CONFIG-v2ray)（分享链接）
+- [wuge0/free-nodes](https://github.com/wuge0/free-nodes)（Clash YAML）
+- [yangxiaohuij-beep/v2ray-subscription-harvest](https://github.com/yangxiaohuij-beep/v2ray-subscription-harvest)（分享链接）
+- [Ashollii/SubHarvest](https://github.com/Ashollii/SubHarvest)（分享链接）
+- [ID-10086/freenode](https://github.com/ID-10086/freenode)（Clash YAML）
+- [TopChina/proxy-list](https://github.com/TopChina/proxy-list)（Clash YAML）
+- [Gektor66/fastK](https://github.com/Gektor66/fastK)（Clash YAML）
+- [wlunlocker/vpn-configs](https://github.com/wlunlocker/vpn-configs)（分享链接）
+- [Kefat/Scripts](https://github.com/Kefat/Scripts)（Clash YAML）
+- [zyxusan/IPTV](https://github.com/zyxusan/IPTV)（分享链接）
+- [lx9009/veless](https://github.com/lx9009/veless)（Clash YAML）
+- [amirhosseinawaw/zargari-sub](https://github.com/amirhosseinawaw/zargari-sub)（Clash YAML）
+- [tianshifeixiang/iptv](https://github.com/tianshifeixiang/iptv)（分享链接）
+- [SeyedZellollahi/V2ray-Collector](https://github.com/SeyedZellollahi/V2ray-Collector)（分享链接）
+- [Abolfazlrwm/ProxyHunter](https://github.com/Abolfazlrwm/ProxyHunter)（分享链接）
+- [WilliamQXZ/free-nodes-sr](https://github.com/WilliamQXZ/free-nodes-sr)（Clash YAML）
+- [NKvSKY/nkvsky-sub](https://github.com/NKvSKY/nkvsky-sub)（Clash YAML）
+- [Phirisyyds/sysu-clash-sub](https://github.com/Phirisyyds/sysu-clash-sub)（Clash YAML）
+- [chaoranzhi/crzproaction](https://github.com/chaoranzhi/crzproaction)（Clash YAML）
+- [q31r/Qode-free-v2ray-proxy](https://github.com/q31r/Qode-free-v2ray-proxy)（分享链接）
+- [imanbarati/free2config](https://github.com/imanbarati/free2config)（Clash YAML）
+- [rezamahandiz-byte/V2RAY-SUBSCRIPTION](https://github.com/rezamahandiz-byte/V2RAY-SUBSCRIPTION)（分享链接）
+- [vpnclashfa-backup/subconverter](https://github.com/vpnclashfa-backup/subconverter)（Clash YAML）
+- [Jeffrey-done/CATVPN](https://github.com/Jeffrey-done/CATVPN)（Clash YAML）
+- [GGBoom0123/clashforlinux](https://github.com/GGBoom0123/clashforlinux)（Clash YAML）
+- [WL12234L/free-nodes-sub](https://github.com/WL12234L/free-nodes-sub)（Clash YAML）
+- [AlirezaGh1993/Clash](https://github.com/AlirezaGh1993/Clash)（Clash YAML）
+- [wuhanvpn/wuhanvpn.github.io](https://github.com/wuhanvpn/wuhanvpn.github.io)（分享链接）
+- [dong2308/tansuo-sub](https://github.com/dong2308/tansuo-sub)（Clash YAML）
+- [asgharkapk/Sub-Config-Extractor](https://github.com/asgharkapk/Sub-Config-Extractor)（Clash YAML）
+- [AzadNetCH/Clash](https://github.com/AzadNetCH/Clash)（分享链接）
+- [vastguo/clash-nodes](https://github.com/vastguo/clash-nodes)（Clash YAML）
+- [splatedk-web/splatevpn-xray-client](https://github.com/splatedk-web/splatevpn-xray-client)（分享链接）
+- [oversizexl/FreeSubsCheck](https://github.com/oversizexl/FreeSubsCheck)（分享链接）
+- [huajiacike888/chatgpt-bot](https://github.com/huajiacike888/chatgpt-bot)（Clash YAML）
+- [hkwgit2024/TVBOXZD2](https://github.com/hkwgit2024/TVBOXZD2)（Clash YAML）
+- [233mawile/subtrans](https://github.com/233mawile/subtrans)（Clash YAML）
+- [lza6/YoloBase-VPN-Family-Reverse](https://github.com/lza6/YoloBase-VPN-Family-Reverse)（分享链接）
+- [DTQHYW/Automatic_cawling_mibei_Nodes](https://github.com/DTQHYW/Automatic_cawling_mibei_Nodes)（Clash YAML）
+- [tglaoshiji/nodeshare](https://github.com/tglaoshiji/nodeshare)（Clash YAML）
+- [ShatakVPN/ConfigForge-V2Ray](https://github.com/ShatakVPN/ConfigForge-V2Ray)（分享链接）
+- [jiuzihe36/free-vpn-sub](https://github.com/jiuzihe36/free-vpn-sub)（分享链接）
+- [wa3duck/freenodes](https://github.com/wa3duck/freenodes)（Clash YAML）
+- [flaafix/AetrisVPN](https://github.com/flaafix/AetrisVPN)（分享链接）
+- [V2MA-VPN-CONFIGS/V2MA-vpn-v2ray-configs](https://github.com/V2MA-VPN-CONFIGS/V2MA-vpn-v2ray-configs)（分享链接）
+- [codelabhq/clash-warp-config](https://github.com/codelabhq/clash-warp-config)（Clash YAML）
+- [farshid78/Free-v2ray-Configs](https://github.com/farshid78/Free-v2ray-Configs)（Clash YAML）
+- [ReaJason/Clash-Butler](https://github.com/ReaJason/Clash-Butler)（Clash YAML）
+- [aviamastersgh/vpn-free-russia](https://github.com/aviamastersgh/vpn-free-russia)（分享链接）
+- [wjl110/sure_subscribe-main](https://github.com/wjl110/sure_subscribe-main)（Clash YAML）
+- [MatinGhanbari/v2ray-configs](https://github.com/MatinGhanbari/v2ray-configs)（分享链接）
+- [aivey565/free-nodes](https://github.com/aivey565/free-nodes)（Clash YAML）
+- [farzadradin7/v22fr](https://github.com/farzadradin7/v22fr)（Clash YAML）
+- [mary20050218/aws-sub](https://github.com/mary20050218/aws-sub)（Clash YAML）
+- [wzt20081/yaml](https://github.com/wzt20081/yaml)（Clash YAML）
+- [kitewright-dev/Panther-VPN](https://github.com/kitewright-dev/Panther-VPN)（分享链接）
+- [proco2024/channel](https://github.com/proco2024/channel)（Clash YAML）
+- [FereydoonEisapour/Server-Tester](https://github.com/FereydoonEisapour/Server-Tester)（分享链接）
+- [suduwuxiantop/vpn-guide](https://github.com/suduwuxiantop/vpn-guide)（Clash YAML）
+- [maomao94/auto-subscribe](https://github.com/maomao94/auto-subscribe)（Clash YAML）
+- [2530ZZZ/free](https://github.com/2530ZZZ/free)（Clash YAML）
+- [starkiller43/sublist](https://github.com/starkiller43/sublist)（Clash YAML）
+- [VOID-Anonymity/V.O.I.D-VPN_Bypass](https://github.com/VOID-Anonymity/V.O.I.D-VPN_Bypass)（分享链接）
+- [lutfiatuln/node-pool](https://github.com/lutfiatuln/node-pool)（Clash YAML）
+- [mehrasraziii/Mehrasrazi](https://github.com/mehrasraziii/Mehrasrazi)（Clash YAML）
+- [reasw/permalink](https://github.com/reasw/permalink)（Clash YAML）
+- [hugohhuang/ql](https://github.com/hugohhuang/ql)（Clash YAML）
+- [Abdulhossein/V2RayCFGDumper](https://github.com/Abdulhossein/V2RayCFGDumper)（分享链接）
+- [davudsedft/purvpn](https://github.com/davudsedft/purvpn)（分享链接）
+- [YCHDDZZ/free-proxy](https://github.com/YCHDDZZ/free-proxy)（分享链接）
+- [user001-RGB/sub-pool](https://github.com/user001-RGB/sub-pool)（分享链接）
+- [shihun1597/shihun1597](https://github.com/shihun1597/shihun1597)（Clash YAML）
+- [xifan001-lab/clash-sub](https://github.com/xifan001-lab/clash-sub)（Clash YAML）
+- [DukeMehdi/FreeList-V2ray-Configs](https://github.com/DukeMehdi/FreeList-V2ray-Configs)（分享链接）
+- [dostmehdi/v2ray-configs](https://github.com/dostmehdi/v2ray-configs)（分享链接）
+- [MohsenReyhani/vless-subscriptions](https://github.com/MohsenReyhani/vless-subscriptions)（分享链接）
+- [737656204-png/clash-meta-config](https://github.com/737656204-png/clash-meta-config)（Clash YAML）
+- [lorenzazy7kenyon/free-vpn-subscriptions](https://github.com/lorenzazy7kenyon/free-vpn-subscriptions)（Clash YAML）
+- [Strongmiao168/Clash](https://github.com/Strongmiao168/Clash)（Clash YAML）
+- [zhangph7/clash-sub](https://github.com/zhangph7/clash-sub)（Clash YAML）
+- [yjj798/free-hiddify-sub](https://github.com/yjj798/free-hiddify-sub)（分享链接）
+- [sfyyes92/ziyuanfenxiangshi](https://github.com/sfyyes92/ziyuanfenxiangshi)（Clash YAML）
+- [saadati-mohammad/proxy-subscription](https://github.com/saadati-mohammad/proxy-subscription)（Clash YAML）
+- [liketolivefree/kobabi](https://github.com/liketolivefree/kobabi)（Clash YAML）
+- [arista-project/Arista-Panel](https://github.com/arista-project/Arista-Panel)（Clash YAML）
+- [xiaoxishui123/clash](https://github.com/xiaoxishui123/clash)（Clash YAML）
+- [sunshinehome/zidong](https://github.com/sunshinehome/zidong)（Clash YAML）
+- [lq707904686/free-nodes](https://github.com/lq707904686/free-nodes)（分享链接）
+- [meroseem/acaesub](https://github.com/meroseem/acaesub)（Clash YAML）
+- [cfen24713-debug/clash-merged-subscription](https://github.com/cfen24713-debug/clash-merged-subscription)（Clash YAML）
+- [vomw/sakha1370-OpenRay](https://github.com/vomw/sakha1370-OpenRay)（Clash YAML）
+- [BarqDev1/vless-aggregator](https://github.com/BarqDev1/vless-aggregator)（分享链接）
+- [Realmec21/Xer0x-vless-hub](https://github.com/Realmec21/Xer0x-vless-hub)（Clash YAML）
+- [zhangguanxi/VPN](https://github.com/zhangguanxi/VPN)（Clash YAML）
+- [ResistalProxy/V2Ray](https://github.com/ResistalProxy/V2Ray)（分享链接）
+- [moneyfly1/jichangnodes](https://github.com/moneyfly1/jichangnodes)（Clash YAML）
+- [peacefish/nodefree](https://github.com/peacefish/nodefree)（Clash YAML）
+- [alpinebuster/continual-flowcrawl](https://github.com/alpinebuster/continual-flowcrawl)（Clash YAML）
+- [ches2010/free-sub](https://github.com/ches2010/free-sub)（Clash YAML）
+- [lyy00702/clash-node-aggregator](https://github.com/lyy00702/clash-node-aggregator)（Clash YAML）
+- [sjq11111/clash-config](https://github.com/sjq11111/clash-config)（Clash YAML）
+- [EZI-JAN/mashti-vpn](https://github.com/EZI-JAN/mashti-vpn)（分享链接）
+- [shunfengziyuan/DY-Clash](https://github.com/shunfengziyuan/DY-Clash)（Clash YAML）
+- [LoneKingCode/free-proxy-db](https://github.com/LoneKingCode/free-proxy-db)（分享链接）
+- [xituimao/spider-clash](https://github.com/xituimao/spider-clash)（分享链接）
+- [hzfsls/cfl](https://github.com/hzfsls/cfl)（Clash YAML）
+- [flymyd/mydblog-next](https://github.com/flymyd/mydblog-next)（Clash YAML）
+- [auuuu4/clash-sub-auto](https://github.com/auuuu4/clash-sub-auto)（Clash YAML）
+- [skxxxkx666/freeport-manifest](https://github.com/skxxxkx666/freeport-manifest)（Clash YAML）
+- [ssnn20012001-bot/v2ray-sub](https://github.com/ssnn20012001-bot/v2ray-sub)（分享链接）
+- [fanqiang123com/free-nodes](https://github.com/fanqiang123com/free-nodes)（Clash YAML）
+- [haishen121/haishen121.github.io](https://github.com/haishen121/haishen121.github.io)（Clash YAML）
+- [xiaobao1980/airport-hub](https://github.com/xiaobao1980/airport-hub)（Clash YAML）
+- [chhjb/free-sub](https://github.com/chhjb/free-sub)（Clash YAML）
+- [g-hunter-g/awesome-vpn](https://github.com/g-hunter-g/awesome-vpn)（Clash YAML）
+- [Lnkxx/Lnkx-test](https://github.com/Lnkxx/Lnkx-test)（Clash YAML）
+- [kzeng/free-proxy-airport](https://github.com/kzeng/free-proxy-airport)（Clash YAML）
+- [xzm1219311/node-pipeline](https://github.com/xzm1219311/node-pipeline)（Clash YAML）
+- [teknovpnhub/v2ray-subscription](https://github.com/teknovpnhub/v2ray-subscription)（Clash YAML）
+- [mahdisandughdaran-sys/vless-reality-sub](https://github.com/mahdisandughdaran-sys/vless-reality-sub)（分享链接）
+- [jctaoo/ClashConfig](https://github.com/jctaoo/ClashConfig)（Clash YAML）
+- [getpower668/kuaiji-vpn](https://github.com/getpower668/kuaiji-vpn)（分享链接）
+- [nostalume/FreeNodes](https://github.com/nostalume/FreeNodes)（Clash YAML）
+- [atomhb/Auto_Update_Sub](https://github.com/atomhb/Auto_Update_Sub)（Clash YAML）
+- [Z-ikko/ZikkO-Vpn-configs](https://github.com/Z-ikko/ZikkO-Vpn-configs)（分享链接）
+- [Stream-L/rss_school](https://github.com/Stream-L/rss_school)（Clash YAML）
+- [owenlee3/my-nodes](https://github.com/owenlee3/my-nodes)（分享链接）
+- [lumia-1270/proxy-subscription](https://github.com/lumia-1270/proxy-subscription)（Clash YAML）
+- [mary20050218/fengniao-sub](https://github.com/mary20050218/fengniao-sub)（Clash YAML）
+- [YangLang116/auto_gen](https://github.com/YangLang116/auto_gen)（Clash YAML）
+- [iboxz/free-v2ray-collector](https://github.com/iboxz/free-v2ray-collector)（分享链接）
+- [flaafix/AetrisVPN-black-list](https://github.com/flaafix/AetrisVPN-black-list)（分享链接）
+- [hermanb001/ProxyTest](https://github.com/hermanb001/ProxyTest)（Clash YAML）
+- [iii6/clash](https://github.com/iii6/clash)（Clash YAML）
+- [LalatinaHub/LatinaSub](https://github.com/LalatinaHub/LatinaSub)（Clash YAML）
+- [AkitaFI/config](https://github.com/AkitaFI/config)（分享链接）
+- [baittt122/clash-cn-subscription](https://github.com/baittt122/clash-cn-subscription)（Clash YAML）
+- [zengzhenhao8-hub/jp-fast-clean-sub](https://github.com/zengzhenhao8-hub/jp-fast-clean-sub)（Clash YAML）
+- [mahdisandughdaran-sys/xhttp-sub](https://github.com/mahdisandughdaran-sys/xhttp-sub)（分享链接）
+- [kaneki649717/free-nodes-sub](https://github.com/kaneki649717/free-nodes-sub)（Clash YAML）
+- [sicenl67-create/clash-nodes](https://github.com/sicenl67-create/clash-nodes)（Clash YAML）
+- [mahdisandughdaran-sys/vless-ws-tls-sub](https://github.com/mahdisandughdaran-sys/vless-ws-tls-sub)（分享链接）
+- [DrMinh-cpac/vless](https://github.com/DrMinh-cpac/vless)（Clash YAML）
+- [Daey886/warp-nodes](https://github.com/Daey886/warp-nodes)（Clash YAML）
+- [saTrx/config](https://github.com/saTrx/config)（分享链接）
+- [loss-and-quick/Kasumi-Proxy](https://github.com/loss-and-quick/Kasumi-Proxy)（分享链接）
+- [leolong365/clashmgr](https://github.com/leolong365/clashmgr)（Clash YAML）
+- [lucas8864/freesub](https://github.com/lucas8864/freesub)（Clash YAML）
+- [xiaomai299/DY-Clash](https://github.com/xiaomai299/DY-Clash)（Clash YAML）
+- [zxcursedzxc0721/vless-subscriptions](https://github.com/zxcursedzxc0721/vless-subscriptions)（分享链接）
+- [st0rer/proxy-sub](https://github.com/st0rer/proxy-sub)（Clash YAML）
+- [splatedk-web/vless-splate-configs-country](https://github.com/splatedk-web/vless-splate-configs-country)（Clash YAML）
+- [yuhaoliang25/wula_reg](https://github.com/yuhaoliang25/wula_reg)（Clash YAML）
+- [imnocrew/vpn-configs](https://github.com/imnocrew/vpn-configs)（分享链接）
+- [alirezaghta-cpu/config-boost-bot](https://github.com/alirezaghta-cpu/config-boost-bot)（分享链接）
+- [clashv2ray-hub/clashv2rayshare](https://github.com/clashv2ray-hub/clashv2rayshare)（分享链接）
+- [VieNchikkk/VieNLink](https://github.com/VieNchikkk/VieNLink)（分享链接）
+- [7Sageer/sublink-worker](https://github.com/7Sageer/sublink-worker)（分享链接）
+- [ziaistan-official/v2ray-configs](https://github.com/ziaistan-official/v2ray-configs)（分享链接）
+- [oxi-proxy/clash-rs](https://github.com/oxi-proxy/clash-rs)（Clash YAML）
+- [357071618/PicGo](https://github.com/357071618/PicGo)（Clash YAML）
+- [fgeeuu3u3u/CSST-TDA-CNN](https://github.com/fgeeuu3u3u/CSST-TDA-CNN)（Clash YAML）
+- [elvisl8/sub-collector](https://github.com/elvisl8/sub-collector)（Clash YAML）
+- [evangrubb/sub-speedtest](https://github.com/evangrubb/sub-speedtest)（Clash YAML）
+- [lwq6504/DY-Clash](https://github.com/lwq6504/DY-Clash)（Clash YAML）
+- [sakha1370/OpenRay](https://github.com/sakha1370/OpenRay)（Clash YAML）
+- [AzurePath749/tvbox-subscription](https://github.com/AzurePath749/tvbox-subscription)（Clash YAML）
+- [hulibuld/free-nodes-daily](https://github.com/hulibuld/free-nodes-daily)（Clash YAML）
+- [karingnode/karingnode.github.io](https://github.com/karingnode/karingnode.github.io)（分享链接）
+- [awwy1222/node-checker-sub](https://github.com/awwy1222/node-checker-sub)（Clash YAML）
+- [telegeam/freenode](https://github.com/telegeam/freenode)（Clash YAML）
+
+</details>
+
+0.0.7（2026-12-25）新增的 13 个源都是核过仍在每天/每小时更新、且原始文件是 Clash YAML 的仓库；0.0.13 新增的 12 个源里，前 8 个是 Clash YAML，后 4 个是分享链接订阅，用 0.0.13 新增的链接解析器转换；0.0.17 新增的 20 个源里 16 个是分享链接订阅（多数是每条链接都带完整体验参数的 vless/vmess/trojan/ss/hysteria2 列表）、4 个是 Clash YAML（Diversan313/apex-parser、lanzm/MetaFetch、share-daily/node、LeilaoMi/AutoMergePublicNodes-Optimized，其中 LeilaoMi 为聚合去重后的 YAML）。v0.2.0 全量补漏新增的 238 个源来自 3,400+ 个 GitHub 仓库的系统性评估（38 组关键词 + 主题 + 文件名代码搜索），按去重后新增节点数排序、全部接入。聚合仓库会和其它源有重叠，由去重逻辑合并。
 
 这些节点来自公开网络，不属于本项目，也不保证长期可用。NodePulse 只做收集、去重与延迟探测，不托管、不运营任何节点。
 
 ## 更新记录
+
+### v0.2.0 · 2026-12-26
+
+- **GitHub 全量补漏**：这次做了系统性扫库——38 组中英文关键词与主题（`topic:clash`、`topic:v2ray`、`topic:vless`、`topic:shadowsocks` 等）按 updated 翻页到 GitHub 搜索上限，再用 GitHub 代码搜索按文件名（`filename:clash.yaml`、`proxies filename:sub.txt` 等 14 组）补漏，共登记 **11,223 个仓库**；过滤后对 **2,804** 个名称相关仓库（2026-11-01 后仍有推送）与 **817** 个代码搜索补漏仓库逐个抓树、试解析（合计 3,400+ 个仓库），得到 1,151 个可用订阅文件；相对现有 55 个源去重后，新增 ≥25 个唯一节点的订阅源共 **238 个**，全部接入，公开源 **55 → 293**，去重后候选约 **6.9 万 → 19.4 万**。
+- `normalize_proxies` 默认上限 90,000 → 230,000；workflow `timeout-minutes` 35 → 60（全量 19 万级候选探测需要约 30–35 分钟；GitHub `schedule` 仍每 30 分钟触发，上一轮未跑完时顺延）。
+- 全量扩源踩到并修掉的兼容问题（均会让 Mihomo 整体拒绝启动）：① 节点名全局唯一——原节点名本身可能就叫「xxx · 2」，与自动冲突后缀撞名，现改为 while 递增直到不重复；② vmess 缺 `alterId` 自动补 0；③ 老源把浏览器指纹写在 `fingerprint`（Mihomo 里那是证书 pin 字段）→ 迁移到 `client-fingerprint`，不像浏览器指纹的直接丢弃该字段；④ hysteria(1) 缺 `up` / `down` 自动补 `10 Mbps` / `50 Mbps`；⑤ 缺 `uuid` 的 vless、缺 `private-key` 的 wireguard 提前剔除。
+- 页面副标题 / FAQ / 页脚同步 293 源与 v0.2.0。
 
 ### v0.1.0 · 2026-12-26
 
