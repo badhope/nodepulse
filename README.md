@@ -84,7 +84,8 @@ python3 collector/collect.py --mihomo /path/to/mihomo --max-alive 200
 ```
 collector/collect.py          采集、去重、Mihomo 探测与写出
 collector/discover.py         自动发现 GitHub 新订阅源并抽样探测（写入 sources_auto.json）
-collector/sources_auto.json   自动发现通过门槛的源（提交进仓库，采集时与内置 SOURCES 合并）
+collector/sources_auto.json   自动发现通过门槛的 GitHub 源（提交进仓库，采集时与内置 SOURCES 合并）
+collector/sources_web.json    非 GitHub 网页源：direct 固定订阅 / article 每日文章解析 / page 单页链接
 collector/requirements.txt    Python 依赖
 site/index.html               静态页面（内联样式与脚本）
 site/data.json                最近一次采集快照（自动生成，含历史）
