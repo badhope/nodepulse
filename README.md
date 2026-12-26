@@ -11,7 +11,7 @@ NodePulse 是一个自动刷新的免费节点站：每 30 分钟从 293+ 个公
 - 纯净优先订阅（纯净度 B 级及以上）：https://nodepulse.badhope.top/clash-pure.yaml
 - 通用链接订阅（Base64，v2rayN / Shadowrocket / NekoBox 等）：https://nodepulse.badhope.top/v2ray.txt
 - 安卓客户端 APK：https://github.com/badhope/nodepulse/releases/latest/download/nodepulse-android.apk （说明见页面「安卓端」）
-- 版本：v0.4.2
+- 版本：v0.4.3
 
 ## 它做什么
 
@@ -413,6 +413,10 @@ GITHUB_TOKEN=... python3 collector/discover.py --mihomo /path/to/mihomo --max-ca
 这些节点来自公开网络，不属于本项目，也不保证长期可用。NodePulse 只做收集、去重与延迟探测，不托管、不运营任何节点。
 
 ## 更新记录
+
+### v0.4.3 · 2026-12-27
+
+- **延迟说明补全**：明确「国内≈」不是把海外实测值做加减，而是按出口地区独立估的绝对值——亚洲节点离海外采集机远、离国内近（如马来西亚：海外实测 230ms → 国内≈117ms，反而更低）；美国/欧洲节点离采集机近、离国内远（如美国：海外实测 7ms → 国内≈190ms，更高）。同步修正 FAQ 里“通常是美国机房”的过窄表述为海外机房（美区/欧区由 GitHub 调度决定）。页面/采集器版本 v0.4.3。
 
 ### v0.4.2 · 2026-12-26
 
