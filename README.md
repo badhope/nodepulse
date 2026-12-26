@@ -389,8 +389,8 @@ site/clash-lite.yaml          轻量订阅：前 30 个最低延迟节点（自�
 
 ### v0.2.0 · 2026-12-26
 
-- **GitHub 全量补漏**：这次做了系统性扫库——38 组中英文关键词与主题（`topic:clash`、`topic:v2ray`、`topic:vless`、`topic:shadowsocks` 等）按 updated 翻页到 GitHub 搜索上限，再用 GitHub 代码搜索按文件名（`filename:clash.yaml`、`proxies filename:sub.txt` 等 14 组）补漏，共登记 **11,223 个仓库**；过滤后对 **2,804** 个名称相关仓库（2026-11-01 后仍有推送）与 **817** 个代码搜索补漏仓库逐个抓树、试解析（合计 3,400+ 个仓库），得到 1,151 个可用订阅文件；相对现有 55 个源去重后，新增 ≥25 个唯一节点的订阅源共 **238 个**，全部接入，公开源 **55 → 293**，去重后候选约 **6.9 万 → 19.4 万**。
-- `normalize_proxies` 默认上限 90,000 → 230,000；workflow `timeout-minutes` 35 → 60（全量 19 万级候选探测需要约 30–35 分钟；GitHub `schedule` 仍每 30 分钟触发，上一轮未跑完时顺延）。
+- **GitHub 全量补漏**：这次做了系统性扫库——38 组中英文关键词与主题（`topic:clash`、`topic:v2ray`、`topic:vless`、`topic:shadowsocks` 等）按 updated 翻页到 GitHub 搜索上限，再用 GitHub 代码搜索按文件名（`filename:clash.yaml`、`proxies filename:sub.txt` 等 14 组）补漏，共登记 **11,223 个仓库**；过滤后对 **2,804** 个名称相关仓库（2026-11-01 后仍有推送）与 **817** 个代码搜索补漏仓库逐个抓树、试解析（合计 3,400+ 个仓库），得到 1,151 个可用订阅文件；相对现有 55 个源去重后，新增 ≥25 个唯一节点的订阅源共 **238 个**，全部接入，公开源 **55 → 293**，去重后候选约 **6.9 万 → 19.1 万**（实测 191,294 个）。
+- `normalize_proxies` 默认上限 90,000 → 230,000；workflow `timeout-minutes` 35 → 60（全量 19 万级候选实测一轮 25.5 分钟：alive 1339s、quality 1484s；GitHub `schedule` 仍每 30 分钟触发，上一轮未跑完时排队顺延）。
 - 全量扩源踩到并修掉的兼容问题（均会让 Mihomo 整体拒绝启动）：① 节点名全局唯一——原节点名本身可能就叫「xxx · 2」，与自动冲突后缀撞名，现改为 while 递增直到不重复；② vmess 缺 `alterId` 自动补 0；③ 老源把浏览器指纹写在 `fingerprint`（Mihomo 里那是证书 pin 字段）→ 迁移到 `client-fingerprint`，不像浏览器指纹的直接丢弃该字段；④ hysteria(1) 缺 `up` / `down` 自动补 `10 Mbps` / `50 Mbps`；⑤ 缺 `uuid` 的 vless、缺 `private-key` 的 wireguard 提前剔除。
 - 页面副标题 / FAQ / 页脚同步 293 源与 v0.2.0。
 
