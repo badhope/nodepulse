@@ -11,7 +11,7 @@ NodePulse 是一个自动刷新的免费节点站：每 30 分钟从 293+ 个公
 - 纯净优先订阅（纯净度 B 级及以上）：https://nodepulse.badhope.top/clash-pure.yaml
 - 通用链接订阅（Base64，v2rayN / Shadowrocket / NekoBox 等）：https://nodepulse.badhope.top/v2ray.txt
 - 安卓客户端 APK：https://github.com/badhope/nodepulse/releases/latest/download/nodepulse-android.apk （说明见页面「安卓端」）
-- 版本：v0.4.0
+- 版本：v0.4.1
 
 ## 它做什么
 
@@ -54,7 +54,7 @@ NodePulse 是一个自动刷新的免费节点站：每 30 分钟从 293+ 个公
 - 订阅：固定订阅地址与「一键导入 Clash」（`clash://install-config?url=…`，支持 Clash Verge Rev / Clash Meta for Android / FlClash 等）及复制 / 下载按钮、轻量订阅（同样可一键导入）、三步导入说明、分组说明；新增更多订阅格式（stable / pure / v2ray.txt 的复制与下载）、浏览器端「定制订阅」（按地区/协议/连存/纯净度/数量筛选后直接生成 Clash YAML，下载 `.yaml` 或复制全文，不经过服务器）、按客户端分组的导入教程（安卓优先：FlClash / Clash Meta / 安卓客户端，其次桌面、iOS 与常见故障）。
 - IP 自检：浏览器直连 `ipwho.is`（限流/失败时回退 `ipapi.is`），显示当前出口 IP、国家/地区（含中文名和国旗）、城市、ISP/ASN、IP 类型与检测来源；可选一个页面节点做对照，判断代理是否生效、出口地区是否一致；附带 WebRTC 出口泄露提示；说明本站不中转、不保存。
 - 安卓端：独立的下载页（不是下载订阅文件），提供固定下载地址 `https://github.com/badhope/nodepulse/releases/latest/download/nodepulse-android.apk`、版本/大小/兼容说明、三步安装教程、客户端做什么/不做什么与更新方式；与「一键导入 Clash」「定制订阅保存」「IP 自检」串联。
-- 问答：13 条常见问题（新增自动发现、IP 自检、安卓客户端、自动抓取频率与门槛）。
+- 问答：14 条常见问题（新增自动发现、IP 自检、安卓客户端、自动抓取频率与门槛、延迟口径与本地差异）。
 - 点击节点名可复制名称；所有视图移动端自适应。
 
 ## 本地运行
@@ -413,6 +413,12 @@ GITHUB_TOKEN=... python3 collector/discover.py --mihomo /path/to/mihomo --max-ca
 这些节点来自公开网络，不属于本项目，也不保证长期可用。NodePulse 只做收集、去重与延迟探测，不托管、不运营任何节点。
 
 ## 更新记录
+
+### v0.4.1 · 2026-12-26
+
+- **严格延迟复测**：存活节点体检时对同一节点连续测 3 次 `https://www.gstatic.com/generate_204`，取中位数作为 `delay_ms`，同时记录 `delay_samples`、`delay_min`、`delay_max`、`delay_jitter`、`delay_ok`/`delay_tries`；3 次里少于 2 次成功的节点直接淘汰，并按 3 次中位延迟重新排序后写出所有订阅（`clash-lite.yaml` 的 30 个也按复测值排序）。体检汇总新增 `latency_samples=3` 与 `latency_retested`。原因是原先只用单次 Mihomo 探测值，偶发低值/抖动会被当成真实延迟。
+- **延迟口径透明化**：页面明确标注延迟由 **GitHub Actions 海外采集机**测得，只适合横向比较，不等于国内用户本地到节点的延迟（海外机到美国节点 6–7ms、国内实测数百毫秒并非数据造假，而是测量点不同）；总览 KPI 改为「采集机延迟（3 次中位）」，节点卡片/排行/弹窗/场景 Top3 显示波动 `±jitter` 与 3 次样本，弹窗新增完整样本与成功次数；FAQ 新增「为什么页面延迟只有几毫秒，我本地测却是几百毫秒？」并说明订阅 `AUTO` 分组会在客户端本地测速。
+- 页面版本页脚 v0.4.1；采集器 `VERSION=v0.4.1`。
 
 ### v0.4.0 · 2026-12-26
 

@@ -560,11 +560,16 @@ REGION_ORDER = [
     "RU", "IN", "TR", "BR", "UA", "ES", "IT", "PL", "MX", "SE", "CH", "FI",
     "AR", "VN", "TH", "MY", "PH", "ID", "AE", "CN", "XX",
 ]
-VERSION = "v0.4.0"
+VERSION = "v0.4.1"
 LITE_COUNT = 30
 GEO_LOOKUP_LIMIT = 300
 EXIT_CHECK_PER_REGION = 25
 EXIT_CHECK_BATCH = 100
+# 严格延迟复测：存活节点体检时对同一节点连续测 3 次（取中位数，记录最小/最大/波动与成功次数），
+# 少于 2 次成功的节点直接淘汰，避免单次偶然低值（例如临时代理缓存/本地回环）污染排行。
+STRICT_LATENCY_SAMPLES = 3
+STRICT_LATENCY_MIN_OK = 2
+STRICT_LATENCY_URL = "https://www.gstatic.com/generate_204"
 
 # 体检：每批交给同一个 Mihomo 实例的存活节点数（每个节点开一个本地 mixed 监听口用于取出口 IP）
 QUALITY_BATCH = 50
@@ -1661,6 +1666,7 @@ def collect_quality(
     """
     traces: dict[str, dict] = {}
     svc_ok: dict[str, set[str]] = {}
+    latency_samples: dict[str, list[int]] = {}
 
     def run_pass(pool: list[dict], trace_timeout: float = 10.0) -> None:
         for start in range(0, len(pool), QUALITY_BATCH):
@@ -1686,12 +1692,27 @@ def collect_quality(
                     print(f"quality: mihomo failed to start for batch {start}", file=sys.stderr)
                     continue
 
-                def check_one(p: dict, port: int) -> tuple[str, dict | None, set[str]]:
+                def check_one(p: dict, port: int) -> tuple[str, dict | None, set[str], list[int]]:
                     name = p["name"]
                     tr = trace_exit(port, timeout=trace_timeout)
                     ok: set[str] = set()
                     q = urllib.parse.quote(name, safe="")
                     delay_url = f"http://127.0.0.1:{ctrl_port}/proxies/{q}/delay"
+                    # 严格延迟：同一个节点连续测 3 次，不依赖首次探测的单次结果。
+                    samples: list[int] = []
+                    for _ in range(STRICT_LATENCY_SAMPLES):
+                        try:
+                            r = requests.get(
+                                delay_url,
+                                params={"timeout": timeout_ms, "url": STRICT_LATENCY_URL},
+                                timeout=timeout_ms / 1000 + 3.0,
+                            )
+                            if r.status_code == 200:
+                                d = r.json().get("delay")
+                                if isinstance(d, (int, float)) and d > 0:
+                                    samples.append(int(round(d)))
+                        except Exception:
+                            pass
                     for svc in SERVICES:
                         try:
                             r = requests.get(
@@ -1703,16 +1724,17 @@ def collect_quality(
                                 ok.add(svc["id"])
                         except Exception:
                             pass
-                    return name, tr, ok
+                    return name, tr, ok, samples
 
                 with concurrent.futures.ThreadPoolExecutor(max_workers=min(workers, len(batch))) as ex:
                     futs = [ex.submit(check_one, p, port) for p, port in zip(batch, ports)]
                     for fut in concurrent.futures.as_completed(futs):
                         try:
-                            name, tr, ok = fut.result()
+                            name, tr, ok, samples = fut.result()
                         except Exception:
                             continue
                         svc_ok[name] = ok
+                        latency_samples[name] = samples
                         if tr:
                             traces[name] = tr
             finally:
@@ -1773,7 +1795,42 @@ def collect_quality(
                 m["region"], m["region_code"], m["flag"] = real
         claimed_code = m.get("claimed_region_code") or ""
         m["mismatch"] = bool(exit_code and claimed_code not in ("", "XX") and exit_code != claimed_code)
-    return summarize_quality(alive_meta)
+        samples = latency_samples.get(name)
+        if samples is None:
+            # 体检批次失败或节点没进重试，保留首次探测值并标明不是严格复测结果
+            m["delay_samples"] = []
+            m["delay_ok"] = 0
+            m["delay_tries"] = STRICT_LATENCY_SAMPLES
+            m["delay_min"] = None
+            m["delay_max"] = None
+            m["delay_jitter"] = None
+            m["strict_latency"] = False
+            continue
+        m["delay_samples"] = list(samples)
+        m["delay_ok"] = len(samples)
+        m["delay_tries"] = STRICT_LATENCY_SAMPLES
+        if samples:
+            srt = sorted(samples)
+            m["delay_min"] = srt[0]
+            m["delay_max"] = srt[-1]
+            m["delay_jitter"] = srt[-1] - srt[0]
+            if len(srt) >= STRICT_LATENCY_MIN_OK:
+                mid = len(srt) // 2
+                median = srt[mid] if len(srt) % 2 else int(round((srt[mid - 1] + srt[mid]) / 2))
+                m["delay_ms"] = median
+                m["strict_latency"] = True
+            else:
+                m["delay_ms"] = srt[0]
+                m["strict_latency"] = False
+        else:
+            m["delay_min"] = None
+            m["delay_max"] = None
+            m["delay_jitter"] = None
+            m["strict_latency"] = False
+    q = summarize_quality(alive_meta)
+    q["latency_samples"] = STRICT_LATENCY_SAMPLES
+    q["latency_retested"] = sum(1 for m in alive_meta if m.get("strict_latency"))
+    return q
 
 
 def build_named_nodes(
@@ -2373,6 +2430,24 @@ def main() -> int:
         except Exception as exc:
             print(f"quality pass failed: {type(exc).__name__}: {exc}"[:300], file=sys.stderr)
             quality = {}
+
+    if quality and quality.get("latency_samples"):
+        kept = [m for m in alive_meta if int(m.get("delay_ok") or 0) >= STRICT_LATENCY_MIN_OK]
+        if 0 < len(kept) < len(alive_meta) and len(kept) >= min(50, len(alive_meta)):
+            dropped = len(alive_meta) - len(kept)
+            keep_names = {m["name"] for m in kept}
+            alive_meta = [m for m in alive_meta if m["name"] in keep_names]
+            alive_proxies = [p for p in alive_proxies if p["name"] in keep_names]
+            quality = summarize_quality(alive_meta)
+            quality["latency_samples"] = STRICT_LATENCY_SAMPLES
+            quality["latency_retested"] = sum(1 for m in alive_meta if m.get("strict_latency"))
+            print(f"strict latency: dropped {dropped} nodes with <{STRICT_LATENCY_MIN_OK}/{STRICT_LATENCY_SAMPLES} valid samples")
+        # 用 3 次中位延迟重新排序，clash-lite 与地区均值都以严格复测后的值为准
+        rank = {m["name"]: i for i, m in enumerate(sorted(
+            alive_meta, key=lambda x: (int(x.get("delay_ms") or 999999), -int(x.get("streak") or 1), x["name"])
+        ))}
+        alive_meta.sort(key=lambda m: rank[m["name"]])
+        alive_proxies.sort(key=lambda p: rank.get(p.get("name"), 10**9))
 
     generated_at = now_cst().isoformat(timespec="seconds")
     history: list[dict] = [h for h in (old_snapshot.get("history") or []) if isinstance(h, dict) and h.get("t")]
