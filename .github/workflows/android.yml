@@ -1,0 +1,84 @@
+name: Android APK
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "可选：发布到指定 tag（例如 v0.4.0）；留空只构建 artifact"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+concurrency:
+  group: nodepulse-android-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android platform and build-tools
+        run: |
+          yes | sdkmanager --licenses >/dev/null || true
+          sdkmanager "platforms;android-34" "build-tools;34.0.0" >/dev/null
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.7"
+
+      - name: Build release APK
+        run: |
+          cd android
+          gradle assembleRelease --no-daemon --stacktrace
+          cp app/build/outputs/apk/release/app-release.apk ../nodepulse-android.apk
+          cd ..
+          ls -lh nodepulse-android.apk
+          sha256sum nodepulse-android.apk | tee nodepulse-android.apk.sha256
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: nodepulse-android-apk
+          path: |
+            nodepulse-android.apk
+            nodepulse-android.apk.sha256
+          if-no-files-found: error
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v') || github.event.inputs.release_tag != ''
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.event.inputs.release_tag || github.ref_name }}
+          name: NodePulse ${{ github.event.inputs.release_tag || github.ref_name }}
+          body: |
+            ## NodePulse 安卓客户端
+
+            - 适用：Android 8.0 及以上（APK，直接安装）
+            - 固定下载地址：`https://github.com/badhope/nodepulse/releases/latest/download/nodepulse-android.apk`
+            - 校验文件：`nodepulse-android.apk.sha256`
+            - 安装：下载 APK 后在手机上点开，按提示允许「安装未知应用」即可。
+            - 说明：轻量 WebView 客户端，打开就是 NodePulse 站点（https://nodepulse.badhope.top/），支持一键唤起 Clash 客户端与保存定制订阅；不收集设备信息、不代理流量。
+            - 网页内容随站点自动更新，只有客户端壳升级时才需要重新下载 APK。
+          files: |
+            nodepulse-android.apk
+            nodepulse-android.apk.sha256
+          fail_on_unmatched_files: true

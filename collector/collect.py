@@ -524,13 +524,43 @@ SOURCES = [
     {"name": "telegeam/freenode", "url": "https://raw.githubusercontent.com/telegeam/freenode/master/clash.yaml"},
 ]
 
+# 自动发现脚本（collector/discover.py）验证通过的新源会追加到 collector/sources_auto.json，
+# 采集时与内置 SOURCES 合并；不在本文件里手改自动源。
+AUTO_SOURCES_FILE = Path(__file__).resolve().parent / "sources_auto.json"
+
+
+def load_auto_sources() -> list[dict]:
+    if not AUTO_SOURCES_FILE.exists():
+        return []
+    try:
+        raw = json.loads(AUTO_SOURCES_FILE.read_text("utf-8"))
+    except Exception as exc:
+        print(f"warning: cannot read {AUTO_SOURCES_FILE.name}: {exc}", file=sys.stderr)
+        return []
+    if not isinstance(raw, list):
+        return []
+    seen = {str(x.get("url") or "") for x in SOURCES}
+    out: list[dict] = []
+    for it in raw:
+        if not isinstance(it, dict):
+            continue
+        name, url = str(it.get("name") or "").strip(), str(it.get("url") or "").strip()
+        if not name or not url or url in seen:
+            continue
+        seen.add(url)
+        out.append({"name": name, "url": url})
+    return out
+
+
+SOURCES += load_auto_sources()
+
 # 订阅策略组里地区的展示顺序：常用的放前面，其余按节点数排序。
 REGION_ORDER = [
     "HK", "TW", "JP", "SG", "US", "GB", "DE", "FR", "NL", "CA", "AU", "KR",
     "RU", "IN", "TR", "BR", "UA", "ES", "IT", "PL", "MX", "SE", "CH", "FI",
     "AR", "VN", "TH", "MY", "PH", "ID", "AE", "CN", "XX",
 ]
-VERSION = "v0.3.1"
+VERSION = "v0.4.0"
 LITE_COUNT = 30
 GEO_LOOKUP_LIMIT = 300
 EXIT_CHECK_PER_REGION = 25
@@ -1930,6 +1960,220 @@ def write_subscription(alive_proxies: list[dict], alive_meta: list[dict], dest: 
     dest.write_text(header + dump_yaml(cfg), encoding="utf-8")
 
 
+def _q(**kw) -> str:
+    """Query string helper that drops empty values and URL-encodes."""
+    return urllib.parse.urlencode({k: v for k, v in kw.items() if v not in (None, "")})
+
+
+def _host_header(p: dict) -> str:
+    net = str(p.get("network") or "tcp").lower()
+    if net == "ws":
+        opts = p.get("ws-opts") if isinstance(p.get("ws-opts"), dict) else {}
+        headers = opts.get("headers") if isinstance(opts.get("headers"), dict) else {}
+        return str(headers.get("Host") or headers.get("host") or "")
+    if net in ("http", "h2"):
+        opts = p.get("http-opts") if isinstance(p.get("http-opts"), dict) else {}
+        host = opts.get("host")
+        if isinstance(host, list):
+            return str(host[0] if host else "")
+        return str(host or "")
+    return ""
+
+
+def _path_of(p: dict) -> tuple[str, str]:
+    """Return (network, path/serviceName) for ws/grpc/h2 proxies."""
+    net = str(p.get("network") or "tcp").lower()
+    if net == "ws":
+        opts = p.get("ws-opts") if isinstance(p.get("ws-opts"), dict) else {}
+        return "ws", str(opts.get("path") or "/")
+    if net == "grpc":
+        opts = p.get("grpc-opts") if isinstance(p.get("grpc-opts"), dict) else {}
+        return "grpc", str(opts.get("grpc-service-name") or "")
+    if net in ("http", "h2"):
+        opts = p.get("http-opts") if isinstance(p.get("http-opts"), dict) else {}
+        path = opts.get("path")
+        if isinstance(path, list):
+            path = path[0] if path else "/"
+        return "h2", str(path or "/")
+    return "tcp", ""
+
+
+def _sni(p: dict) -> str:
+    return str(p.get("servername") or p.get("sni") or p.get("server") or "")
+
+
+def _fp(p: dict) -> str:
+    return str(p.get("client-fingerprint") or "")
+
+
+def _security(p: dict) -> str:
+    if isinstance(p.get("reality-opts"), dict):
+        return "reality"
+    return "tls" if p.get("tls") else "none"
+
+
+def proxy_to_share_link(p: dict) -> str | None:
+    """Convert a sanitized Mihomo proxy dict into a standard share link (for v2ray.txt).
+
+    Supports the protocols that common clients (v2rayN, Shadowrocket, NekoBox, v2rayNG) can import:
+    vless / vmess / trojan / ss / hysteria2 / tuic. Unknown types are skipped by the caller.
+    """
+    typ = str(p.get("type") or "").lower()
+    name = str(p.get("name") or "")
+    server = str(p.get("server") or "")
+    try:
+        port = int(p.get("port") or 0)
+    except (TypeError, ValueError):
+        return None
+    if not server or not port:
+        return None
+    sec = _security(p)
+    net, path = _path_of(p)
+    host = _host_header(p)
+    sni = _sni(p)
+    fp = _fp(p)
+    frag = urllib.parse.quote(name, safe="")
+
+    if typ == "vless":
+        uuid = str(p.get("uuid") or "")
+        if not uuid:
+            return None
+        q = {
+            "encryption": str(p.get("encryption") or "none"),
+            "security": sec,
+            "type": net,
+            "sni": sni if sec != "none" else "",
+            "flow": str(p.get("flow") or ""),
+            "fp": fp if sec != "none" else "",
+            "host": host,
+            "path": path if net != "tcp" else "",
+            "serviceName": path if net == "grpc" else "",
+        }
+        alpn = p.get("alpn")
+        if isinstance(alpn, list) and alpn:
+            q["alpn"] = ",".join(str(x) for x in alpn)
+        if p.get("skip-cert-verify"):
+            q["allowInsecure"] = "1"
+        ro = p.get("reality-opts") if isinstance(p.get("reality-opts"), dict) else {}
+        if sec == "reality":
+            q["pbk"] = str(ro.get("public-key") or "")
+            q["sid"] = str(ro.get("short-id") or "")
+        return f"vless://{urllib.parse.quote(uuid, safe='')}@{server}:{port}?{_q(**q)}#{frag}"
+
+    if typ == "vmess":
+        uuid = str(p.get("uuid") or "")
+        if not uuid:
+            return None
+        obj = {
+            "v": "2", "ps": name, "add": server, "port": str(port), "id": uuid,
+            "aid": str(p.get("alterId") or 0), "scy": str(p.get("cipher") or "auto"),
+            "net": net, "type": "none", "host": host, "path": path,
+            "tls": "tls" if sec != "none" else "", "sni": sni if sec != "none" else "",
+            "alpn": ",".join(str(x) for x in p.get("alpn") or []) if isinstance(p.get("alpn"), list) else "",
+            "fp": fp if sec != "none" else "",
+        }
+        if sec == "reality":
+            ro = p.get("reality-opts") if isinstance(p.get("reality-opts"), dict) else {}
+            obj["tls"] = "reality"
+            obj["pbk"] = str(ro.get("public-key") or "")
+            obj["sid"] = str(ro.get("short-id") or "")
+        raw = json.dumps(obj, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+        return "vmess://" + base64.b64encode(raw).decode("ascii")
+
+    if typ == "trojan":
+        password = str(p.get("password") or "")
+        if not password:
+            return None
+        q = {
+            "security": "tls", "type": net, "sni": sni or server,
+            "host": host, "path": path if net != "tcp" else "",
+            "serviceName": path if net == "grpc" else "",
+        }
+        if p.get("skip-cert-verify"):
+            q["allowInsecure"] = "1"
+        if fp:
+            q["fp"] = fp
+        if isinstance(p.get("alpn"), list) and p.get("alpn"):
+            q["alpn"] = ",".join(str(x) for x in p["alpn"])
+        return f"trojan://{urllib.parse.quote(password, safe='')}@{server}:{port}?{_q(**q)}#{frag}"
+
+    if typ == "ss":
+        cipher = str(p.get("cipher") or "")
+        password = str(p.get("password") or "")
+        if not cipher or not password:
+            return None
+        userinfo = base64.urlsafe_b64encode(f"{cipher}:{password}".encode("utf-8")).decode("ascii").rstrip("=")
+        link = f"ss://{userinfo}@{server}:{port}"
+        plugin = str(p.get("plugin") or "")
+        if plugin:
+            opts = p.get("plugin-opts") if isinstance(p.get("plugin-opts"), dict) else {}
+            parts = [plugin] + [f"{k}={v}" for k, v in opts.items() if v not in (None, "")]
+            link += "/?plugin=" + urllib.parse.quote(";".join(parts), safe="")
+        return f"{link}#{frag}"
+
+    if typ == "hysteria2":
+        password = str(p.get("password") or p.get("auth-str") or "")
+        if not password:
+            return None
+        q = {"sni": sni or server}
+        if p.get("skip-cert-verify"):
+            q["insecure"] = "1"
+        obfs = str(p.get("obfs") or "")
+        if obfs:
+            q["obfs"] = obfs
+            q["obfs-password"] = str(p.get("obfs-password") or "")
+        if p.get("up"):
+            q["up"] = str(p["up"])
+        if p.get("down"):
+            q["down"] = str(p["down"])
+        return f"hysteria2://{urllib.parse.quote(password, safe='')}@{server}:{port}?{_q(**q)}#{frag}"
+
+    if typ == "tuic":
+        uuid = str(p.get("uuid") or "")
+        password = str(p.get("password") or "")
+        if not uuid or not password:
+            return None
+        q = {
+            "congestion_control": str(p.get("congestion-controller") or ""),
+            "udp_relay_mode": str(p.get("udp-relay-mode") or ""),
+            "sni": sni or server,
+            "alpn": ",".join(str(x) for x in p.get("alpn") or []) if isinstance(p.get("alpn"), list) else "",
+        }
+        if p.get("skip-cert-verify"):
+            q["allow_insecure"] = "1"
+        return f"tuic://{urllib.parse.quote(uuid, safe='')}:{urllib.parse.quote(password, safe='')}@{server}:{port}?{_q(**q)}#{frag}"
+
+    return None
+
+
+def write_v2ray_subscription(alive_proxies: list[dict], dest: Path, generated_at: str) -> int:
+    """Write a base64 subscription of share links (for v2rayN / Shadowrocket / NekoBox and friends)."""
+    links = [x for x in (proxy_to_share_link(p) for p in alive_proxies) if x]
+    body = base64.b64encode(("\n".join(links) + ("\n" if links else "")).encode("utf-8")).decode("ascii")
+    dest.write_text(body, encoding="utf-8")
+    return len(links)
+
+
+def write_subset_subscription(
+    alive_proxies: list[dict], alive_meta: list[dict], dest: Path, generated_at: str,
+    title: str, keep,
+) -> int:
+    """Write a filtered Clash subscription sharing the same proxy names / groups as the main one."""
+    proxy_by_name = {p["name"]: p for p in alive_proxies}
+    sub_meta = [m for m in alive_meta if keep(m) and m["name"] in proxy_by_name]
+    sub_proxies = [proxy_by_name[m["name"]] for m in sub_meta]
+    if not sub_proxies:
+        return 0
+    write_subscription(sub_proxies, sub_meta, dest, generated_at, title=title)
+    return len(sub_proxies)
+
+
+def write_proxies_json(alive_proxies: list[dict], dest: Path, generated_at: str) -> None:
+    """Raw Clash proxy dicts keyed by the display names; the page's custom-subscription builder fetches this on demand."""
+    payload = {"version": VERSION, "generated_at": generated_at, "proxies": alive_proxies}
+    dest.write_text(json.dumps(payload, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
+
+
 def summarize_nodes(alive_meta: list[dict]) -> tuple[list[dict], list[dict]]:
     region_acc: dict[str, dict] = {}
     type_acc: dict[str, int] = {}
@@ -2142,6 +2386,18 @@ def main() -> int:
         alive_proxies[:lite_n], alive_meta[:lite_n], site / "clash-lite.yaml", generated_at,
         title=f"NodePulse 轻量订阅（延迟最低的前 {lite_n} 个）",
     )
+    stable_n = write_subset_subscription(
+        alive_proxies, alive_meta, site / "clash-stable.yaml", generated_at,
+        title="NodePulse 稳定优先订阅（连续存活 ≥ 2 轮）",
+        keep=lambda m: int(m.get("streak") or 1) >= 2,
+    )
+    pure_n = write_subset_subscription(
+        alive_proxies, alive_meta, site / "clash-pure.yaml", generated_at,
+        title="NodePulse 纯净优先订阅（纯净度 B 级及以上，≥ 60 分）",
+        keep=lambda m: m.get("purity") is not None and int(m.get("purity") or 0) >= 60,
+    )
+    v2ray_n = write_v2ray_subscription(alive_proxies, site / "v2ray.txt", generated_at)
+    write_proxies_json(alive_proxies, site / "proxies.json", generated_at)
     snapshot = build_snapshot(
         source_infos, len(proxies), alive_meta, generated_at, probe_err,
         history=history, lite_count=lite_n, quality=quality,
@@ -2151,7 +2407,10 @@ def main() -> int:
     if index.exists():
         if not inject_snapshot(index, snapshot):
             print("warning: snapshot marker not found in site/index.html", file=sys.stderr)
-    print(f"wrote {site / 'data.json'}, {site / 'clash.yaml'} and {site / 'clash-lite.yaml'} (stable={stable})")
+    print(
+        f"wrote {site / 'data.json'}, {site / 'clash.yaml'}, {site / 'clash-lite.yaml'}, "
+        f"clash-stable.yaml ({stable_n}), clash-pure.yaml ({pure_n}), v2ray.txt ({v2ray_n}) and proxies.json (stable={stable})"
+    )
     return 0
 
 

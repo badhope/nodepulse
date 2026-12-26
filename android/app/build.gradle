@@ -1,0 +1,36 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'top.badhope.nodepulse'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId "top.badhope.nodepulse"
+        minSdk 26
+        targetSdk 34
+        versionCode 400
+        versionName "0.4.0"
+    }
+
+    buildTypes {
+        debug {
+            applicationIdSuffix ".debug"
+            versionNameSuffix "-debug"
+        }
+        release {
+            minifyEnabled false
+            // 仅用于直接安装的开源 APK，不使用上架商店签名；每次发版用 GitHub Actions 重新构建。
+            signingConfig signingConfigs.debug
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+}

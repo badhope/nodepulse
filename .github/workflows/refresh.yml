@@ -73,6 +73,7 @@ jobs:
               f"- 当前存活：{d.get('alive')}（连存 ≥2 轮：{d.get('stable', 0)}）",
               f"- 覆盖地区：{len(d.get('by_region', []))}（{regions}）",
               f"- 轻量订阅：clash-lite.yaml（{d.get('lite_count', 0)} 个）",
+              f"- 额外订阅：clash-stable.yaml / clash-pure.yaml / v2ray.txt / proxies.json",
               f"- 节点体检：{q.get('checked', 0)} 个出口已测 · 平均纯净分 {q.get('avg_purity', '—')} · A/B/C/D {g.get('A', 0)}/{g.get('B', 0)}/{g.get('C', 0)}/{g.get('D', 0)} · 地区不一致 {q.get('mismatch', 0)}",
               f"- 服务连通：{svc or '—'}",
               f"- 历史采样：{len(d.get('history', []))}",
@@ -86,14 +87,15 @@ jobs:
         run: |
           git config user.name "nodepulse-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add site/data.json site/clash.yaml site/clash-lite.yaml site/index.html
+          FILES="site/data.json site/clash.yaml site/clash-lite.yaml site/clash-stable.yaml site/clash-pure.yaml site/v2ray.txt site/proxies.json site/index.html"
+          git add $FILES
           if git diff --cached --quiet; then
             echo "no changes"
             exit 0
           fi
           msg="chore: refresh nodes $(TZ=Asia/Shanghai date '+%Y-%m-%d %H:%M')"
           mkdir -p /tmp/np-snapshot
-          cp site/data.json site/clash.yaml site/clash-lite.yaml site/index.html /tmp/np-snapshot/
+          cp $FILES /tmp/np-snapshot/
           git commit -m "$msg"
           if git push; then
             exit 0
@@ -103,7 +105,7 @@ jobs:
           echo "push rejected, re-applying snapshot on latest main"
           git fetch origin main
           git reset --hard origin/main
-          cp /tmp/np-snapshot/data.json /tmp/np-snapshot/clash.yaml /tmp/np-snapshot/clash-lite.yaml site/
+          cp /tmp/np-snapshot/data.json /tmp/np-snapshot/clash.yaml /tmp/np-snapshot/clash-lite.yaml /tmp/np-snapshot/clash-stable.yaml /tmp/np-snapshot/clash-pure.yaml /tmp/np-snapshot/v2ray.txt /tmp/np-snapshot/proxies.json site/
           python3 - <<'PY'
           import json, sys
           from pathlib import Path
@@ -113,7 +115,7 @@ jobs:
           if not inject_snapshot(Path("site/index.html"), snap):
               raise SystemExit("inject_snapshot failed after re-applying on latest main")
           PY
-          git add site/data.json site/clash.yaml site/clash-lite.yaml site/index.html
+          git add $FILES
           if git diff --cached --quiet; then
             echo "already up to date after re-apply"
             exit 0

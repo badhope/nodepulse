@@ -1,0 +1,112 @@
+name: Discover sources
+
+on:
+  # 每隔一段时间自动去 GitHub 找新的公开订阅仓库/文件：每天 3 次（北京时间 10:23 / 18:23 / 02:23）。
+  schedule:
+    - cron: "23 2,10,18 * * *"
+  workflow_dispatch:
+    inputs:
+      max_candidates:
+        description: "本次最多评估多少个候选仓库"
+        required: false
+        default: "60"
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: nodepulse-discover
+  cancel-in-progress: false
+
+jobs:
+  discover:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install Python dependencies
+        run: pip install -r collector/requirements.txt
+
+      - name: Install Mihomo
+        run: |
+          curl -fsSL -o /tmp/mihomo.gz "https://github.com/MetaCubeX/mihomo/releases/download/v1.19.35/mihomo-linux-amd64-v1.19.35.gz"
+          gunzip -c /tmp/mihomo.gz > /usr/local/bin/mihomo
+          chmod +x /usr/local/bin/mihomo
+          mihomo -v
+
+      - name: Discover and probe candidate sources
+        env:
+          MIHOMO_BIN: /usr/local/bin/mihomo
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          python3 collector/discover.py --mihomo /usr/local/bin/mihomo \
+            --max-candidates "${{ github.event.inputs.max_candidates || '60' }}"
+
+      - name: Commit new sources
+        id: commit
+        run: |
+          if [ ! -f collector/sources_auto.json ]; then
+            echo "no sources_auto.json, nothing to commit"
+            exit 0
+          fi
+          git config user.name "nodepulse-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add collector/sources_auto.json
+          if git diff --cached --quiet; then
+            echo "no new qualified sources"
+            exit 0
+          fi
+          changed=false
+          for i in 1 2 3; do
+            git pull --rebase -q origin main || true
+            git add collector/sources_auto.json
+            if git diff --cached --quiet; then
+              echo "no changes after rebase"
+              break
+            fi
+            git commit -q -m "chore: auto-discover new subscription sources"
+            if git push -q origin main; then
+              changed=true
+              break
+            fi
+            sleep 8
+          done
+          echo "changed=$changed" >> "$GITHUB_OUTPUT"
+
+      - name: Mirror to Gitee and GitCode
+        if: steps.commit.outputs.changed == 'true'
+        env:
+          GITEE_TOKEN: ${{ secrets.GITEE_TOKEN }}
+          GITCODE_TOKEN: ${{ secrets.GITCODE_TOKEN }}
+        run: |
+          git fetch origin main
+          if [ -n "${GITEE_TOKEN:-}" ]; then
+            for i in 1 2 3; do
+              git push -q "https://badhope:${GITEE_TOKEN}@gitee.com/badhope/nodepulse.git" origin/main:main && break || sleep 5
+            done || echo "::warning::Gitee mirror push failed"
+          fi
+          if [ -n "${GITCODE_TOKEN:-}" ]; then
+            for i in 1 2 3; do
+              git push -q "https://badhope:${GITCODE_TOKEN}@gitcode.com/badhope/nodepulse.git" origin/main:main && break || sleep 5
+            done || echo "::warning::GitCode mirror push failed"
+          fi
+
+      - name: Trigger a refresh run
+        if: steps.commit.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          # GITHUB_TOKEN 推送不会自动触发其他 workflow，这里显式派发一次刷新；派发失败也不影响下一次定时刷新。
+          gh workflow run refresh.yml --ref main || echo "::warning::workflow dispatch failed; next scheduled refresh will pick up the new sources"
