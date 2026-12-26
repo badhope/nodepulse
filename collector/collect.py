@@ -530,7 +530,7 @@ REGION_ORDER = [
     "RU", "IN", "TR", "BR", "UA", "ES", "IT", "PL", "MX", "SE", "CH", "FI",
     "AR", "VN", "TH", "MY", "PH", "ID", "AE", "CN", "XX",
 ]
-VERSION = "v0.3.0"
+VERSION = "v0.3.1"
 LITE_COUNT = 30
 GEO_LOOKUP_LIMIT = 300
 EXIT_CHECK_PER_REGION = 25

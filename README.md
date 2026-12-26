@@ -4,10 +4,10 @@
 
 NodePulse 是一个自动刷新的免费节点站：每 30 分钟从 293 个公开 GitHub 订阅源拉取节点，合并去重，用 Mihomo 逐节点测延迟，只发布存活的节点，并顺手给每个存活节点做一次体检（出口 IP、纯净度、服务连通），同时生成一份可以直接导入 Clash / Mihomo 的订阅文件。
 
-- 站点：https://badhope.github.io/nodepulse/
-- Clash 订阅：https://badhope.github.io/nodepulse/clash.yaml
-- 轻量订阅（延迟最低的前 30 个）：https://badhope.github.io/nodepulse/clash-lite.yaml
-- 版本：v0.3.0
+- 站点：https://nodepulse.badhope.top/ （旧地址 https://badhope.github.io/nodepulse/ 自动跳转）
+- Clash 订阅：https://nodepulse.badhope.top/clash.yaml
+- 轻量订阅（延迟最低的前 30 个）：https://nodepulse.badhope.top/clash-lite.yaml
+- 版本：v0.3.1
 
 ## 它做什么
 
@@ -386,6 +386,10 @@ site/clash-lite.yaml          轻量订阅：前 30 个最低延迟节点（自�
 这些节点来自公开网络，不属于本项目，也不保证长期可用。NodePulse 只做收集、去重与延迟探测，不托管、不运营任何节点。
 
 ## 更新记录
+
+### v0.3.1 · 2026-12-26
+
+- 绑定自定义域名 **https://nodepulse.badhope.top/**（DNSPod 里 `nodepulse` CNAME → `badhope.github.io.`，GitHub Pages 自定义域名 + 强制 HTTPS）：页面标题、一键导入链接、订阅地址、`site/index.html` 内的 `SUB_URL`/`LITE_URL`、README 与 `site/CNAME` 全部切到新域名；旧 `badhope.github.io/nodepulse` 由 GitHub Pages 自动 301 跳转。
 
 ### v0.3.0 · 2026-12-26
 
