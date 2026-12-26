@@ -65,11 +65,10 @@ CODE_QUERIES = [
     "filename:clash.yaml",
     "filename:clash.yml",
     "filename:clash_config.yaml",
-    "filename:mihomo.yaml",
     "filename:sub.txt",
     "filename:v2ray.txt",
-    "filename:nodes.yaml",
 ]
+SELF_REPOS = {"badhope/nodepulse"}
 
 SKIP_RE = re.compile(
     r"(clash-verge|clash-party|clash-nyanpasu|mihomo-party|flclash|clash-mi|clash-for-windows|"
@@ -115,7 +114,7 @@ def _throttle(kind: str) -> None:
     global _last_search, _last_code
     now = time.time()
     if kind == "code":
-        wait = 6.5 - (now - _last_code)
+        wait = 11.0 - (now - _last_code)
         if wait > 0:
             time.sleep(wait)
         _last_code = time.time()
@@ -141,9 +140,19 @@ def gh_get(path: str, params: dict | None = None, timeout: int = 25) -> dict | N
             except Exception:
                 return None
         if r.status_code in (403, 429):
-            msg = r.text[:200].replace("\n", " ")
-            print(f"github {r.status_code} on {path}: {msg}", file=sys.stderr)
-            time.sleep(20 * (attempt + 1))
+            msg = r.text[:220].replace("\n", " ")
+            wait = None
+            m = re.search(r"try again in ([0-9.]+)\s*s", msg, re.I)
+            if m:
+                try: wait = min(75.0, float(m.group(1)) + 1.5)
+                except Exception: wait = None
+            if wait is None:
+                try: wait = float(r.headers.get("Retry-After", "")) + 1.0
+                except Exception: wait = None
+            if wait is None:
+                wait = 25.0 * (attempt + 1)
+            print(f"github {r.status_code} on {path}: {msg} (sleep {wait:.0f}s)", file=sys.stderr)
+            time.sleep(wait)
             continue
         if r.status_code == 422:
             return None
@@ -198,6 +207,8 @@ def add_candidate(bucket: dict, cand: dict | None, cutoff: str, known: set[str],
         return
     repo = cand["repo"]
     low = repo.lower()
+    if low in SELF_REPOS:
+        return
     if low in known or low in bucket:
         if low in bucket and hint and hint not in bucket[low]["hints"]:
             bucket[low]["hints"].append(hint)
