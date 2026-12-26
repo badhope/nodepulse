@@ -1,11 +1,10 @@
 name: Refresh nodes
 
 on:
-  # 主力刷新靠香港机上的 nodepulse-dispatch.timer 每 30 分钟调 workflow_dispatch。
-  # GitHub 自带的 schedule 在个人公开仓经常延迟数小时才触发（0.0.17 实测只跑了 21:41 / 05:42 / 13:31 三次），
-  # 这里只留每 6 小时一次当兜底，避免延误；不再是主时钟。
+  # 纯 GitHub 自带定时（不依赖任何外部机器）：每 30 分钟一轮。
+  # GitHub 免费调度在高峰期可能延迟甚至跳过，页面顶部会如实显示上次刷新时间。
   schedule:
-    - cron: "23 */6 * * *"
+    - cron: "7,37 * * * *"
   workflow_dispatch:
   push:
     branches: [main]

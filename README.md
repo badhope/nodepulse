@@ -7,7 +7,7 @@ NodePulse 是一个自动刷新的免费节点站：每 30 分钟从 55 个公�
 - 站点：https://badhope.github.io/nodepulse/
 - Clash 订阅：https://badhope.github.io/nodepulse/clash.yaml
 - 轻量订阅（延迟最低的前 30 个）：https://badhope.github.io/nodepulse/clash-lite.yaml
-- 版本：0.0.18
+- 版本：v0.1.0
 
 ## 它做什么
 
@@ -30,7 +30,7 @@ NodePulse 是一个自动刷新的免费节点站：每 30 分钟从 55 个公�
    - 规则：国内域名 / `GEOIP,CN` 直连，其余走 `PROXY`
 9. 另写一份轻量订阅 `clash-lite.yaml`：只取延迟最低的前 30 个节点，分组与规则同上。
 10. 写入 `site/clash.yaml`、`site/clash-lite.yaml` 与 `site/data.json`（含地区分布、协议分布、连续存活轮数、体检汇总和最近 96 次存活历史），同时把快照嵌入 `site/index.html`，页面即使不能 `fetch` 也能先显示上一轮结果。
-11. 刷新时钟：香港机上的 systemd 定时器 `nodepulse-dispatch.timer`（脚本 `/opt/nodepulse-dispatch/dispatch.sh`）每 30 分钟调用一次 GitHub API `workflow_dispatch`，触发 Actions 重复以上流程并把运行摘要写进 Actions 页面、把 `site/` 发布到 GitHub Pages；workflow 里仍保留一条每 6 小时一次的 `schedule` 兜底（GitHub 个人公开仓的 schedule 实测会延迟数小时，不能当主力时钟）。
+11. 刷新时钟：只用 GitHub Actions 自带的 `schedule`（cron `7,37 * * * *`，每 30 分钟一轮），把运行摘要写进 Actions 页面并把 `site/` 发布到 GitHub Pages；不占用任何外部服务器。GitHub 免费调度在高峰期可能延迟或跳过，页面顶部会如实显示上次刷新时间；每次刷新提交后 workflow 会用仓库 Secrets 把 `main` 自动镜像到 Gitee / GitCode。
 
 ## 页面
 
@@ -143,7 +143,14 @@ site/clash-lite.yaml          轻量订阅：前 30 个最低延迟节点（自�
 
 ## 更新记录
 
-### 0.0.18 · 2026-12-26
+### v0.1.0 · 2026-12-26
+
+- **撤掉放在香港野草云机（Astra 那台）上的外部心跳**：`nodepulse-dispatch.timer` / `nodepulse-dispatch.service` 已停止并删除，`/opt/nodepulse-dispatch/` 已整目录删除，该机不留 NodePulse 的任何单元、脚本或 token 副本；NodePulse 不再借用其它项目的服务器。
+- 刷新时钟改回纯 GitHub Actions 自带的 `schedule`（cron `7,37 * * * *`，每 30 分钟一轮）；不承诺精确到分钟——GitHub 免费调度在高峰期会延迟，页面顶部按实际快照时间显示「上次 X 分钟前」。
+- 保留 0.0.18 里与服务器无关的加固：`Checkout` 的 `ref: main` + 全量历史、push 被抢先时的快照重放、体检未应答节点补测、以及每次刷新后 automatic 镜像推送 Gitee / GitCode（用仓库 Secrets `GITEE_TOKEN` / `GITCODE_TOKEN`）。
+- 版本号从 0.0.18 起改用语义化版本，本版记为 v0.1.0（代码里的 `VERSION`、`data.json` 与页脚同步）。
+
+### 0.0.18 · 2026-12-26（其中外部心跳部分已在 v0.1.0 移除）
 
 - 修「每 30 分钟刷新」名不副实：GitHub Actions 的 `schedule` 在个人公开仓会延迟数小时（0.0.17 上线后 13:41→21:41 之间 8 小时没有一次定时触发，实际只跑了 21:41 / 05:42 / 13:31 三轮）。现在由香港机上的 systemd 定时器 `nodepulse-dispatch.timer` 每 30 分钟调一次 GitHub `workflow_dispatch` 当主时钟（脚本与 token 放在 `/opt/nodepulse-dispatch/`，不依赖其它项目的服务）；workflow 的 `schedule` 改成每 6 小时一次的兜底，cron 表达式同步写进 README。每次刷新提交后 workflow 还会用仓库 Secrets 里的 Gitee / GitCode token 自动把 `main` 镜像推到两端（失败只打 warning，不阻塞 Pages 部署），三端不再依赖手动补推。
 - workflow 并发竞态加固：`Checkout` 固定 `ref: main`，避免 `schedule` 排队较久后 checkout 停留在旧 SHA 导致 push 被拒（0.0.17 的 05:42 定时 run 失败就是这个问题）；「Commit refreshed snapshot」在 push 被抢先时把本次快照文件重新盖到最新 `origin/main` 上再提交推送，不依赖 rebase 解冲突。
