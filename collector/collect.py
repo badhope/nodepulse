@@ -597,7 +597,7 @@ REGION_ORDER = [
     "RU", "IN", "TR", "BR", "UA", "ES", "IT", "PL", "MX", "SE", "CH", "FI",
     "AR", "VN", "TH", "MY", "PH", "ID", "AE", "CN", "XX",
 ]
-VERSION = "v0.5.0"
+VERSION = "v0.6.0"
 LITE_COUNT = 30
 GEO_LOOKUP_LIMIT = 300
 EXIT_CHECK_PER_REGION = 25
@@ -1230,6 +1230,17 @@ def _date_key(url: str) -> str:
     return "".join(m.groups()) if m else ""
 
 
+def _article_date(url: str) -> str:
+    """Normalize an article URL's YYYYMMDD date to YYYY-MM-DD (empty if absent)."""
+    digits = _date_key(url)
+    if len(digits) != 8:
+        return ""
+    try:
+        return datetime.strptime(digits, "%Y%m%d").date().isoformat()
+    except ValueError:
+        return ""
+
+
 def resolve_web_source(src: dict, timeout: int = 30) -> tuple[list[str], str, list[str]]:
     """Resolve a web/article source into direct subscription URLs.
     Returns (sub_urls, latest_article_urls, error).
@@ -1261,6 +1272,12 @@ def resolve_web_source(src: dict, timeout: int = 30) -> tuple[list[str], str, li
         article_urls = article_urls[: int(src.get("article_limit") or 1)]
         if not article_urls:
             return [], [], "no article link matched"
+        art_date = _article_date(article_urls[0])
+        max_age = int(src.get("max_age_days") or 3)
+        if art_date:
+            age_days = (now_cst().date() - datetime.strptime(art_date, "%Y-%m-%d").date()).days
+            if age_days > max_age:
+                return [], article_urls, f"stale article {art_date} ({age_days}d > {max_age}d)"
         sub_pat = str(src.get("sub_pattern") or "")
         if not sub_pat:
             return [], article_urls, "missing sub_pattern"
@@ -1304,6 +1321,7 @@ def collect_source(src: dict, timeout: int = 30) -> tuple[list[dict], dict]:
         info["resolved"] = subs[:8]
         if arts:
             info["article"] = arts[0]
+            info["article_date"] = _article_date(arts[0])
         all_rows: list[dict] = []
         ok_any = False
         errs: list[str] = []
@@ -2604,7 +2622,13 @@ def main() -> int:
     history: list[dict] = [h for h in (old_snapshot.get("history") or []) if isinstance(h, dict) and h.get("t")]
     history = [h for h in history if h.get("t") != generated_at][-47:]
     stable = sum(1 for n in alive_meta if int(n.get("streak") or 1) >= 2)
-    history.append({"t": generated_at, "alive": len(alive_meta), "total": len(proxies), "stable": stable})
+    prev_keys = {streak_key(n) for n in (old_snapshot.get("nodes") or []) if isinstance(n, dict) and n.get("server")}
+    curr_keys = {streak_key(p) for p in alive_proxies}
+    new_count, dropped_count = len(curr_keys - prev_keys), len(prev_keys - curr_keys)
+    history.append({
+        "t": generated_at, "alive": len(alive_meta), "total": len(proxies), "stable": stable,
+        "new": new_count, "dropped": dropped_count,
+    })
 
     lite_n = min(LITE_COUNT, len(alive_proxies))
     write_subscription(alive_proxies, alive_meta, site / "clash.yaml", generated_at)
