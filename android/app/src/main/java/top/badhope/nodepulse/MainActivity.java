@@ -2,7 +2,6 @@ package top.badhope.nodepulse;
 
 import android.app.Activity;
 import android.app.DownloadManager;
-import android.content.ActivityNotFoundException;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.ContentValues;
@@ -37,7 +36,7 @@ import java.nio.charset.StandardCharsets;
  */
 public class MainActivity extends Activity {
     private static final String HOME_URL = "https://nodepulse.badhope.top/";
-    private static final String APP_VERSION = "0.4.0";
+    private static final String APP_VERSION = "0.5.0";
     private WebView webView;
 
     @Override
@@ -54,7 +53,6 @@ public class MainActivity extends Activity {
         WebSettings settings = webView.getSettings();
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
-        settings.setDatabaseEnabled(true);
         settings.setLoadWithOverviewMode(true);
         settings.setUseWideViewPort(true);
         settings.setSupportZoom(false);
@@ -134,9 +132,7 @@ public class MainActivity extends Activity {
         String scheme = uri.getScheme() == null ? "" : uri.getScheme().toLowerCase();
         String host = uri.getHost() == null ? "" : uri.getHost().toLowerCase();
         if ("http".equals(scheme) || "https".equals(scheme)) {
-            boolean ours = "nodepulse.badhope.top".equals(host)
-                    || ("badhope.github.io".equals(host) && uri.getPath() != null && uri.getPath().startsWith("/nodepulse"));
-            if (ours) return false; // 留在 WebView 内
+            if ("nodepulse.badhope.top".equals(host)) return false; // 留在 WebView 内
             openExternal(uri);
             return true;
         }
@@ -161,8 +157,6 @@ public class MainActivity extends Activity {
             intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             startActivity(intent);
             return true;
-        } catch (ActivityNotFoundException e) {
-            return false;
         } catch (Exception e) {
             return false;
         }
@@ -189,13 +183,8 @@ public class MainActivity extends Activity {
         });
     }
 
-    /** 暴露给站点页面的最小 JS 桥：保存定制订阅、复制、版本号。 */
+    /** 暴露给站点页面的最小 JS 桥：保存定制订阅、复制。 */
     private class JsBridge {
-        @JavascriptInterface
-        public String appVersion() {
-            return APP_VERSION;
-        }
-
         @JavascriptInterface
         public void copyText(String text) {
             try {

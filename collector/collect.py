@@ -102,7 +102,7 @@ SOURCES = [
         "name": "free18/v2ray",
         "url": "https://raw.githubusercontent.com/free18/v2ray/main/c.yaml",
     },
-    # —— 0.0.7 扩充：GitHub 上仍在每日/每小时更新的公开 Clash 订阅仓库 ——
+    # —— GitHub 上仍在每日/每小时更新的公开 Clash 订阅仓库（一） ——
     {
         "name": "Barabama/FreeNodes",
         "url": "https://raw.githubusercontent.com/Barabama/FreeNodes/main/nodes/merged.yaml",
@@ -155,7 +155,7 @@ SOURCES = [
         "name": "sunmiao4458/free-proxy-airport",
         "url": "https://raw.githubusercontent.com/sunmiao4458/free-proxy-airport/main/output/clash.yaml",
     },
-    # —— 0.0.13 扩充：新一批每日更新的 Clash 仓库 + 分享链接（base64/vless:// 等）订阅 ——
+    # —— 每日更新的 Clash 仓库 + 分享链接订阅（二） ——
     {
         "name": "looomix/Node-Configs",
         "url": "https://raw.githubusercontent.com/looomix/Node-Configs/main/configs/clash/config.yaml",
@@ -204,7 +204,7 @@ SOURCES = [
         "name": "Firmfox/Proxify",
         "url": "https://raw.githubusercontent.com/Firmfox/Proxify/main/v2ray_configs/separated_by_protocol/vless.txt",
     },
-    # —— 0.0.17 扩充：第三批公开源（以分享链接订阅为主，补 3 个 Clash YAML） ——
+    # —— 分享链接订阅为主的公开源（三） ——
     {
         "name": "jagger235711/V2rayCollector",
         "url": "https://raw.githubusercontent.com/jagger235711/V2rayCollector/main/results/mixed.txt",
@@ -285,7 +285,7 @@ SOURCES = [
         "name": "LeilaoMi/AutoMergePublicNodes-Optimized",
         "url": "https://raw.githubusercontent.com/LeilaoMi/AutoMergePublicNodes-Optimized/main/output/global.yaml",
     },
-    # —— v0.2.0 全量补漏：GitHub 38 组关键词 + 文件名代码搜索全量评估后接入的 238 个新源（按去重后新增量从高到低） ——
+    # —— GitHub 关键词 / 文件名代码搜索补漏接入的公开源（按去重后新增量从高到低） ——
     {"name": "happ-tmn/happ-tmn-subscriptions", "url": "https://raw.githubusercontent.com/happ-tmn/happ-tmn-subscriptions/main/sub/all.txt"},
     {"name": "ovmvo/FreeSub", "url": "https://raw.githubusercontent.com/ovmvo/FreeSub/main/sub/raw/02.yaml"},
     {"name": "ericyj23-pixel/clash-config", "url": "https://raw.githubusercontent.com/ericyj23-pixel/clash-config/main/clash_config_2.yaml"},
@@ -559,7 +559,6 @@ SOURCES += load_auto_sources()
 # 非 GitHub 的网页源（手工筛选的站点 / 每日文章）：collector/sources_web.json
 # - kind=direct: 固定订阅地址（站点每日更新同一个 URL）
 # - kind=article: 先抓列表页，找最新一篇带日期的文章，再从文章里提取当日订阅文件
-# - kind=page: 页面本身每天刷新订阅地址列表（如 /s/<hash> 型入口）
 WEB_SOURCES_FILE = Path(__file__).resolve().parent / "sources_web.json"
 
 
@@ -579,9 +578,9 @@ def load_web_sources() -> list[dict]:
         if not isinstance(it, dict):
             continue
         name = str(it.get("name") or "").strip()
-        url = str(it.get("url") or it.get("page") or "").strip()
+        url = str(it.get("url") or "").strip()
         kind = str(it.get("kind") or "direct").strip().lower()
-        if not name or not url or kind not in ("direct", "article", "page") or url in seen:
+        if not name or not url or kind not in ("direct", "article") or url in seen:
             continue
         seen.add(url)
         src = dict(it)
@@ -598,7 +597,7 @@ REGION_ORDER = [
     "RU", "IN", "TR", "BR", "UA", "ES", "IT", "PL", "MX", "SE", "CH", "FI",
     "AR", "VN", "TH", "MY", "PH", "ID", "AE", "CN", "XX",
 ]
-VERSION = "v0.4.5"
+VERSION = "v0.5.0"
 LITE_COUNT = 30
 GEO_LOOKUP_LIMIT = 300
 EXIT_CHECK_PER_REGION = 25
@@ -630,8 +629,8 @@ SERVICE_IDS = [s["id"] for s in SERVICES]
 FRAUD_RE = re.compile(r"Fraud Score:\s*(\d+)")
 
 SUPPORTED_TYPES = {
-    "vmess", "vless", "trojan", "ss", "ssr", "hysteria", "hysteria2",
-    "tuic", "wireguard", "http", "socks5", "snell", "anytls",
+    "vmess", "vless", "trojan", "ss", "hysteria2", "tuic",
+    "wireguard", "http", "socks5", "snell", "anytls",
 }
 SS_CIPHER_ALIASES = {
     "chacha20-poly1305": "chacha20-ietf-poly1305",
@@ -895,10 +894,6 @@ def geolocate_servers(servers: list[str]) -> dict[str, tuple[str, str, str]]:
         if row.get("status") == "success" and row.get("countryCode"):
             code = str(row["countryCode"]).upper()
             zh = country_name_zh(code, str(row.get("country") or ""))
-            if code == "TW":
-                zh = "台湾"
-            elif code == "HK":
-                zh = "香港"
             geo_by_ip[ip] = (zh, code, flag_for_code(code))
     return {host: geo_by_ip[ip] for host, ip in host_to_ip.items() if ip in geo_by_ip}
 
@@ -916,8 +911,8 @@ def is_public_server(server: str) -> bool:
         return True
 
 
-# —— 0.0.13：分享链接（vless:// vmess:// trojan:// ss:// hysteria2:// tuic://）解析为 Clash 节点 ——
-LINK_RE = re.compile(r"(?:vless|vmess|trojan|ss|ssr|hysteria2|hy2|tuic)://[^\s\"'<>]+")
+# —— 分享链接（vless:// vmess:// trojan:// ss:// hysteria2:// tuic://）解析为 Clash 节点 ——
+LINK_RE = re.compile(r"(?:vless|vmess|trojan|ss|hysteria2|hy2|tuic)://[^\s\"'<>]+")
 
 
 def _b64d(s: str) -> bytes:
@@ -1182,7 +1177,7 @@ def fetch_source(src: dict, timeout: int = 30) -> tuple[list[dict], dict]:
             if isinstance(item, dict) and item.get("server"):
                 rows.append({k: v for k, v in item.items() if k not in ("dialer-proxy", "interface-name")})
         if not rows:
-            # 0.0.13：不是 Clash YAML 时，按分享链接订阅再试一次（原文或 base64 解码后的 vless:// / vmess:// 等）。
+            # 不是 Clash YAML 时，按分享链接订阅再试一次（原文或 base64 解码后的 vless:// / vmess:// 等）。
             rows = parse_share_links(text)
             fmt = "links" if rows else fmt
             decoded = decode_possible_base64(text)
@@ -1211,16 +1206,12 @@ def fetch_source(src: dict, timeout: int = 30) -> tuple[list[dict], dict]:
         return [], info
 
 
-def _html_source_urls(page_url: str, html_text: str) -> tuple[list[str], str]:
-    """Return (hrefs, text) from a page, using BeautifulSoup when available."""
-    try:
-        soup = BeautifulSoup(html_text, "html.parser")
-        hrefs = [html_lib.unescape(str(a.get("href") or "")).strip() for a in soup.find_all("a", href=True)]
-        text = html_lib.unescape(soup.get_text(" "))
-        return [h for h in hrefs if h], f"{text} {html_text}"
-    except Exception:
-        plain = html_lib.unescape(re.sub(r"<[^>]+>", " ", html_text))
-        return [], f"{plain} {html_text}"
+def _html_source_urls(html_text: str) -> tuple[list[str], str]:
+    """Return (hrefs, searchable text) from an HTML page."""
+    soup = BeautifulSoup(html_text, "html.parser")
+    hrefs = [html_lib.unescape(str(a.get("href") or "")).strip() for a in soup.find_all("a", href=True)]
+    text = html_lib.unescape(soup.get_text(" "))
+    return [h for h in hrefs if h], f"{text} {html_text}"
 
 
 def _match_urls(pattern: str, haystack: str, base: str) -> list[str]:
@@ -1244,13 +1235,13 @@ def resolve_web_source(src: dict, timeout: int = 30) -> tuple[list[str], str, li
     Returns (sub_urls, latest_article_urls, error).
     """
     kind = str(src.get("kind") or "direct").lower()
-    url = str(src.get("url") or src.get("page") or "")
+    url = str(src.get("url") or "")
     if kind == "direct":
         return [url], [], ""
     try:
         r = _HTTP.get(url, timeout=timeout)
         r.raise_for_status()
-        hrefs, hay = _html_source_urls(url, r.text)
+        hrefs, hay = _html_source_urls(r.text)
     except Exception as exc:
         return [], [], f"{type(exc).__name__}: {exc}"[:220]
 
@@ -1277,7 +1268,7 @@ def resolve_web_source(src: dict, timeout: int = 30) -> tuple[list[str], str, li
             try:
                 ar = _HTTP.get(art, timeout=timeout)
                 ar.raise_for_status()
-                _h, art_hay = _html_source_urls(art, ar.text)
+                _h, art_hay = _html_source_urls(ar.text)
                 for u in _match_urls(sub_pat, art_hay, art):
                     if u not in sub_urls:
                         sub_urls.append(u)
@@ -1285,12 +1276,6 @@ def resolve_web_source(src: dict, timeout: int = 30) -> tuple[list[str], str, li
                 err = f"{type(exc).__name__}: {exc}"[:120]
                 if not sub_urls:
                     return [], article_urls, f"article fetch failed: {err}"
-    else:  # page
-        pat = str(src.get("sub_pattern") or "")
-        if not pat:
-            return [], [], "missing sub_pattern"
-        sub_urls = _match_urls(pat, hay, url)
-
     rank_index = {u: i for i, u in enumerate(sub_urls)}
 
     def _sub_rank(u: str):
@@ -1309,9 +1294,9 @@ def collect_source(src: dict, timeout: int = 30) -> tuple[list[dict], dict]:
     if not src.get("_web"):
         return fetch_source(src, timeout=timeout)
     name = src.get("name") or "web"
-    url = src.get("url") or src.get("page") or ""
+    url = str(src.get("url") or "")
     info = {"name": name, "url": url, "ok": False, "count": 0, "error": "", "via": "web"}
-    if src.get("kind") in ("article", "page"):
+    if src.get("kind") == "article":
         subs, arts, err = resolve_web_source(src, timeout=timeout)
         if err or not subs:
             info["error"] = err or "no subscription url resolved"
@@ -1395,7 +1380,7 @@ def normalize_proxies(rows_by_source: list[list[dict]], limit: int = 230000) -> 
                 cipher = str(clean.get("cipher") or "").strip().lower()
                 if cipher not in ("auto", "aes-128-gcm", "chacha20-poly1305", "none", "zero"):
                     clean["cipher"] = "auto"
-                # 部分新源（v0.2.0 全量扩源）的 vmess 节点没写 alterId，Mihomo 会报 `has unset fields: alterId` 拒绝启动。
+                # 部分源里的 vmess 节点没写 alterId，Mihomo 会报 `has unset fields: alterId` 拒绝启动。
                 try:
                     clean["alterId"] = int(clean.get("alterId") if clean.get("alterId") is not None else 0)
                 except (TypeError, ValueError):
@@ -1410,9 +1395,6 @@ def normalize_proxies(rows_by_source: list[list[dict]], limit: int = 230000) -> 
                 flow = str(clean.get("flow") or "").strip()
                 if flow and flow != "xtls-rprx-vision":
                     continue
-            elif typ == "hysteria":
-                # hysteria(1) 老协议节点数量很少且字段五花八门（缺 up/down、auth-str 非法 base64…），全量扩源后统一不再收录。
-                continue
             elif typ == "wireguard":
                 if not str(clean.get("private-key") or "").strip():
                     continue
@@ -1434,11 +1416,10 @@ def normalize_proxies(rows_by_source: list[list[dict]], limit: int = 230000) -> 
                     clean[opt_key] = opts
             # 新源里有些 http/vless 节点把浏览器指纹写在 `fingerprint`（Mihomo 里那是证书固定字段，类型不对会拒绝启动）：
             # 值像浏览器指纹就挪到 client-fingerprint，否则丢掉这个字段。
-            legacy_fp = clean.pop("fingerprint", None)
-            if legacy_fp is not None:
-                val = str(legacy_fp).strip().lower()
-                if not clean.get("client-fingerprint"):
-                    clean["client-fingerprint"] = val if val in VALID_FINGERPRINTS else "chrome"
+            upstream_fp = clean.pop("fingerprint", None)
+            if upstream_fp is not None and not clean.get("client-fingerprint"):
+                val = str(upstream_fp).strip().lower()
+                clean["client-fingerprint"] = val if val in VALID_FINGERPRINTS else "chrome"
             # REALITY 的 short-id 必须是 ≤16 位偶数长度十六进制；带了非法值的节点会让 Mihomo 拒绝启动，这里统一清洗。
             ro = clean.get("reality-opts")
             if isinstance(ro, dict):
@@ -1468,7 +1449,7 @@ def normalize_proxies(rows_by_source: list[list[dict]], limit: int = 230000) -> 
             final_name = base_name
             if final_name in taken_names:
                 # 用 while 递增后缀直到全局唯一：原节点名本身可能就叫「xxx · 2」，简单按计数加后缀会撞名，
-                # 而 Mihomo 遇到重名会直接拒绝启动（0.2.0 全量扩源时踩到过）。
+                # 而 Mihomo 遇到重名会直接拒绝启动。
                 idx = used_names.get(base_name, 1) + 1
                 while True:
                     suffix = f" · {idx}"
@@ -1604,7 +1585,7 @@ def probe_nodes(proxies: list[dict], mihomo_bin: str, timeout_ms: int = 4000, wo
             print(f"dropped {dropped} invalid proxies before probing")
 
         try:
-            test_url = "https://www.gstatic.com/generate_204"
+            test_url = STRICT_LATENCY_URL
 
             def test_one(name: str) -> dict | None:
                 q = urllib.parse.quote(name, safe="")
@@ -1807,9 +1788,9 @@ def estimate_cn_latency(
 ) -> tuple[int, list[int]]:
     code = (region_code or "").upper()
     base, lo, hi = 200, 150, 300
-    for codes, b, l, h in CN_EST_GROUPS:
+    for codes, b, low, high in CN_EST_GROUPS:
         if code in codes:
-            base, lo, hi = b, l, h
+            base, lo, hi = b, low, high
             break
     penalty = 0
     if jitter is not None:
@@ -1866,6 +1847,16 @@ def summarize_quality(alive_meta: list[dict]) -> dict:
     }
 
 
+def finalize_quality(alive_meta: list[dict]) -> dict:
+    """Build the snapshot quality summary from the final alive set."""
+    q = summarize_quality(alive_meta)
+    q["latency_samples"] = STRICT_LATENCY_SAMPLES
+    q["latency_retested"] = sum(1 for m in alive_meta if m.get("strict_latency"))
+    ests = [m["delay_est_cn_ms"] for m in alive_meta if isinstance(m.get("delay_est_cn_ms"), int)]
+    q["avg_est_cn_ms"] = int(round(sum(ests) / len(ests))) if ests else None
+    return q
+
+
 def collect_quality(
     alive_proxies: list[dict],
     alive_meta: list[dict],
@@ -1875,8 +1866,7 @@ def collect_quality(
 ) -> dict:
     """节点体检：真实出口 IP、归属与纯净度（Scamalytics 欺诈分）、服务连通，写进 alive_meta。
 
-    扩源到 55 个后偶尔有几个节点在体检时 trace 没应答（0.0.17 去掉 77,979 候选后 200 个存活里 185 个已测）。
-    这里把没拿到 trace 的节点单独收集起来，换一批新的本地监听口再补测一次（trace 超时也放宽到 15 秒）。
+    没拿到 trace 的节点会换一批新的本地监听口补测一次（trace 超时放宽到 15 秒）。
     """
     traces: dict[str, dict] = {}
     svc_ok: dict[str, set[str]] = {}
@@ -2009,17 +1999,7 @@ def collect_quality(
                 m["region"], m["region_code"], m["flag"] = real
         claimed_code = m.get("claimed_region_code") or ""
         m["mismatch"] = bool(exit_code and claimed_code not in ("", "XX") and exit_code != claimed_code)
-        samples = latency_samples.get(name)
-        if samples is None:
-            # 体检批次失败或节点没进重试，保留首次探测值并标明不是严格复测结果
-            m["delay_samples"] = []
-            m["delay_ok"] = 0
-            m["delay_tries"] = STRICT_LATENCY_SAMPLES
-            m["delay_min"] = None
-            m["delay_max"] = None
-            m["delay_jitter"] = None
-            m["strict_latency"] = False
-            continue
+        samples = latency_samples.get(name) or []
         m["delay_samples"] = list(samples)
         m["delay_ok"] = len(samples)
         m["delay_tries"] = STRICT_LATENCY_SAMPLES
@@ -2048,12 +2028,7 @@ def collect_quality(
         m["delay_est_cn_ms"] = est
         m["delay_est_cn_range"] = est_range
         m["delay_est_method"] = "region_heuristic_v1"
-    q = summarize_quality(alive_meta)
-    q["latency_samples"] = STRICT_LATENCY_SAMPLES
-    q["latency_retested"] = sum(1 for m in alive_meta if m.get("strict_latency"))
-    ests = [m["delay_est_cn_ms"] for m in alive_meta if isinstance(m.get("delay_est_cn_ms"), int)]
-    q["avg_est_cn_ms"] = int(round(sum(ests) / len(ests))) if ests else None
-    return q
+    return finalize_quality(alive_meta)
 
 
 def build_named_nodes(
@@ -2188,7 +2163,7 @@ def write_subscription(alive_proxies: list[dict], alive_meta: list[dict], dest: 
 
     region_codes = sorted(by_region, key=region_sort_key)
     region_groups = [f"{by_region[c]['flag']} {by_region[c]['zh']}" for c in region_codes]
-    probe_url = "https://www.gstatic.com/generate_204"
+    probe_url = STRICT_LATENCY_URL
 
     groups: list[dict] = [
         {"name": "PROXY", "type": "select", "proxies": ["AUTO", *region_groups, "DIRECT"]},
@@ -2235,7 +2210,7 @@ def write_subscription(alive_proxies: list[dict], alive_meta: list[dict], dest: 
         f"# 生成时间: {generated_at}\n"
         f"# 节点: {len(names)} 个，覆盖 {len(region_codes)} 个地区\n"
         "# 策略组: PROXY(手动) / AUTO(自动测速) / 各地区分组\n"
-        "# 来源: 公开 GitHub 订阅，仅做过存活探测；公共节点不要登录敏感账号、不要输入密码/验证码/绑卡。\n"
+        "# 来源: 公开订阅源（GitHub + 非 GitHub 网站/每日文章）；公共节点不要登录敏感账号、不要输入密码/验证码/绑卡。\n"
     )
     dest.write_text(header + dump_yaml(cfg), encoding="utf-8")
 
@@ -2252,7 +2227,9 @@ def _host_header(p: dict) -> str:
         headers = opts.get("headers") if isinstance(opts.get("headers"), dict) else {}
         return str(headers.get("Host") or headers.get("host") or "")
     if net in ("http", "h2"):
-        opts = p.get("http-opts") if isinstance(p.get("http-opts"), dict) else {}
+        opts = p.get("h2-opts") if net == "h2" and isinstance(p.get("h2-opts"), dict) else {}
+        if not opts and isinstance(p.get("http-opts"), dict):
+            opts = p["http-opts"]
         host = opts.get("host")
         if isinstance(host, list):
             return str(host[0] if host else "")
@@ -2270,7 +2247,9 @@ def _path_of(p: dict) -> tuple[str, str]:
         opts = p.get("grpc-opts") if isinstance(p.get("grpc-opts"), dict) else {}
         return "grpc", str(opts.get("grpc-service-name") or "")
     if net in ("http", "h2"):
-        opts = p.get("http-opts") if isinstance(p.get("http-opts"), dict) else {}
+        opts = p.get("h2-opts") if net == "h2" and isinstance(p.get("h2-opts"), dict) else {}
+        if not opts and isinstance(p.get("http-opts"), dict):
+            opts = p["http-opts"]
         path = opts.get("path")
         if isinstance(path, list):
             path = path[0] if path else "/"
@@ -2454,50 +2433,14 @@ def write_proxies_json(alive_proxies: list[dict], dest: Path, generated_at: str)
     dest.write_text(json.dumps(payload, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
 
 
-def summarize_nodes(alive_meta: list[dict]) -> tuple[list[dict], list[dict]]:
-    region_acc: dict[str, dict] = {}
-    type_acc: dict[str, int] = {}
-    for n in alive_meta:
-        code = n.get("region_code") or "XX"
-        slot = region_acc.setdefault(code, {
-            "region": n.get("region") or "其他",
-            "region_code": code,
-            "flag": n.get("flag") or "🌐",
-            "count": 0,
-            "delay_sum": 0,
-            "min_delay": n.get("delay_ms", 0),
-        })
-        slot["count"] += 1
-        slot["delay_sum"] += int(n.get("delay_ms") or 0)
-        slot["min_delay"] = min(slot["min_delay"], int(n.get("delay_ms") or 0))
-        t = str(n.get("type") or "proxy")
-        type_acc[t] = type_acc.get(t, 0) + 1
-    by_region = []
-    for code, slot in region_acc.items():
-        by_region.append({
-            "region": slot["region"],
-            "region_code": code,
-            "flag": slot["flag"],
-            "count": slot["count"],
-            "avg_delay": int(round(slot["delay_sum"] / slot["count"])),
-            "min_delay": slot["min_delay"],
-        })
-    by_region.sort(key=lambda x: (-x["count"], x["avg_delay"], x["region_code"]))
-    by_type = [{"type": t, "count": c} for t, c in sorted(type_acc.items(), key=lambda x: (-x[1], x[0]))]
-    return by_region, by_type
-
-
 def build_snapshot(
     source_infos: list[dict],
     total_collected: int,
     alive_meta: list[dict],
     generated_at: str,
-    probe_error: str,
-    history: list[dict] | None = None,
-    lite_count: int = 0,
-    quality: dict | None = None,
+    history: list[dict],
+    quality: dict,
 ) -> dict:
-    by_region, by_type = summarize_nodes(alive_meta)
     return {
         "name": "NodePulse",
         "version": VERSION,
@@ -2507,16 +2450,9 @@ def build_snapshot(
         "total_collected": total_collected,
         "alive": len(alive_meta),
         "stable": sum(1 for n in alive_meta if int(n.get("streak") or 1) >= 2),
-        "by_region": by_region,
-        "by_type": by_type,
-        "quality": quality or {},
-        "history": history or [],
+        "quality": quality,
+        "history": history,
         "nodes": alive_meta,
-        "subscription_path": "clash.yaml",
-        "lite_subscription_path": "clash-lite.yaml",
-        "lite_count": lite_count,
-        "probe_error": probe_error,
-        "note": "公开免费节点只做过延迟探测与基础体检，随时可能失效；请勿用于登录敏感账号或输入支付信息。",
     }
 
 
@@ -2541,7 +2477,6 @@ def main() -> int:
     ap.add_argument("--timeout-ms", type=int, default=4000)
     ap.add_argument("--workers", type=int, default=256)
     ap.add_argument("--max-alive", type=int, default=200)
-    ap.add_argument("--skip-quality", action="store_true", help="跳过出口 IP / 纯净度 / 服务连通体检")
     args = ap.parse_args()
 
     root = Path(args.project_root)
@@ -2639,44 +2574,35 @@ def main() -> int:
         print("no alive nodes — keeping previous subscription and site files", file=sys.stderr)
         return 1
 
-    quality: dict = {}
-    if not args.skip_quality:
-        try:
-            quality = collect_quality(
-                alive_proxies, alive_meta, mihomo_bin, timeout_ms=args.timeout_ms, workers=args.workers
-            )
-            print(
-                f"quality: checked={quality.get('checked')} graded={quality.get('graded')} "
-                f"avg_purity={quality.get('avg_purity')} mismatch={quality.get('mismatch')} "
-                f"in {time.time() - started:.0f}s"
-            )
-        except Exception as exc:
-            print(f"quality pass failed: {type(exc).__name__}: {exc}"[:300], file=sys.stderr)
-            quality = {}
-
-    if quality and quality.get("latency_samples"):
-        kept = [m for m in alive_meta if int(m.get("delay_ok") or 0) >= STRICT_LATENCY_MIN_OK]
-        if 0 < len(kept) < len(alive_meta) and len(kept) >= min(50, len(alive_meta)):
-            dropped = len(alive_meta) - len(kept)
-            keep_names = {m["name"] for m in kept}
-            alive_meta = [m for m in alive_meta if m["name"] in keep_names]
-            alive_proxies = [p for p in alive_proxies if p["name"] in keep_names]
-            quality = summarize_quality(alive_meta)
-            quality["latency_samples"] = STRICT_LATENCY_SAMPLES
-            quality["latency_retested"] = sum(1 for m in alive_meta if m.get("strict_latency"))
-            ests = [m["delay_est_cn_ms"] for m in alive_meta if isinstance(m.get("delay_est_cn_ms"), int)]
-            quality["avg_est_cn_ms"] = int(round(sum(ests) / len(ests))) if ests else None
-            print(f"strict latency: dropped {dropped} nodes with <{STRICT_LATENCY_MIN_OK}/{STRICT_LATENCY_SAMPLES} valid samples")
-        # 用 3 次中位延迟重新排序，clash-lite 与地区均值都以严格复测后的值为准
-        rank = {m["name"]: i for i, m in enumerate(sorted(
-            alive_meta, key=lambda x: (int(x.get("delay_ms") or 999999), -int(x.get("streak") or 1), x["name"])
-        ))}
-        alive_meta.sort(key=lambda m: rank[m["name"]])
-        alive_proxies.sort(key=lambda p: rank.get(p.get("name"), 10**9))
+    quality = collect_quality(
+        alive_proxies, alive_meta, mihomo_bin, timeout_ms=args.timeout_ms, workers=args.workers
+    )
+    print(
+        f"quality: checked={quality.get('checked')} graded={quality.get('graded')} "
+        f"avg_purity={quality.get('avg_purity')} mismatch={quality.get('mismatch')} "
+        f"in {time.time() - started:.0f}s"
+    )
+    # 严格延迟：3 次里成功少于 2 次直接淘汰；全部节点都不达标时才保留上一批数据，避免发布空订阅。
+    kept = [m for m in alive_meta if int(m.get("delay_ok") or 0) >= STRICT_LATENCY_MIN_OK]
+    if kept and len(kept) < len(alive_meta):
+        keep_names = {m["name"] for m in kept}
+        print(f"strict latency: dropped {len(alive_meta) - len(kept)} nodes with <{STRICT_LATENCY_MIN_OK}/{STRICT_LATENCY_SAMPLES} valid samples")
+        alive_meta = kept
+        alive_proxies = [p for p in alive_proxies if p["name"] in keep_names]
+    elif not kept:
+        print("strict latency: no node passed 3-sample retest — keeping previous site files", file=sys.stderr)
+        return 1
+    quality = finalize_quality(alive_meta)
+    # 用 3 次中位延迟重新排序，clash-lite、地区分组与网页排行都以严格复测后的值为准。
+    rank = {m["name"]: i for i, m in enumerate(sorted(
+        alive_meta, key=lambda x: (int(x.get("delay_ms") or 999999), -int(x.get("streak") or 1), x["name"])
+    ))}
+    alive_meta.sort(key=lambda m: rank[m["name"]])
+    alive_proxies.sort(key=lambda p: rank.get(p.get("name"), 10**9))
 
     generated_at = now_cst().isoformat(timespec="seconds")
     history: list[dict] = [h for h in (old_snapshot.get("history") or []) if isinstance(h, dict) and h.get("t")]
-    history = [h for h in history if h.get("t") != generated_at][-95:]
+    history = [h for h in history if h.get("t") != generated_at][-47:]
     stable = sum(1 for n in alive_meta if int(n.get("streak") or 1) >= 2)
     history.append({"t": generated_at, "alive": len(alive_meta), "total": len(proxies), "stable": stable})
 
@@ -2699,8 +2625,8 @@ def main() -> int:
     v2ray_n = write_v2ray_subscription(alive_proxies, site / "v2ray.txt", generated_at)
     write_proxies_json(alive_proxies, site / "proxies.json", generated_at)
     snapshot = build_snapshot(
-        source_infos, len(proxies), alive_meta, generated_at, probe_err,
-        history=history, lite_count=lite_n, quality=quality,
+        source_infos, len(proxies), alive_meta, generated_at,
+        history=history, quality=quality,
     )
     data_path.write_text(json.dumps(snapshot, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     index = site / "index.html"

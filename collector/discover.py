@@ -15,6 +15,7 @@ import argparse
 import json
 import os
 import re
+import shutil
 import sys
 import time
 import urllib.parse
@@ -144,11 +145,15 @@ def gh_get(path: str, params: dict | None = None, timeout: int = 25) -> dict | N
             wait = None
             m = re.search(r"try again in ([0-9.]+)\s*s", msg, re.I)
             if m:
-                try: wait = min(75.0, float(m.group(1)) + 1.5)
-                except Exception: wait = None
+                try:
+                    wait = min(75.0, float(m.group(1)) + 1.5)
+                except Exception:
+                    wait = None
             if wait is None:
-                try: wait = float(r.headers.get("Retry-After", "")) + 1.0
-                except Exception: wait = None
+                try:
+                    wait = float(r.headers.get("Retry-After", "")) + 1.0
+                except Exception:
+                    wait = None
             if wait is None:
                 wait = 25.0 * (attempt + 1)
             print(f"github {r.status_code} on {path}: {msg} (sleep {wait:.0f}s)", file=sys.stderr)
@@ -344,7 +349,7 @@ def main() -> int:
 
     mihomo_bin = args.mihomo or "mihomo"
     if not Path(mihomo_bin).exists():
-        found = __import__("shutil").which(mihomo_bin)
+        found = shutil.which(mihomo_bin)
         if not found:
             print(f"mihomo not found: {mihomo_bin}", file=sys.stderr)
             return 2
