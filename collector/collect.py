@@ -411,7 +411,6 @@ SOURCES = [
     {"name": "kitewright-dev/Panther-VPN", "url": "https://raw.githubusercontent.com/kitewright-dev/Panther-VPN/main/worker/fixtures/real-pool.txt"},
     {"name": "proco2024/channel", "url": "https://raw.githubusercontent.com/proco2024/channel/main/Telegram:@config_proxy-14040909-042-clash.yaml"},
     {"name": "FereydoonEisapour/Server-Tester", "url": "https://raw.githubusercontent.com/FereydoonEisapour/Server-Tester/main/recived_files/ServerByType/vless.txt"},
-    {"name": "suduwuxiantop/vpn-guide", "url": "https://raw.githubusercontent.com/suduwuxiantop/vpn-guide/main/resources/2022-suwayun-config-memento.yml"},
     {"name": "maomao94/auto-subscribe", "url": "https://raw.githubusercontent.com/maomao94/auto-subscribe/main/subscribe/clash.yml"},
     {"name": "2530ZZZ/free", "url": "https://raw.githubusercontent.com/2530ZZZ/free/main/mihomo.yaml"},
     {"name": "starkiller43/sublist", "url": "https://raw.githubusercontent.com/starkiller43/sublist/main/clash.yml"},
@@ -475,7 +474,6 @@ SOURCES = [
     {"name": "mahdisandughdaran-sys/vless-reality-sub", "url": "https://raw.githubusercontent.com/mahdisandughdaran-sys/vless-reality-sub/main/sub/lite.txt"},
     {"name": "jctaoo/ClashConfig", "url": "https://raw.githubusercontent.com/jctaoo/ClashConfig/main/tests/__snapshots__/mihomo-with-landing.yaml"},
     {"name": "getpower668/kuaiji-vpn", "url": "https://raw.githubusercontent.com/getpower668/kuaiji-vpn/master/dist/subscription.txt"},
-    {"name": "nostalume/FreeNodes", "url": "https://raw.githubusercontent.com/nostalume/FreeNodes/main/nodes/clashnode.yaml"},
     {"name": "atomhb/Auto_Update_Sub", "url": "https://raw.githubusercontent.com/atomhb/Auto_Update_Sub/main/sub.yaml"},
     {"name": "Z-ikko/ZikkO-Vpn-configs", "url": "https://raw.githubusercontent.com/Z-ikko/ZikkO-Vpn-configs/main/sub/2.txt"},
     {"name": "Stream-L/rss_school", "url": "https://raw.githubusercontent.com/Stream-L/rss_school/main/clash_config.yaml"},
@@ -597,8 +595,9 @@ REGION_ORDER = [
     "RU", "IN", "TR", "BR", "UA", "ES", "IT", "PL", "MX", "SE", "CH", "FI",
     "AR", "VN", "TH", "MY", "PH", "ID", "AE", "CN", "XX",
 ]
-VERSION = "v0.6.1"
+VERSION = "v0.7.0"
 LITE_COUNT = 30
+NODE_HISTORY_LEN = 48  # 每 30 分钟一轮，48 轮 = 24 小时
 GEO_LOOKUP_LIMIT = 300
 EXIT_CHECK_PER_REGION = 25
 EXIT_CHECK_BATCH = 100
@@ -2165,6 +2164,32 @@ def streak_key(node: dict) -> str:
     return f"{node.get('type', '')}|{node.get('server', '')}|{node.get('port', 0)}"
 
 
+def attach_node_history(alive_meta: list[dict], old_snapshot: dict) -> None:
+    """Attach a 48-bit per-node uptime history (last 24h, newest last) to each alive node.
+
+    Existing node: append "1" to its previous bitstring; when the previous snapshot predates
+    this field, reconstruct the tail from `streak` so the first rollout stays truthful.
+    New node: zeros + current "1".
+    """
+    prev_by_key = {
+        streak_key(n): n
+        for n in (old_snapshot.get("nodes") or [])
+        if isinstance(n, dict) and n.get("server")
+    }
+    for m in alive_meta:
+        prev = prev_by_key.get(streak_key(m))
+        hist = ""
+        if prev:
+            raw = prev.get("hist")
+            if isinstance(raw, str) and raw and set(raw) <= {"0", "1"}:
+                hist = raw[-NODE_HISTORY_LEN:]
+            else:
+                prev_streak = max(0, min(NODE_HISTORY_LEN, int(prev.get("streak") or 1)))
+                hist = "0" * (NODE_HISTORY_LEN - prev_streak) + "1" * prev_streak
+        hist = (hist + "1")[-NODE_HISTORY_LEN:]
+        m["hist"] = hist.rjust(NODE_HISTORY_LEN, "0")
+
+
 def write_subscription(alive_proxies: list[dict], alive_meta: list[dict], dest: Path, generated_at: str, title: str = "NodePulse 自动收集订阅") -> None:
     names = [p["name"] for p in alive_proxies]
     meta_by_name = {m["name"]: m for m in alive_meta}
@@ -2632,6 +2657,7 @@ def main() -> int:
     ))}
     alive_meta.sort(key=lambda m: rank[m["name"]])
     alive_proxies.sort(key=lambda p: rank.get(p.get("name"), 10**9))
+    attach_node_history(alive_meta, old_snapshot)
 
     generated_at = now_cst().isoformat(timespec="seconds")
     history: list[dict] = [h for h in (old_snapshot.get("history") or []) if isinstance(h, dict) and h.get("t")]

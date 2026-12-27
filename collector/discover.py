@@ -181,6 +181,31 @@ def load_auto() -> list[dict]:
         return []
 
 
+def prune_dead_auto_sources(existing: list[dict], dry_run: bool = False) -> list[dict]:
+    """Drop auto sources that permanently return 404/410; keep transient failures."""
+    kept: list[dict] = []
+    removed: list[str] = []
+    for src in existing:
+        name, url = str(src.get("name") or ""), str(src.get("url") or "")
+        if not url:
+            removed.append(name or "(unnamed)")
+            continue
+        _rows, info = C.fetch_source({"name": name or "auto", "url": url}, timeout=20)
+        if info.get("ok"):
+            kept.append(src)
+            continue
+        err = str(info.get("error") or "")
+        if re.search(r"\b(404|410)\b", err) or "Not Found" in err:
+            removed.append(name or url)
+        else:
+            kept.append(src)
+    if removed:
+        print(f"prune dead auto sources: {', '.join(removed)}", flush=True)
+        if not dry_run:
+            AUTO_FILE.write_text(json.dumps(kept, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    return kept
+
+
 def clean_repo_field(it: dict) -> dict | None:
     repo = str(it.get("full_name") or "").strip()
     if not repo or "/" not in repo:
@@ -355,7 +380,7 @@ def main() -> int:
             return 2
         mihomo_bin = found
 
-    existing = load_auto()
+    existing = prune_dead_auto_sources(load_auto(), dry_run=args.dry_run)
     known: set[str] = set()
     for s in C.SOURCES:
         r = repo_of_url(s.get("url", "")) or str(s.get("name", "")).lower()
