@@ -45,7 +45,7 @@ NodePulse 是一个自动刷新的免费节点站：每 30 分钟从 300+ 个公
 12. 自动发现新源：`collector/discover.py` + `collector/discover_web.py` + `.github/workflows/discover.yml` 每 8 小时（北京时间约 10:23 / 18:23 / 02:23）跑一次：
    - **GitHub 源**：仓库搜索（常见中英文关键词/topic，最近 60 天推送）+ 代码搜索（常见订阅文件名），跳过已有源；对候选仓库抓树挑最多 3 个订阅文件，用同一套解析器清洗，再把每份文件的抽样 30 个节点交给 Mihomo 实测；有效节点 ≥ 15 且抽样存活 ≥ 2（存活率 ≥ 5% 或存活 ≥ 5）的文件才写入 `collector/sources_auto.json`。
    - **非 GitHub 网页源**：从 `collector/web_candidates.json` 站点种子、Bing 公开搜索结果和现有网页源的外链里收集候选站点，自动识别「固定订阅直链」或「每日带日期文章 + 当日订阅链接」并反推 `article_pattern` / `sub_pattern`，走与采集器相同的解析/去重/Mihomo 抽样探活门槛后写入 `collector/sources_web_auto.json`；停更（文章超 3 天）、文章失效或 404/410 的自动网页源会被自动清理。当前自动发现并通过门槛的新站：NodeToolbox（`nodetoolbox.net/free-nodes/`）、ClashSuburl（`clashsuburl.com/free-nodes/`）。
-   - 发现流程的变更会自动提交、镜像三端并派发一次 refresh；目前总源数 338（291 内置 + 37 GitHub 自动 + 8 手工网页 + 2 自动网页）。
+   - 发现流程的变更会自动提交、镜像三端并派发一次 refresh；目前总源数 352（291 内置 + 44 GitHub 自动 + 8 手工网页 + 9 自动网页）。
 
 ## 页面
 
@@ -429,7 +429,8 @@ python3 collector/discover_web.py --mihomo /path/to/mihomo --max-candidates 30 -
 - **节点级延迟趋势**：`attach_node_history()` 在原有 48 轮 `hist` 存活位串之外新增对齐的 48 项 `lat` 延迟历史数组（0 表示当轮未存活或无采样；旧快照没有 `lat` 时从 0 开始，绝不伪造历史，随每轮刷新补齐）；体检弹窗新增「近 24h 延迟趋势」48 柱迷你图（按延迟分 fast / mid / slow 配色，悬停看时间与延迟，显示采样点/最低/平均/最高；不足 8 个点时提示从 v0.9.0 起记录）。
 - **固定 sing-box 配置订阅**：`collect.py` 新增 `singbox_outbound()` / `write_singbox_config()` 每轮生成 `site/singbox.json`，与浏览器端定制构建器同构：`selector` PROXY、`AUTO` + 各地区 `urltest`、mixed 入站 127.0.0.1:2080、`domain_suffix:["cn"]` 直连 + final PROXY，支持 9 类协议并跳过 wireguard / snell；订阅页新增固定地址卡片（复制地址 / 下载，显示可用协议节点数），`refresh.yml` 提交文件与 fallback 同步包含 `singbox.json`。线上地址 `https://nodepulse.badhope.top/singbox.json`。
 - **单节点配置复制**：体检弹窗按钮升级为动作组：除标准分享链接（6 类协议）外新增「复制 Clash 单节点配置」（所有协议，完整最小可用 Clash 配置）与「复制 sing-box 单节点配置」（sing-box 支持协议，完整最小可用 sing-box JSON），沿用 `proxies.json` 按需加载，原复制/分享行为保留。
-- **验证**：Python 历史连续性单测（旧 hist/lat 对齐、旧快照补 0、新节点 47×0+当前）；`write_singbox_config` 当前 186 个存活节点生成 185 个（跳过 1 个 wireguard）/ 53 地区，`sing-box check` 通过；合成 9 类协议配置通过；本地 Playwright 验证新订阅卡片/数量/下载链接、延迟趋势 48 柱、三个单节点复制按钮且复制出的 Clash 配置过 `mihomo -t`、sing-box 配置过 `sing-box check`，桌面/390px 无溢出 0 报错；待 Actions 刷新部署线上验收。
+- **验证**：Python 历史连续性单测（旧 hist/lat 对齐、旧快照补 0、新节点 47×0+当前）；`write_singbox_config` 186 个存活节点生成 185 个（跳过 1 个 wireguard）/ 53 地区，`sing-box check` 通过；合成 9 类协议配置通过；本地 Playwright 验证新订阅卡片/数量/下载链接、延迟趋势 48 柱、三个单节点复制按钮且复制出的 Clash 配置过 `mihomo -t`、sing-box 配置过 `sing-box check`，桌面/390px 无溢出 0 报错。
+- **线上验收**：push 触发 refresh run 52141335689 success（01:26 快照，190 存活 / 338 源，`singbox.json` 243 outbounds 通过 `sing-box check`）；随后定时 Discover run 52141578948 自动新增 7 个 GitHub 源 + 7 个网页源（web/nodeclash.com、clashnode.cc、freeclash.cc、nodefree.cc、freev2ray.net、v2rayfree.org、clashfree.cc），总源 352（291 内置 + 44 GitHub 自动 + 8 手工网页 + 9 自动网页）；其触发的 refresh run 52142203550 success（33m12s，02:00 快照，183 存活 / 352 源全部 ok / 17 个网页源全部 ok，web/nodeclash.com 等自动源解析出数千条候选）。线上 Playwright：footer/data.json v0.9.0、352 源、183 存活、全部节点 `lat` 为 48 项（1–2 个非零采样，随轮次补齐）、`singbox.json` 236 outbounds（180 个支持节点 + 55 个分组 + DIRECT）通过 `sing-box check`、弹窗延迟趋势 48 柱（首条 2 亮 46 暗）与单节点 Clash/sing-box 复制按钮可用、桌面与 390px 全视图 0 报错 0 横向溢出；Android 壳保持 v0.8.0。三端 main 均同步。
 
 ### v0.8.0 · 2026-12-27
 
