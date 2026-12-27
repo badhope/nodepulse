@@ -11,7 +11,7 @@ NodePulse 是一个自动刷新的免费节点站：每 30 分钟从 300+ 个公
 - 纯净优先订阅（纯净度 B 级及以上）：https://nodepulse.badhope.top/clash-pure.yaml
 - 通用链接订阅（Base64，v2rayN / Shadowrocket / NekoBox 等）：https://nodepulse.badhope.top/v2ray.txt
 - 安卓客户端 APK：https://github.com/badhope/nodepulse/releases/latest/download/nodepulse-android.apk （说明见页面「安卓端」）
-- 版本：v0.6.0
+- 版本：v0.6.1
 
 ## 它做什么
 
@@ -414,6 +414,10 @@ GITHUB_TOKEN=... python3 collector/discover.py --mihomo /path/to/mihomo --max-ca
 这些节点来自公开网络，不属于本项目，也不保证长期可用。NodePulse 只做收集、去重与延迟探测，不托管、不运营任何节点。
 
 ## 更新记录
+
+### v0.6.1 · 2026-12-27
+
+- **失败源重试**：v0.6.0 的 10:33 刷新遇到 GitHub raw 对共享出口的瞬时 `503 Backend.max_conn reached`，324 源中有 81 个一次失败。现在主流程首轮结束后会对失败源按顺序间隔 0.6s 重试一次（`collect_source` 复用），并加强 `_HTTP` Retry（total/status=3、backoff 1.2）；既保留源健康透明，也不把瞬时 503 当成死源。
 
 ### v0.6.0 · 2026-12-27
 

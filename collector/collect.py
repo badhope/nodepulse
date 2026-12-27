@@ -597,7 +597,7 @@ REGION_ORDER = [
     "RU", "IN", "TR", "BR", "UA", "ES", "IT", "PL", "MX", "SE", "CH", "FI",
     "AR", "VN", "TH", "MY", "PH", "ID", "AE", "CN", "XX",
 ]
-VERSION = "v0.6.0"
+VERSION = "v0.6.1"
 LITE_COUNT = 30
 GEO_LOOKUP_LIMIT = 300
 EXIT_CHECK_PER_REGION = 25
@@ -1137,7 +1137,7 @@ def decode_possible_base64(text: str) -> str | None:
 # 连接复用 + 自动重试交给 requests / urllib3.Retry：raw.githubusercontent.com 并发拉取时偶发 503
 # "Backend.max_conn reached"，原先手写的 3 次循环退避现在由 Retry(status_forcelist + backoff_factor) 处理。
 _HTTP_RETRY = Retry(
-    total=2, connect=2, read=2, status=2, backoff_factor=1.5,
+    total=3, connect=2, read=2, status=3, backoff_factor=1.2,
     status_forcelist=(500, 502, 503, 504), allowed_methods=frozenset(["GET"]), raise_on_status=False,
 )
 _HTTP = requests.Session()
@@ -2517,6 +2517,21 @@ def main() -> int:
             rows_by_source.append(rows)
             source_infos.append(info)
             print(f"source {info['name']}: ok={info['ok']} count={info['count']} {('err=' + info['error']) if info['error'] else ''}")
+
+    # raw.githubusercontent.com 在大量并发/共享出口时偶发 `503 Backend.max_conn reached`；
+    # 首轮失败的源按顺序带短暂间隔重试一次，避免把瞬时 503 当成死源（刷新耗时足够覆盖这几十秒）。
+    failed = [(i, s) for i, (s, info) in enumerate(zip(SOURCES, source_infos)) if not info["ok"]]
+    if failed:
+        print(f"retrying {len(failed)} failed sources once sequentially…", flush=True)
+        recovered = 0
+        for i, s in failed:
+            time.sleep(0.6)
+            rows, info = collect_source(s, timeout=25)
+            if info["ok"]:
+                rows_by_source[i] = rows
+                source_infos[i] = info
+                recovered += 1
+        print(f"retry pass: recovered {recovered}/{len(failed)} sources", flush=True)
 
     if not any(info["ok"] for info in source_infos):
         print("all sources failed — keeping previous site files", file=sys.stderr)
