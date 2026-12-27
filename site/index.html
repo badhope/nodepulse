@@ -208,7 +208,15 @@
   .node-hist { display: flex; align-items: center; gap: 7px; margin-top: 8px; font-size: 11px; color: var(--muted); }
   .node-hist b { color: var(--ink-soft); font-weight: 700; font-variant-numeric: tabular-nums; }
   .dlg-share { margin-top: 12px; }
+  .dlg-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+  .dlg-actions .dlg-share { margin-top: 0; }
   .kv dd .hist { margin-top: 4px; }
+  .lat-trend { display: flex; align-items: flex-end; gap: 2px; height: 34px; margin-top: 6px; max-width: 360px; }
+  .lat-trend i { flex: 1 1 0; min-width: 2px; border-radius: 2px 2px 0 0; background: rgba(23, 53, 45, .12); }
+  .lat-trend i.off { height: 4px !important; opacity: .55; }
+  .lat-trend i.on.fast { background: var(--green); }
+  .lat-trend i.on.mid { background: var(--gold); }
+  .lat-trend i.on.slow { background: var(--accent); }
   .server { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: right; }
   .svc-line { display: flex; align-items: center; gap: 6px; margin-top: 9px; font-size: 11px; color: var(--muted); flex-wrap: wrap; line-height: 1.5; }
   .svc-line b { color: var(--ink-soft); font-weight: 700; }
@@ -917,6 +925,16 @@
             <a class="btn btn-plain btn-sm" href="v2ray.txt" download>下载</a>
           </div>
         </div>
+        <div class="fmt-row">
+          <div class="fmt-info">
+            <b>sing-box 配置 · singbox.json</b>
+            <span>由当轮存活节点生成的 sing-box JSON（<span id="fmt-singbox-count">—</span> 个可用协议节点，PROXY / AUTO / 地区分组 + 国内域名直连），适合 sing-box、Karing、NekoBox 等导入配置；不支持的 wireguard / snell 会自动跳过。地址：https://nodepulse.badhope.top/singbox.json</span>
+          </div>
+          <div class="fmt-actions">
+            <button class="btn btn-plain btn-sm" id="fmt-copy-singbox" type="button">复制地址</button>
+            <a class="btn btn-plain btn-sm" href="singbox.json" download>下载</a>
+          </div>
+        </div>
       </div>
     </div>
 
@@ -1097,7 +1115,7 @@
       </details>
       <details>
         <summary>节点下方的 24h 小竖条是什么？怎么分享单个节点？</summary>
-        <p>小竖条是节点自己的近 24 小时可用记录：每 30 分钟一轮、共 48 格，亮起代表当轮存活，比「连存轮数」更直观。打开「体检详情」后可以点「复制分享链接」，按当前配置生成标准分享链接（支持 vless / vmess / trojan / ss / hysteria2 / tuic）；http / socks5 / wireguard 等协议不提供单节点分享。</p>
+        <p>小竖条是节点自己的近 24 小时可用记录：每 30 分钟一轮、共 48 格，亮起代表当轮存活，比「连存轮数」更直观。打开「体检详情」还能看到近 24 小时延迟趋势（从 v0.9.0 起逐轮记录，48 轮后完整），并可复制标准分享链接（支持 vless / vmess / trojan / ss / hysteria2 / tuic）、单节点 Clash 配置（所有协议）或单节点 sing-box 配置（sing-box 支持协议）；http / socks5 / wireguard 等协议不提供标准分享链接。</p>
       </details>
       <details>
         <summary>「只看收藏」和「本轮新增」是什么意思？</summary>
@@ -1109,7 +1127,7 @@
       </details>
       <details>
         <summary>怎么同时筛选多个地区/协议？定制订阅能导出什么格式？</summary>
-        <p>节点页的地区与协议筛选都是多选菜单：点开勾选多个地区或协议（也可直接点地区胶囊切换选中），菜单内可一键清空；当前筛选会写进地址栏 hash（如 <code>region=美国,日本&amp;type=vless,vmess</code>），复制链接即可分享同一组条件。订阅页的「定制订阅」支持导出 Clash / Mihomo YAML 和 sing-box JSON：sing-box 版会生成 selector（PROXY）、urltest（AUTO 与各地区分组）、mixed 入站 127.0.0.1:2080 和国内域名直连规则，暂不支持 wireguard / snell 等节点并会在生成时提示跳过数量。</p>
+        <p>节点页的地区与协议筛选都是多选菜单：点开勾选多个地区或协议（也可直接点地区胶囊切换选中），菜单内可一键清空；当前筛选会写进地址栏 hash（如 <code>region=美国,日本&amp;type=vless,vmess</code>），复制链接即可分享同一组条件。订阅页的「定制订阅」支持导出 Clash / Mihomo YAML 和 sing-box JSON；另外每轮还会固定生成一份全量 <code>singbox.json</code>（地址 <code>https://nodepulse.badhope.top/singbox.json</code>，可直接下载或复制地址），同样包含 selector（PROXY）、urltest（AUTO 与各地区分组）、mixed 入站 127.0.0.1:2080 和国内域名直连规则，暂不支持 wireguard / snell 等节点并会在生成提示里显示跳过数量。</p>
       </details>
       <details>
         <summary>安卓客户端是什么？怎么更新？</summary>
@@ -1267,7 +1285,7 @@
       <div class="sources" id="sources"></div>
     </div>
     <div class="footer-right">
-      <strong>NodePulse · v0.8.0</strong><br>
+      <strong>NodePulse · v0.9.0</strong><br>
       定时刷新 · 不做登录 · 不保存访客数据<br>
       免费公共节点有风险，请自行判断。
     </div>
@@ -1293,6 +1311,7 @@ const LITE_URL = BASE_URL + "/clash-lite.yaml";
 const STABLE_URL = BASE_URL + "/clash-stable.yaml";
 const PURE_URL = BASE_URL + "/clash-pure.yaml";
 const V2RAY_URL = BASE_URL + "/v2ray.txt";
+const SINGBOX_URL = BASE_URL + "/singbox.json";
 const PAGE_SIZE = 60;
 const CHECK_PAGE_SIZE = 50;
 const SERVICES = [
@@ -2232,6 +2251,39 @@ function histBar(n) {
   wrap.title = `近 24 小时（48 轮）：存活 ${cnt}/48 轮 · ${Math.round(cnt * 100 / 48)}%`;
   return wrap;
 }
+function nodeLat(n) {
+  const arr = n && Array.isArray(n.lat) ? n.lat.slice(-48) : [];
+  const vals = arr.map(v => Number.isFinite(Number(v)) && Number(v) > 0 ? Math.round(Number(v)) : 0);
+  while (vals.length < 48) vals.unshift(0);
+  return vals;
+}
+function latBar(n) {
+  const lat = nodeLat(n);
+  const wrap = document.createElement("span"); wrap.className = "lat-trend";
+  const vals = lat.filter(v => v > 0);
+  if (!vals.length) return wrap;
+  const max = Math.max(...vals);
+  const hist = Array.isArray(data.history) ? data.history : [];
+  for (let i = 0; i < 48; i++) {
+    const v = lat[i];
+    const b = document.createElement("i");
+    if (v > 0) {
+      b.className = "on " + (v < 120 ? "fast" : v < 250 ? "mid" : "slow");
+      b.style.height = Math.max(14, Math.round(Math.sqrt(v / max) * 92)) + "%";
+      let ts = "";
+      if (hist.length >= 48) {
+        const h = hist[hist.length - 48 + i];
+        if (h && h.t) ts = String(h.t).slice(11, 16) + " · ";
+      }
+      b.title = `${ts}${v} ms`;
+    } else {
+      b.className = "off";
+      b.title = "无延迟采样 / 当轮未存活";
+    }
+    wrap.appendChild(b);
+  }
+  return wrap;
+}
 function b64Text(s) {
   const bytes = new TextEncoder().encode(s);
   let bin = "";
@@ -2347,6 +2399,28 @@ function proxyToShareLink(p) {
 }
 
 /* ===== 体检详情弹窗 ===== */
+function nodeClashConfig(p) {
+  const name = String(p.name || "node");
+  const cfg = {
+    "mixed-port": 7890, "allow-lan": false, "bind-address": "127.0.0.1", "mode": "rule",
+    "log-level": "warning", "ipv6": false, "proxies": [p],
+    "proxy-groups": [{ "name": "PROXY", "type": "select", "proxies": [name] }],
+    "rules": ["MATCH,PROXY"],
+  };
+  const stamp = new Date().toLocaleString("zh-CN", { hour12: false });
+  return `# NodePulse 单节点 Clash 配置 · ${name}\n# 生成时间: ${stamp}\n# 来源: ${BASE_URL}/ · 公共节点仅供临时使用，不要登录敏感账号\n` + toYaml(cfg) + "\n";
+}
+function nodeSingboxConfig(p) {
+  const out = sbOutbound(p);
+  if (!out) return "";
+  const cfg = {
+    log: { level: "warn" },
+    inbounds: [{ type: "mixed", tag: "mixed-in", listen: "127.0.0.1", listen_port: 2080 }],
+    outbounds: [out, { type: "direct", tag: "DIRECT" }],
+    route: { final: out.tag, auto_detect_interface: true },
+  };
+  return JSON.stringify(cfg, null, 2) + "\n";
+}
 function openNodeDialog(n) {
   const dlg = el("node-dialog");
   const title = el("dlg-title");
@@ -2392,27 +2466,49 @@ function openNodeDialog(n) {
     const dd = row("近 24 小时存活", `${cnt} / 48 轮（${Math.round(cnt * 100 / 48)}%）`);
     dd.appendChild(document.createElement("br")); dd.appendChild(histBar(n));
   }
+  const latArr = nodeLat(n), latVals = latArr.filter(v => v > 0);
+  if (latVals.length) {
+    const lmin = Math.min(...latVals), lmax = Math.max(...latVals);
+    const lavg = Math.round(latVals.reduce((a, b) => a + b, 0) / latVals.length);
+    const dd = row("近 24h 延迟趋势", `${latVals.length} / 48 个采样点`, `当前 ${n.delay_ms} ms · 最低 ${lmin} · 平均 ${lavg} · 最高 ${lmax} ms`);
+    dd.appendChild(document.createElement("br")); dd.appendChild(latBar(n));
+    if (latVals.length < 8) {
+      const hint = document.createElement("small");
+      hint.textContent = "延迟历史自 v0.9.0 起逐轮记录，随刷新补齐 48 轮";
+      dd.appendChild(document.createElement("br")); dd.appendChild(hint);
+    }
+  }
   row("协议 / 服务器", `${n.type || "proxy"} · ${n.server}:${n.port}`);
   body.appendChild(kv);
-  if (SHARE_TYPES.has(String(n.type || "").toLowerCase())) {
-    const shareBtn = document.createElement("button"); shareBtn.type = "button"; shareBtn.className = "btn btn-ghost dlg-share"; shareBtn.textContent = "复制分享链接";
-    shareBtn.addEventListener("click", async () => {
-      shareBtn.disabled = true; shareBtn.textContent = "正在生成…";
+  const actions = document.createElement("div"); actions.className = "dlg-actions";
+  const addCopyBtn = (label, build, okMsg, failPrefix) => {
+    const btn = document.createElement("button"); btn.type = "button"; btn.className = "btn btn-ghost dlg-share"; btn.textContent = label;
+    btn.addEventListener("click", async () => {
+      btn.disabled = true; btn.textContent = "正在生成…";
       try {
         const proxies = await loadProxies();
         const p = proxies.find(x => x.name === n.name);
-        const link = p ? proxyToShareLink(p) : "";
-        if (!link) throw new Error("缺少节点配置");
-        await copyText(link, "分享链接已复制", "复制失败，请手动复制");
-        shareBtn.textContent = "已复制分享链接";
-        setTimeout(() => { shareBtn.textContent = "复制分享链接"; shareBtn.disabled = false; }, 1200);
+        if (!p) throw new Error("缺少节点配置");
+        const text = build(p);
+        if (!text) throw new Error("当前协议无法生成");
+        await copyText(text, okMsg, "复制失败，请手动复制");
+        btn.textContent = "已复制";
+        setTimeout(() => { btn.textContent = label; btn.disabled = false; }, 1200);
       } catch (e) {
-        showToast("生成分享链接失败：" + (e.message || "请稍后重试"));
-        shareBtn.textContent = "复制分享链接"; shareBtn.disabled = false;
+        showToast(`${failPrefix}：` + (e.message || "请稍后重试"));
+        btn.textContent = label; btn.disabled = false;
       }
     });
-    body.appendChild(shareBtn);
+    actions.appendChild(btn);
+  };
+  if (SHARE_TYPES.has(String(n.type || "").toLowerCase())) {
+    addCopyBtn("复制分享链接", p => proxyToShareLink(p), "分享链接已复制", "生成分享链接失败");
   }
+  addCopyBtn("复制 Clash 单节点配置", p => nodeClashConfig(p), "单节点 Clash 配置已复制", "生成 Clash 配置失败");
+  if (SINGBOX_TYPES.has(String(n.type || "").toLowerCase())) {
+    addCopyBtn("复制 sing-box 单节点配置", p => nodeSingboxConfig(p), "单节点 sing-box 配置已复制", "生成 sing-box 配置失败");
+  }
+  if (actions.children.length) body.appendChild(actions);
   const sub = document.createElement("div"); sub.className = "dlg-sub";
   sub.textContent = `服务连通 ${Array.isArray(n.svc) ? n.svc.length : 0} / ${SERVICES.length}`;
   body.appendChild(sub);
@@ -2673,10 +2769,12 @@ function renderPresetCounts() {
   const stableN = nodes.filter(n => Number(n.streak || 1) >= 2).length;
   const pureN = nodes.filter(n => typeof n.purity === "number" && n.purity >= 60).length;
   const liteN = Math.min(30, nodes.length);
-  const a = el("fmt-stable-count"), b = el("fmt-pure-count"), c = el("fmt-lite-count");
+  const sbN = nodes.filter(n => SINGBOX_TYPES.has(String(n.type || "").toLowerCase())).length;
+  const a = el("fmt-stable-count"), b = el("fmt-pure-count"), c = el("fmt-lite-count"), d = el("fmt-singbox-count");
   if (a) a.textContent = String(stableN);
   if (b) b.textContent = String(pureN);
   if (c) c.textContent = String(liteN);
+  if (d) d.textContent = String(sbN);
 }
 function render() {
   updateFavCount();
@@ -3109,6 +3207,7 @@ el("fmt-copy-stable").addEventListener("click", () => copyText(STABLE_URL, "稳�
 el("fmt-copy-pure").addEventListener("click", () => copyText(PURE_URL, "纯净优先订阅地址已复制", "纯净优先：" + PURE_URL));
 el("fmt-copy-lite").addEventListener("click", () => copyText(LITE_URL, "轻量订阅地址已复制", "轻量订阅：" + LITE_URL));
 el("fmt-copy-v2ray").addEventListener("click", () => copyText(V2RAY_URL, "通用订阅地址已复制", "通用订阅：" + V2RAY_URL));
+el("fmt-copy-singbox").addEventListener("click", () => copyText(SINGBOX_URL, "sing-box 配置地址已复制", "sing-box 配置：" + SINGBOX_URL));
 el("cf-generate").addEventListener("click", generateCustomSubscription);
 el("cf-download").addEventListener("click", downloadCustomSubscription);
 el("cf-copy").addEventListener("click", () => { if (!customOutput) { showToast("请先生成定制配置"); return; } copyText(customOutput, `定制 ${customExt === "json" ? "JSON" : "YAML"} 已复制`, "复制失败，请在预览框里手动全选复制"); });

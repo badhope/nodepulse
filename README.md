@@ -10,8 +10,9 @@ NodePulse 是一个自动刷新的免费节点站：每 30 分钟从 300+ 个公
 - 稳定优先订阅（连存 ≥ 2 轮）：https://nodepulse.badhope.top/clash-stable.yaml
 - 纯净优先订阅（纯净度 B 级及以上）：https://nodepulse.badhope.top/clash-pure.yaml
 - 通用链接订阅（Base64，v2rayN / Shadowrocket / NekoBox 等）：https://nodepulse.badhope.top/v2ray.txt
+- sing-box 固定配置：https://nodepulse.badhope.top/singbox.json
 - 安卓客户端 APK：https://github.com/badhope/nodepulse/releases/latest/download/nodepulse-android.apk （v0.8.0，说明见页面「安卓端」）
-- 版本：v0.8.0
+- 版本：v0.9.0
 
 ## 它做什么
 
@@ -37,8 +38,9 @@ NodePulse 是一个自动刷新的免费节点站：每 30 分钟从 300+ 个公
    - `clash-stable.yaml`：只保留连续存活 ≥ 2 轮的节点；
    - `clash-pure.yaml`：只保留纯净度 B 级及以上（≥60 分）的节点；
    - `v2ray.txt`：Base64 编码的通用分享链接（vless / vmess / trojan / ss / hysteria2 / tuic，跳过 wireguard 与裸 http/socks）；
+   - `singbox.json`：固定地址的 sing-box JSON 配置（PROXY selector / AUTO 与各地区 urltest / mixed 入站 127.0.0.1:2080 / 国内域名直连 + final PROXY；支持 vless / vmess / trojan / ss / hysteria2 / tuic / http / socks / anytls，自动跳过 wireguard / snell）；
    - `proxies.json`：仅页面「定制订阅」按需读取的原始节点配置（不在首页内嵌）。
-10. 写入 `site/data.json`（含源状态、节点明细、连续存活轮数、体检汇总和最近 48 次 / 24 小时存活历史），同时把快照嵌入 `site/index.html`，页面即使不能 `fetch` 也能先显示上一轮结果。
+10. 写入 `site/data.json`（含源状态、节点明细、连续存活轮数、节点级 `hist` 48 轮存活与 `lat` 48 轮延迟历史、体检汇总和最近 48 次 / 24 小时存活历史），同时把快照嵌入 `site/index.html`，页面即使不能 `fetch` 也能先显示上一轮结果。
 11. 刷新时钟：只用 GitHub Actions 自带的 `schedule`（cron `7,37 * * * *`，每 30 分钟一轮），把运行摘要写进 Actions 页面并把 `site/` 发布到 GitHub Pages；不占用任何外部服务器。GitHub 免费调度在高峰期可能延迟或跳过，页面顶部会如实显示上次刷新时间；每次刷新提交后 workflow 会用仓库 Secrets 把 `main` 自动镜像到 Gitee / GitCode。
 12. 自动发现新源：`collector/discover.py` + `collector/discover_web.py` + `.github/workflows/discover.yml` 每 8 小时（北京时间约 10:23 / 18:23 / 02:23）跑一次：
    - **GitHub 源**：仓库搜索（常见中英文关键词/topic，最近 60 天推送）+ 代码搜索（常见订阅文件名），跳过已有源；对候选仓库抓树挑最多 3 个订阅文件，用同一套解析器清洗，再把每份文件的抽样 30 个节点交给 Mihomo 实测；有效节点 ≥ 15 且抽样存活 ≥ 2（存活率 ≥ 5% 或存活 ≥ 5）的文件才写入 `collector/sources_auto.json`。
@@ -50,11 +52,11 @@ NodePulse 是一个自动刷新的免费节点站：每 30 分钟从 300+ 个公
 - 纸色与墨绿、衬线标题的单文件静态页面，不依赖任何前端框架；整理成「平台」布局：吸顶顶栏 + 八个视图（`#overview` 总览 / `#nodes` 节点 / `#regions` 地区 / `#check` 体检 / `#subscribe` 订阅 / `#ipcheck` IP 自检 / `#download` 安卓端 / `#faq` 问答），用 hash 路由切换，移动端页签横向滚动，安卓手机访问时顶部会提示下载安卓客户端。
 - 顶栏常驻品牌、页签、自动采集状态（上次刷新相对时间，超过 2 小时标红）与「↻ 刷新」按钮；每 5 分钟自动重新读取 `data.json`。
 - 总览：五张 KPI（当前存活 + 存活率/累计收集/本轮新增与掉线、连存 2 轮+、平均纯净分、覆盖地区、平均延迟）、源健康（正常/失败源数量）、常用操作（一键导入 Clash / 复制订阅 / 下载 clash.yaml / 复制轻量订阅 / 查看体检）、存活趋势条（最近 24 小时 / 48 次采集，悬停看时间与数量）、地区分布胶囊（点一下直接跳到节点视图并带上该地区筛选，右上角「按地区看 →」进地区视图）、纯净度分布（A/B/C/D 横条，点击按等级筛选）、服务连通胶囊（点一下按服务筛选）、最干净的 6 个节点、快照概况。
-- 节点：地区与协议筛选改为多选菜单（勾选多个地区/协议、显示计数、可一键清空，菜单内即选即筛，hash 用逗号拼接如 `region=美国,日本&type=vless,vmess`）；顶部「按场景直接选」（AI 助手 / 看流媒体 / 社交通 / 高纯净 / 稳字优先 / 低延迟 / 本轮新增，点一下筛出对应节点并给出 Top 3 推荐卡，可复制节点名或打开体检）；搜索（名称 / 地区 / IP / ASN / 协议 / 服务）、地区 / 协议 / 纯净度 / 稳定度 / 国内估算上限筛选与排序、单节点本地收藏（☆/★，仅 localStorage）与「只看收藏」；当前筛选汇总条可一键清空；卡片显示「连存 N 轮」/「本轮新增」、纯净度徽章、近 24 小时 48 格存活小竖条（悬停看存活轮数/百分比）、「可通 8/12 · Google / YouTube …」摘要，点击卡片或「体检详情」弹出体检弹窗（出口 IP、出口地区、IP 类型、ISP / ASN、欺诈分、纯净度、延迟、连存轮数、近 24 小时存活条、协议与服务器、单节点「复制分享链接」、12 项服务连通明细，地区不一致时单独提示）。
+- 节点：地区与协议筛选改为多选菜单（勾选多个地区/协议、显示计数、可一键清空，菜单内即选即筛，hash 用逗号拼接如 `region=美国,日本&type=vless,vmess`）；顶部「按场景直接选」（AI 助手 / 看流媒体 / 社交通 / 高纯净 / 稳字优先 / 低延迟 / 本轮新增，点一下筛出对应节点并给出 Top 3 推荐卡，可复制节点名或打开体检）；搜索（名称 / 地区 / IP / ASN / 协议 / 服务）、地区 / 协议 / 纯净度 / 稳定度 / 国内估算上限筛选与排序、单节点本地收藏（☆/★，仅 localStorage）与「只看收藏」；当前筛选汇总条可一键清空；卡片显示「连存 N 轮」/「本轮新增」、纯净度徽章、近 24 小时 48 格存活小竖条（悬停看存活轮数/百分比）、「可通 8/12 · Google / YouTube …」摘要，点击卡片或「体检详情」弹出体检弹窗（出口 IP、出口地区、IP 类型、ISP / ASN、欺诈分、纯净度、延迟、连存轮数、近 24 小时存活条、近 24 小时延迟趋势、协议与服务器、单节点「复制分享链接 / 复制 Clash 单节点配置 / 复制 sing-box 单节点配置」、12 项服务连通明细，地区不一致时单独提示）。
 - 地区：四张概况卡（覆盖地区 / 节点最多 / 国内估算最低 / 纯净分最高），地区卡片额外显示本轮新增数，可按节点数、平均延迟、平均纯净分、名称排序；每张地区卡片展示节点数、平均延迟、最低延迟、平均纯净分、平均可通服务数、A 级与地区不一致数量，点卡片直接跳到节点视图并带上该地区筛选。
 - 体检：已测出口 / 平均纯净分 / A 级纯净 / 地区不一致四项指标，12 项服务连通进度条（点击按服务筛选排行），纯净度排行（可按纯净度从高到低 / 从低到高 / 延迟从低到高 / 可通服务从多到少排序，可按等级、服务、只看地区不一致筛选，分页 50 条），以及「节点名与出口地区对不上」清单（点胶囊看体检）。
 - 视图筛选状态写入 hash 查询串，可分享、可收藏、可前进后退：`#nodes?region=美国,日本&type=vless,vmess&grade=A&service=chatgpt&streak=2&sort=purity&q=…`、`#check?grade=A&service=netflix&sort=delay&mismatch=1`、`#regions?sort=delay`；点页签本身会回到默认筛选。
-- 订阅：固定订阅地址与「一键导入 Clash」（`clash://install-config?url=…`，支持 Clash Verge Rev / Clash Meta for Android / FlClash 等）及复制 / 下载按钮、轻量订阅（同样可一键导入）、三步导入说明、分组说明；新增更多订阅格式（stable / pure / v2ray.txt 的复制与下载）、浏览器端「定制订阅」（按地区/协议/连存/纯净度/数量筛选后，可选导出 Clash / Mihomo YAML 或 sing-box JSON：sing-box 版自动生成 selector（PROXY）、urltest（AUTO + 各地区）、mixed 入站 127.0.0.1:2080 与国内域名直连规则，跳过 wireguard / snell 等暂不支持协议并提示数量，下载对应文件或复制全文，不经过服务器）、按客户端分组的导入教程（安卓优先：FlClash / Clash Meta / 安卓客户端，其次桌面、iOS 与常见故障）。
+- 订阅：固定订阅地址与「一键导入 Clash」（`clash://install-config?url=…`，支持 Clash Verge Rev / Clash Meta for Android / FlClash 等）及复制 / 下载按钮、轻量订阅（同样可一键导入）、三步导入说明、分组说明；新增更多订阅格式（stable / pure / v2ray.txt / singbox.json 的复制与下载）、浏览器端「定制订阅」（按地区/协议/连存/纯净度/数量筛选后，可选导出 Clash / Mihomo YAML 或 sing-box JSON：sing-box 版自动生成 selector（PROXY）、urltest（AUTO + 各地区）、mixed 入站 127.0.0.1:2080 与国内域名直连规则，跳过 wireguard / snell 等暂不支持协议并提示数量，下载对应文件或复制全文，不经过服务器）、按客户端分组的导入教程（安卓优先：FlClash / Clash Meta / 安卓客户端，其次桌面、iOS 与常见故障）。
 - IP 自检：浏览器直连 `ipwho.is`（限流/失败时回退 `ipapi.is`），显示当前出口 IP、国家/地区（含中文名和国旗）、城市、ISP/ASN、IP 类型与检测来源；可选一个页面节点做对照，判断代理是否生效、出口地区是否一致；附带 WebRTC 出口泄露提示；说明本站不中转、不保存。
 - 安卓端：独立的下载页（不是下载订阅文件），提供固定下载地址 `https://github.com/badhope/nodepulse/releases/latest/download/nodepulse-android.apk`、版本/大小/兼容说明、三步安装教程、客户端做什么/不做什么与更新方式；壳内（v0.8.0）通过 `appVersion()` 桥与 UA 版本号检测新壳版本，发现过期时在页面底部弹出更新提示条（可跳外部浏览器下载 APK / 稍后），并支持保存 `.json` 定制订阅；与「一键导入 Clash」「定制订阅保存」「IP 自检」串联。
 - 问答：18 条常见问题（新增多选筛选与 Clash/sing-box 导出、自动发现与每日文章源新鲜度保护、收藏与本轮新增、24 小时存活条与单节点分享、IP 自检、安卓客户端、自动抓取频率与门槛、延迟口径与本地差异）。
@@ -99,6 +101,7 @@ site/clash-lite.yaml          轻量订阅：前 30 个最低延迟节点（自�
 site/clash-stable.yaml        稳定优先订阅：连存 ≥ 2 轮（自动生成）
 site/clash-pure.yaml          纯净优先订阅：纯净度 ≥ 60（自动生成）
 site/v2ray.txt                通用分享链接 Base64 订阅（自动生成）
+site/singbox.json             sing-box JSON 固定订阅配置（自动生成）
 site/proxies.json             定制订阅导出用的原始节点配置（自动生成）
 android/                      安卓 WebView 客户端工程（Gradle，Java）
 .github/workflows/refresh.yml 定时采集与 Pages 部署
@@ -420,6 +423,13 @@ python3 collector/discover_web.py --mihomo /path/to/mihomo --max-candidates 30 -
 这些节点来自公开网络，不属于本项目，也不保证长期可用。NodePulse 只做收集、去重与延迟探测，不托管、不运营任何节点。
 
 ## 更新记录
+
+### v0.9.0 · 2026-12-28
+
+- **节点级延迟趋势**：`attach_node_history()` 在原有 48 轮 `hist` 存活位串之外新增对齐的 48 项 `lat` 延迟历史数组（0 表示当轮未存活或无采样；旧快照没有 `lat` 时从 0 开始，绝不伪造历史，随每轮刷新补齐）；体检弹窗新增「近 24h 延迟趋势」48 柱迷你图（按延迟分 fast / mid / slow 配色，悬停看时间与延迟，显示采样点/最低/平均/最高；不足 8 个点时提示从 v0.9.0 起记录）。
+- **固定 sing-box 配置订阅**：`collect.py` 新增 `singbox_outbound()` / `write_singbox_config()` 每轮生成 `site/singbox.json`，与浏览器端定制构建器同构：`selector` PROXY、`AUTO` + 各地区 `urltest`、mixed 入站 127.0.0.1:2080、`domain_suffix:["cn"]` 直连 + final PROXY，支持 9 类协议并跳过 wireguard / snell；订阅页新增固定地址卡片（复制地址 / 下载，显示可用协议节点数），`refresh.yml` 提交文件与 fallback 同步包含 `singbox.json`。线上地址 `https://nodepulse.badhope.top/singbox.json`。
+- **单节点配置复制**：体检弹窗按钮升级为动作组：除标准分享链接（6 类协议）外新增「复制 Clash 单节点配置」（所有协议，完整最小可用 Clash 配置）与「复制 sing-box 单节点配置」（sing-box 支持协议，完整最小可用 sing-box JSON），沿用 `proxies.json` 按需加载，原复制/分享行为保留。
+- **验证**：Python 历史连续性单测（旧 hist/lat 对齐、旧快照补 0、新节点 47×0+当前）；`write_singbox_config` 当前 186 个存活节点生成 185 个（跳过 1 个 wireguard）/ 53 地区，`sing-box check` 通过；合成 9 类协议配置通过；本地 Playwright 验证新订阅卡片/数量/下载链接、延迟趋势 48 柱、三个单节点复制按钮且复制出的 Clash 配置过 `mihomo -t`、sing-box 配置过 `sing-box check`，桌面/390px 无溢出 0 报错；待 Actions 刷新部署线上验收。
 
 ### v0.8.0 · 2026-12-27
 

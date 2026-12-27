@@ -597,7 +597,7 @@ REGION_ORDER = [
     "RU", "IN", "TR", "BR", "UA", "ES", "IT", "PL", "MX", "SE", "CH", "FI",
     "AR", "VN", "TH", "MY", "PH", "ID", "AE", "CN", "XX",
 ]
-VERSION = "v0.8.0"
+VERSION = "v0.9.0"
 LITE_COUNT = 30
 NODE_HISTORY_LEN = 48  # 每 30 分钟一轮，48 轮 = 24 小时
 GEO_LOOKUP_LIMIT = 300
@@ -2167,11 +2167,13 @@ def streak_key(node: dict) -> str:
 
 
 def attach_node_history(alive_meta: list[dict], old_snapshot: dict) -> None:
-    """Attach a 48-bit per-node uptime history (last 24h, newest last) to each alive node.
+    """Attach 48-round per-node uptime + latency history (last 24h, newest last).
 
-    Existing node: append "1" to its previous bitstring; when the previous snapshot predates
-    this field, reconstruct the tail from `streak` so the first rollout stays truthful.
-    New node: zeros + current "1".
+    `hist` is a 48-char "0/1" string; `lat` is a 48-int list aligned with it
+    (0 = 无有效延迟采样 / 当轮未存活). Existing node: append current round;
+    when previous snapshot predates `hist`, reconstruct uptime tail from `streak`
+    (latency history cannot be reconstructed, so those earlier slots stay 0).
+    New node: zeros + current round.
     """
     prev_by_key = {
         streak_key(n): n
@@ -2180,16 +2182,30 @@ def attach_node_history(alive_meta: list[dict], old_snapshot: dict) -> None:
     }
     for m in alive_meta:
         prev = prev_by_key.get(streak_key(m))
-        hist = ""
+        prev_hist = ""
+        prev_lat: list[int] = []
         if prev:
             raw = prev.get("hist")
             if isinstance(raw, str) and raw and set(raw) <= {"0", "1"}:
-                hist = raw[-NODE_HISTORY_LEN:]
+                prev_hist = raw[-NODE_HISTORY_LEN:]
             else:
                 prev_streak = max(0, min(NODE_HISTORY_LEN, int(prev.get("streak") or 1)))
-                hist = "0" * (NODE_HISTORY_LEN - prev_streak) + "1" * prev_streak
-        hist = (hist + "1")[-NODE_HISTORY_LEN:]
-        m["hist"] = hist.rjust(NODE_HISTORY_LEN, "0")
+                prev_hist = "0" * (NODE_HISTORY_LEN - prev_streak) + "1" * prev_streak
+            raw_lat = prev.get("lat")
+            if isinstance(raw_lat, list):
+                prev_lat = [
+                    max(0, int(v)) if isinstance(v, (int, float)) and v > 0 else 0
+                    for v in raw_lat[-NODE_HISTORY_LEN:]
+                ]
+        prev_hist = prev_hist.rjust(NODE_HISTORY_LEN, "0")
+        prev_lat = ([0] * (NODE_HISTORY_LEN - len(prev_lat)) + prev_lat)[-NODE_HISTORY_LEN:]
+        # Keep latency only where the aligned uptime bit is 1; missing old data stays 0.
+        prev_lat = [prev_lat[i] if prev_hist[i] == "1" else 0 for i in range(NODE_HISTORY_LEN)]
+        hist = (prev_hist + "1")[-NODE_HISTORY_LEN:]
+        cur_delay = int(m.get("delay_ms") or 0)
+        lat = (prev_lat + [cur_delay if cur_delay > 0 else 0])[-NODE_HISTORY_LEN:]
+        m["hist"] = hist
+        m["lat"] = lat
 
 
 def write_subscription(alive_proxies: list[dict], alive_meta: list[dict], dest: Path, generated_at: str, title: str = "NodePulse 自动收集订阅") -> None:
@@ -2258,6 +2274,254 @@ def write_subscription(alive_proxies: list[dict], alive_meta: list[dict], dest: 
         "# 来源: 公开订阅源（GitHub + 非 GitHub 网站/每日文章）；公共节点不要登录敏感账号、不要输入密码/验证码/绑卡。\n"
     )
     dest.write_text(header + dump_yaml(cfg), encoding="utf-8")
+
+
+SINGBOX_TYPES = {"vless", "vmess", "trojan", "ss", "hysteria2", "tuic", "http", "socks5", "anytls"}
+
+
+def _sb_tls(p: dict, force_tls: bool = False) -> dict | None:
+    reality = p.get("reality-opts") if isinstance(p.get("reality-opts"), dict) else None
+    if not (force_tls or reality or p.get("tls")):
+        return None
+    tls: dict = {
+        "enabled": True,
+        "server_name": _sni(p),
+        "insecure": bool(p.get("skip-cert-verify")),
+    }
+    alpn = p.get("alpn")
+    if isinstance(alpn, list) and alpn:
+        tls["alpn"] = [str(x) for x in alpn]
+    fp = _fp(p)
+    if fp:
+        tls["utls"] = {"enabled": True, "fingerprint": fp}
+    if reality:
+        tls["reality"] = {
+            "enabled": True,
+            "public_key": str(reality.get("public-key") or ""),
+            "short_id": str(reality.get("short-id") or ""),
+        }
+    return tls
+
+
+def _sb_transport(p: dict) -> dict | None:
+    net = str(p.get("network") or "tcp").lower()
+    if net == "ws":
+        opts = p.get("ws-opts") if isinstance(p.get("ws-opts"), dict) else {}
+        tr: dict = {"type": "ws", "path": str(opts.get("path") or "/")}
+        headers = opts.get("headers") if isinstance(opts.get("headers"), dict) else {}
+        host = str(headers.get("Host") or headers.get("host") or "")
+        if host:
+            tr["headers"] = {"Host": host}
+        return tr
+    if net == "grpc":
+        opts = p.get("grpc-opts") if isinstance(p.get("grpc-opts"), dict) else {}
+        return {"type": "grpc", "service_name": str(opts.get("grpc-service-name") or "")}
+    if net in ("http", "h2"):
+        opts = {}
+        if net == "h2" and isinstance(p.get("h2-opts"), dict):
+            opts = p["h2-opts"]
+        elif isinstance(p.get("http-opts"), dict):
+            opts = p["http-opts"]
+        path = opts.get("path")
+        if isinstance(path, list):
+            path = path[0] if path else "/"
+        tr = {"type": "http", "path": str(path or "/")}
+        host = opts.get("host")
+        if isinstance(host, list):
+            host = host[0] if host else ""
+        if host:
+            tr["host"] = [str(host)]
+        return tr
+    return None
+
+
+def singbox_outbound(p: dict) -> dict | None:
+    """Convert a sanitized Mihomo proxy dict into a sing-box outbound (None if unsupported)."""
+    typ = str(p.get("type") or "").lower()
+    if typ not in SINGBOX_TYPES:
+        return None
+    tag = str(p.get("name") or "")
+    server = str(p.get("server") or "")
+    try:
+        port = int(p.get("port") or 0)
+    except (TypeError, ValueError):
+        return None
+    if not tag or not server or not port:
+        return None
+    sb_type = "socks" if typ == "socks5" else ("shadowsocks" if typ == "ss" else typ)
+    out: dict = {"type": sb_type, "tag": tag, "server": server, "server_port": port}
+    tls = _sb_tls(p, typ in ("trojan", "hysteria2", "tuic", "anytls"))
+    transport = _sb_transport(p)
+    if typ == "vless":
+        out["uuid"] = str(p.get("uuid") or "")
+        if not out["uuid"]:
+            return None
+        if p.get("flow"):
+            out["flow"] = str(p["flow"])
+        if tls:
+            out["tls"] = tls
+        if transport:
+            out["transport"] = transport
+    elif typ == "vmess":
+        out["uuid"] = str(p.get("uuid") or "")
+        if not out["uuid"]:
+            return None
+        out["security"] = str(p.get("cipher") or "auto")
+        try:
+            out["alter_id"] = int(p.get("alterId") or 0)
+        except (TypeError, ValueError):
+            out["alter_id"] = 0
+        if tls:
+            out["tls"] = tls
+        if transport:
+            out["transport"] = transport
+    elif typ == "trojan":
+        out["password"] = str(p.get("password") or "")
+        if not out["password"]:
+            return None
+        if tls:
+            out["tls"] = tls
+        if transport:
+            out["transport"] = transport
+    elif typ == "ss":
+        out["method"] = str(p.get("cipher") or "")
+        out["password"] = str(p.get("password") or "")
+        if not out["method"] or not out["password"]:
+            return None
+        plugin = str(p.get("plugin") or "")
+        if plugin:
+            po = p.get("plugin-opts") if isinstance(p.get("plugin-opts"), dict) else {}
+            if plugin == "obfs":
+                out["plugin"] = "obfs-local"
+                out["plugin_opts"] = "obfs=" + str(po.get("mode") or "http") + (
+                    ";obfs-host=" + str(po["host"]) if po.get("host") else ""
+                )
+            elif plugin == "v2ray-plugin":
+                out["plugin"] = "v2ray-plugin"
+                parts = []
+                if po.get("mode"):
+                    parts.append("mode=" + str(po["mode"]))
+                if po.get("tls"):
+                    parts.append("tls")
+                if po.get("host"):
+                    parts.append("host=" + str(po["host"]))
+                if po.get("path"):
+                    parts.append("path=" + str(po["path"]))
+                out["plugin_opts"] = ";".join(parts)
+            else:
+                parts = [
+                    f"{k}={v}" for k, v in po.items()
+                    if v is not None and v != ""
+                ]
+                out["plugin"] = plugin
+                if parts:
+                    out["plugin_opts"] = ";".join(parts)
+    elif typ == "hysteria2":
+        out["password"] = str(p.get("password") or p.get("auth-str") or "")
+        if not out["password"]:
+            return None
+        if p.get("obfs"):
+            out["obfs"] = {"type": str(p["obfs"]), "password": str(p.get("obfs-password") or "")}
+        if tls:
+            out["tls"] = tls
+    elif typ == "tuic":
+        out["uuid"] = str(p.get("uuid") or "")
+        out["password"] = str(p.get("password") or "")
+        if not out["uuid"] or not out["password"]:
+            return None
+        if p.get("congestion-controller"):
+            out["congestion_control"] = str(p["congestion-controller"])
+        if p.get("udp-relay-mode"):
+            out["udp_relay_mode"] = str(p["udp-relay-mode"])
+        if tls:
+            out["tls"] = tls
+    elif typ == "http":
+        if p.get("username"):
+            out["username"] = str(p["username"])
+        if p.get("password"):
+            out["password"] = str(p["password"])
+        if tls:
+            out["tls"] = tls
+    elif typ == "socks5":
+        out["version"] = "5"
+        if p.get("username"):
+            out["username"] = str(p["username"])
+        if p.get("password"):
+            out["password"] = str(p["password"])
+        if tls:
+            out["tls"] = tls
+    elif typ == "anytls":
+        out["password"] = str(p.get("password") or "")
+        if not out["password"]:
+            return None
+        if tls:
+            out["tls"] = tls
+    return out
+
+
+def write_singbox_config(alive_proxies: list[dict], alive_meta: list[dict], dest: Path, generated_at: str) -> tuple[int, int, int]:
+    """Write a fixed sing-box JSON config for the current alive list; returns (nodes, skipped, regions)."""
+    meta_by_name = {m["name"]: m for m in alive_meta}
+    chosen: list[tuple[dict, dict]] = []
+    for p in alive_proxies:
+        out = singbox_outbound(p)
+        if out:
+            m = meta_by_name.get(p.get("name"), {})
+            chosen.append((out, m))
+    if not chosen:
+        cfg = {
+            "log": {"level": "warn"},
+            "inbounds": [{"type": "mixed", "tag": "mixed-in", "listen": "127.0.0.1", "listen_port": 2080}],
+            "outbounds": [
+                {"type": "selector", "tag": "PROXY", "outbounds": ["DIRECT"], "default": "DIRECT"},
+                {"type": "direct", "tag": "DIRECT"},
+            ],
+            "route": {"final": "PROXY", "auto_detect_interface": True},
+        }
+        dest.write_text(json.dumps(cfg, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        return 0, len(alive_proxies), 0
+    by_region: dict[str, dict] = {}
+    for out, m in chosen:
+        code = str(m.get("region_code") or "XX")
+        slot = by_region.setdefault(code, {
+            "zh": str(m.get("region") or "其他"),
+            "flag": str(m.get("flag") or "🌐"),
+            "names": [],
+        })
+        slot["names"].append(out["tag"])
+    codes = sorted(
+        by_region,
+        key=lambda c: (0, REGION_ORDER.index(c), 0, c) if c in REGION_ORDER
+        else (1, 0, -len(by_region[c]["names"]), c),
+    )
+    region_groups = [f"{by_region[c]['flag']} {by_region[c]['zh']}" for c in codes]
+    names = [out["tag"] for out, _m in chosen]
+    outbounds: list[dict] = [
+        {"type": "selector", "tag": "PROXY", "outbounds": ["AUTO", *region_groups, "DIRECT"], "default": "AUTO"},
+        {
+            "type": "urltest", "tag": "AUTO", "outbounds": names,
+            "url": STRICT_LATENCY_URL, "interval": "3m", "tolerance": 80,
+        },
+    ]
+    for c in codes:
+        outbounds.append({
+            "type": "urltest", "tag": f"{by_region[c]['flag']} {by_region[c]['zh']}",
+            "outbounds": by_region[c]["names"], "url": STRICT_LATENCY_URL, "interval": "3m", "tolerance": 80,
+        })
+    outbounds.extend(out for out, _m in chosen)
+    outbounds.append({"type": "direct", "tag": "DIRECT"})
+    cfg = {
+        "log": {"level": "warn"},
+        "inbounds": [{"type": "mixed", "tag": "mixed-in", "listen": "127.0.0.1", "listen_port": 2080}],
+        "outbounds": outbounds,
+        "route": {
+            "rules": [{"domain_suffix": ["cn"], "outbound": "DIRECT"}],
+            "final": "PROXY",
+            "auto_detect_interface": True,
+        },
+    }
+    dest.write_text(json.dumps(cfg, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    return len(chosen), len(alive_proxies) - len(chosen), len(codes)
 
 
 def _q(**kw) -> str:
@@ -2691,6 +2955,7 @@ def main() -> int:
     )
     v2ray_n = write_v2ray_subscription(alive_proxies, site / "v2ray.txt", generated_at)
     write_proxies_json(alive_proxies, site / "proxies.json", generated_at)
+    sb_n, sb_skip, sb_regions = write_singbox_config(alive_proxies, alive_meta, site / "singbox.json", generated_at)
     snapshot = build_snapshot(
         source_infos, len(proxies), alive_meta, generated_at,
         history=history, quality=quality,
@@ -2702,7 +2967,8 @@ def main() -> int:
             print("warning: snapshot marker not found in site/index.html", file=sys.stderr)
     print(
         f"wrote {site / 'data.json'}, {site / 'clash.yaml'}, {site / 'clash-lite.yaml'}, "
-        f"clash-stable.yaml ({stable_n}), clash-pure.yaml ({pure_n}), v2ray.txt ({v2ray_n}) and proxies.json (stable={stable})"
+        f"clash-stable.yaml ({stable_n}), clash-pure.yaml ({pure_n}), v2ray.txt ({v2ray_n}), "
+        f"singbox.json ({sb_n} nodes / {sb_regions} regions / skipped {sb_skip}) and proxies.json (stable={stable})"
     )
     return 0
 
