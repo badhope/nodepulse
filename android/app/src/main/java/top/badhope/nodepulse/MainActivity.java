@@ -36,7 +36,7 @@ import java.nio.charset.StandardCharsets;
  */
 public class MainActivity extends Activity {
     private static final String HOME_URL = "https://nodepulse.badhope.top/";
-    private static final String APP_VERSION = "0.5.0";
+    private static final String APP_VERSION = "0.8.0";
     private WebView webView;
 
     @Override
@@ -183,8 +183,31 @@ public class MainActivity extends Activity {
         });
     }
 
-    /** 暴露给站点页面的最小 JS 桥：保存定制订阅、复制。 */
+    /** 暴露给站点页面的最小 JS 桥：版本查询、外部链接、保存定制订阅、复制。 */
     private class JsBridge {
+        @JavascriptInterface
+        public String appVersion() {
+            return APP_VERSION;
+        }
+
+        @JavascriptInterface
+        public void openExternal(String url) {
+            if (url == null) return;
+            try {
+                Uri uri = Uri.parse(url);
+                String scheme = uri.getScheme() == null ? "" : uri.getScheme().toLowerCase();
+                if ("https".equals(scheme) || "http".equals(scheme)) {
+                    runOnUiThread(new Runnable() {
+                        @Override
+                        public void run() {
+                            openExternal(uri);
+                        }
+                    });
+                }
+            } catch (Exception ignored) {
+            }
+        }
+
         @JavascriptInterface
         public void copyText(String text) {
             try {
@@ -206,7 +229,8 @@ public class MainActivity extends Activity {
                 if (Build.VERSION.SDK_INT >= 29) {
                     ContentValues values = new ContentValues();
                     values.put(MediaStore.MediaColumns.DISPLAY_NAME, name);
-                    values.put(MediaStore.MediaColumns.MIME_TYPE, name.endsWith(".txt") ? "text/plain" : "application/yaml");
+                    String mime = name.endsWith(".json") ? "application/json" : (name.endsWith(".txt") ? "text/plain" : "text/yaml");
+                    values.put(MediaStore.MediaColumns.MIME_TYPE, mime);
                     values.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS);
                     Uri uri = getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
                     if (uri == null) return false;
@@ -234,7 +258,7 @@ public class MainActivity extends Activity {
                 toast("已保存到「下载」目录：" + name);
                 return true;
             } catch (Exception e) {
-                toast("保存失败，请使用「复制 YAML」");
+                toast("保存失败，请使用「复制」");
                 return false;
             }
         }

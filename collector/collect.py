@@ -558,32 +558,34 @@ SOURCES += load_auto_sources()
 # - kind=direct: 固定订阅地址（站点每日更新同一个 URL）
 # - kind=article: 先抓列表页，找最新一篇带日期的文章，再从文章里提取当日订阅文件
 WEB_SOURCES_FILE = Path(__file__).resolve().parent / "sources_web.json"
+WEB_SOURCES_AUTO_FILE = Path(__file__).resolve().parent / "sources_web_auto.json"
 
 
 def load_web_sources() -> list[dict]:
-    if not WEB_SOURCES_FILE.exists():
-        return []
-    try:
-        raw = json.loads(WEB_SOURCES_FILE.read_text("utf-8"))
-    except Exception as exc:
-        print(f"warning: cannot read {WEB_SOURCES_FILE.name}: {exc}", file=sys.stderr)
-        return []
-    if not isinstance(raw, list):
-        return []
     seen = {str(x.get("url") or "") for x in SOURCES}
     out: list[dict] = []
-    for it in raw:
-        if not isinstance(it, dict):
+    for path in (WEB_SOURCES_FILE, WEB_SOURCES_AUTO_FILE):
+        if not path.exists():
             continue
-        name = str(it.get("name") or "").strip()
-        url = str(it.get("url") or "").strip()
-        kind = str(it.get("kind") or "direct").strip().lower()
-        if not name or not url or kind not in ("direct", "article") or url in seen:
+        try:
+            raw = json.loads(path.read_text("utf-8"))
+        except Exception as exc:
+            print(f"warning: cannot read {path.name}: {exc}", file=sys.stderr)
             continue
-        seen.add(url)
-        src = dict(it)
-        src.update({"name": name, "url": url, "kind": kind, "_web": True})
-        out.append(src)
+        if not isinstance(raw, list):
+            continue
+        for it in raw:
+            if not isinstance(it, dict):
+                continue
+            name = str(it.get("name") or "").strip()
+            url = str(it.get("url") or "").strip()
+            kind = str(it.get("kind") or "direct").strip().lower()
+            if not name or not url or kind not in ("direct", "article") or url in seen:
+                continue
+            seen.add(url)
+            src = dict(it)
+            src.update({"name": name, "url": url, "kind": kind, "_web": True})
+            out.append(src)
     return out
 
 
@@ -595,7 +597,7 @@ REGION_ORDER = [
     "RU", "IN", "TR", "BR", "UA", "ES", "IT", "PL", "MX", "SE", "CH", "FI",
     "AR", "VN", "TH", "MY", "PH", "ID", "AE", "CN", "XX",
 ]
-VERSION = "v0.7.0"
+VERSION = "v0.8.0"
 LITE_COUNT = 30
 NODE_HISTORY_LEN = 48  # 每 30 分钟一轮，48 轮 = 24 小时
 GEO_LOOKUP_LIMIT = 300

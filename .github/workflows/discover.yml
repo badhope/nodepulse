@@ -10,6 +10,10 @@ on:
         description: "本次最多评估多少个候选仓库"
         required: false
         default: "60"
+      max_web_candidates:
+        description: "本次最多评估多少个非 GitHub 候选站点"
+        required: false
+        default: "30"
 
 permissions:
   contents: write
@@ -46,7 +50,7 @@ jobs:
           chmod +x /usr/local/bin/mihomo
           mihomo -v
 
-      - name: Discover and probe candidate sources
+      - name: Discover and probe candidate sources (GitHub)
         env:
           MIHOMO_BIN: /usr/local/bin/mihomo
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -54,16 +58,22 @@ jobs:
           python3 collector/discover.py --mihomo /usr/local/bin/mihomo \
             --max-candidates "${{ github.event.inputs.max_candidates || '60' }}"
 
+      - name: Discover and probe web sources (non-GitHub)
+        env:
+          MIHOMO_BIN: /usr/local/bin/mihomo
+        run: |
+          python3 collector/discover_web.py --mihomo /usr/local/bin/mihomo \
+            --max-candidates "${{ github.event.inputs.max_web_candidates || '30' }}"
+
       - name: Commit new sources
         id: commit
         run: |
-          if [ ! -f collector/sources_auto.json ]; then
-            echo "no sources_auto.json, nothing to commit"
-            exit 0
-          fi
           git config user.name "nodepulse-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add collector/sources_auto.json
+          FILES="collector/sources_auto.json collector/sources_web_auto.json"
+          for f in $FILES; do
+            if [ -f "$f" ]; then git add "$f"; fi
+          done
           if git diff --cached --quiet; then
             echo "no new qualified sources"
             exit 0
@@ -71,7 +81,9 @@ jobs:
           changed=false
           for i in 1 2 3; do
             git pull --rebase -q origin main || true
-            git add collector/sources_auto.json
+            for f in $FILES; do
+              if [ -f "$f" ]; then git add "$f"; fi
+            done
             if git diff --cached --quiet; then
               echo "no changes after rebase"
               break
