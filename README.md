@@ -433,7 +433,8 @@ python3 collector/discover_web.py --mihomo /path/to/mihomo --max-candidates 30 -
 - **发现流程修复**：`discover.py` 候选排序从“有 hints 反而靠后”改为真正优先有 hints 的仓库；`discover_web.py` 去掉 `__import__("shutil")` 改为正常 `import shutil`；`discover.yml` 推送失败后 `git pull --rebase` 不再因无暂存差异而丢掉待推提交。
 - **文案与清理**：FAQ 残留静态计数 304 改为“300+”并由脚本按 `data.json` 实时更新（审计时 367）；非 GitHub 源说明改为“手工 8 个 + 自动发现持续增加”并列出当前已探活的 9 个自动网页源；安卓下载页修正“右上角刷新 / 直接是节点页 / Nodes 场景”等陈旧说法。安卓壳版本仍为 v0.8.0（本轮不改 APK）。
 - **工程化**：`collector/requirements.txt` 增加主版本上界，避免无界升级；新增 `collector/tests/test_collect.py` 9 个离线单测（分享链接、插件解析、空子集、快照时间戳、快照注入、历史对齐）并接入 `refresh.yml`；refresh / discover 两个 workflow 对 Mihomo v1.19.35 下载增加 SHA-256 校验。
-- **验证**：`py_compile` / `ruff` / `python3 -m unittest discover -s collector/tests -v` 全过；本地 Playwright 验证总览/节点/订阅/FAQ/安卓页渲染，0 报错 0 溢出；定制导出与空对象节点导出均通过 `mihomo -t`；JS 与 Python 六类分享链接、sing-box 输出逐一比对一致；线上刷新与三端验收见 v0.10.0 提交后的刷新记录。
+- **本地验证**：`py_compile` / `ruff` / `python3 -m unittest discover -s collector/tests -v`（9 项）全过；`node --check` / `shot.py` OK；本地 Playwright 桌面 1440 与 390px 全 8 视图 0 报错 0 横向溢出；定制导出与空对象节点导出均通过 `mihomo -t`；JS 与 Python 六类分享链接、sing-box 输出逐项一致；全量当前节点经 js-yaml 导出与 `proxies.json` 语义一致。
+- **线上验收（2026-12-28 22:35）**：refresh run 52310621552 success（32m59s，含镜像与 Pages 部署），bot 提交 `db185e9`，三端 main 均 `db185e9`。快照 v0.10.0 / `2026-12-28T22:35:11+08:00`：367/367 源全部 ok，alive=197、stable=66、56 地区、累计收集 187,053；所有节点 `hist`/`lat` 48 项、国内估算齐全；`singbox.json` 254 outbounds 过 `sing-box check`（v1.14.11），4 个 Clash 订阅全过 `mihomo -t`（v1.19.35），`v2ray.txt` 180 条，7 个公开订阅端点全 200。线上 Playwright：footer/data.json/内嵌快照均 v0.10.0、`src-count`=367、FAQ 无 304 残留、桌面与 390px 全 8 视图 0 报错 0 横向溢出；线上定制 Clash 导出生成了 60 节点/7 组并经 js-yaml 通过 `mihomo -t`，SG-01 单节点 Clash 通过 `mihomo -t`，下载页文案已更新；安卓壳保持 v0.8.0。
 
 ### v0.9.0 · 2026-12-28
 
