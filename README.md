@@ -424,6 +424,14 @@ python3 collector/discover_web.py --mihomo /path/to/mihomo --max-candidates 30 -
 
 ## 更新记录
 
+### v0.11.0 · 2026-12-28
+
+- **安卓壳 v0.11.0 与固定发布签名**：审计已发布的 v0.4.0 / v0.5.0 / v0.8.0 三个 APK，发现证书 SHA-256 互不相同——旧版 workflow 每次都在新 runner 上用临时 debug keystore 签名，用户无法直接覆盖升级。现在生成并托管固定 release keystore（alias `nodepulse`，RSA 4096），通过仓库 Secrets（`ANDROID_KEYSTORE_BASE64` / `ANDROID_KEYSTORE_PASSWORD` / `ANDROID_KEY_ALIAS` / `ANDROID_KEY_PASSWORD`）注入：`android/app/build.gradle` 读取 `ANDROID_KEYSTORE_PATH` 等环境变量启用 release 签名（本地未配置时仍退回 debug，仅调试用），`android.yml` 构建后强制用 `apksigner verify --print-certs` 校验证书 SHA-256 `bc68c7048c5b19419f536ca5a32ea6977212f2a033ec85a612901d50e69130d1` 与 v2 签名方案。v0.11.0 起后续版本可直接覆盖安装；v0.8.0 及更早版本首次升级需先卸载旧版再安装（旧包签名不同，App 内本地收藏会清空），下载页、FAQ、壳内更新提示条和 Release 说明都已写明。
+- **安卓壳修复**：`saveFile()` 写 MediaStore（API 29+）改为先写 `IS_PENDING=1`，`openOutputStream` 返回 null、写入失败或收尾 update 失败都会删除已插入的 URI，不再留下 0 字节空记录；`APP_VERSION` 改读 `BuildConfig.VERSION_NAME`，与 `build.gradle` 单一来源；新增 `onReceivedHttpError` 处理主文档 5xx，GitHub Pages 偶发 503 时显示自定义重试页；Android 8/9 无权限分支保持应用专属下载目录并把 toast 改为「应用下载目录」，JS 不再重复弹保存 toast。
+- **站点与更新提示**：页面版本升到 v0.11.0；壳内更新提示的“稍后”记忆键改为 `nodepulse:update-skip:<当前版本>:<目标版本>`，旧版跳过后遇到下一个新壳版本仍会提示；旧壳（< v0.11.0）的底部更新条、壳内下载提示和下载页都会明确提示「先卸载旧版再安装」。
+- **Android 构建验收**：`workflow_dispatch` 预构建 run `52318727613` success（1m18s，产物 17,852 B，dex 含 `NodePulseAndroid/0.11.0`、`onReceivedHttpError`、`MediaStore` 错误分支）；tag `v0.11.0` Release run `52319029095` success（1m12s），GitHub Release `v0.11.0` 资产 `nodepulse-android.apk`（17,852 B，SHA-256 `2a2736447da847569bec208281bdcb4d1ebcd6c85e5bbf1dea148428327aae79`）与 `.sha256`；固定下载 URL 实测 200 且与资产一致，签名证书与 v2 方案校验通过。
+- **站点刷新与线上验收（2026-12-28 23:28）**：push 触发 refresh run `52318725607` success（41m5s，含镜像与 Pages 部署），bot 提交 `01f9249`。快照 v0.11.0 / `2026-12-28T23:28:00+08:00`：367/367 源全部 ok（291 内置 + 59 GitHub 自动 + 8 手工网页 + 9 自动网页，17 个网页源全 ok），alive=197、stable=84、55 地区、累计收集 187,098；体检 197 个、平均纯净分 55、地区不一致 52、平均国内估算 252ms；全部节点 `hist`/`lat` 48 项且都有整数国内估算。`clash.yaml`（59,992 B）/ `clash-lite.yaml`（9,402 B）/ `clash-stable.yaml`（29,346 B）/ `clash-pure.yaml`（30,108 B）全部通过 `mihomo -t`；`singbox.json` 252 outbounds 通过 `sing-box check`；`v2ray.txt` 182 条（hysteria2 / ss / vless / vmess）；`proxies.json` 197 个节点且端点互不重复；7 个公开订阅端点全部 200。线上 Playwright：footer / data.json / 内嵌快照均 v0.11.0、`src-count`=367；桌面 1440 与 390px 全 8 视图 0 报错 0 横向溢出；下载页 v0.11.0 与旧签名迁移提示、FAQ 固定签名说明齐全；UA `NodePulseAndroid/0.8.0` 触发带“先卸载旧版”的更新条且“稍后”可持久化，UA `0.11.0` 不触发且显示正常覆盖升级文案；线上定制 Clash 导出 20,494 字符通过 `mihomo -t`。
+
 ### v0.10.0 · 2026-12-28
 
 - **全仓质量审计与收口**：从头到尾检查采集器、自动发现、前端单页、workflow、安卓源码与文档，按“能合并就合并、该补就补、该删就删、手写通用逻辑换生态”的原则修复真实问题，不保留无意义的旧兼容。
