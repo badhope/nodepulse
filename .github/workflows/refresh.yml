@@ -44,9 +44,13 @@ jobs:
       - name: Install Python dependencies
         run: pip install -r collector/requirements.txt
 
+      - name: Run collector unit tests
+        run: python3 -m unittest discover -s collector/tests -v
+
       - name: Install Mihomo
         run: |
           curl -fsSL -o /tmp/mihomo.gz "https://github.com/MetaCubeX/mihomo/releases/download/v1.19.35/mihomo-linux-amd64-v1.19.35.gz"
+          echo "1230ba33f77f9da3a79583a4ebaacf12c4fb61884a4e9f178e96ced3f685f72a  /tmp/mihomo.gz" | sha256sum -c -
           gunzip -c /tmp/mihomo.gz > /usr/local/bin/mihomo
           chmod +x /usr/local/bin/mihomo
           mihomo -v

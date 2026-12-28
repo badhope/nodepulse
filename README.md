@@ -12,7 +12,7 @@ NodePulse 是一个自动刷新的免费节点站：每 30 分钟从 300+ 个公
 - 通用链接订阅（Base64，v2rayN / Shadowrocket / NekoBox 等）：https://nodepulse.badhope.top/v2ray.txt
 - sing-box 固定配置：https://nodepulse.badhope.top/singbox.json
 - 安卓客户端 APK：https://github.com/badhope/nodepulse/releases/latest/download/nodepulse-android.apk （v0.8.0，说明见页面「安卓端」）
-- 版本：v0.9.0
+- 版本：v0.10.0
 
 ## 它做什么
 
@@ -45,11 +45,11 @@ NodePulse 是一个自动刷新的免费节点站：每 30 分钟从 300+ 个公
 12. 自动发现新源：`collector/discover.py` + `collector/discover_web.py` + `.github/workflows/discover.yml` 每 8 小时（北京时间约 10:23 / 18:23 / 02:23）跑一次：
    - **GitHub 源**：仓库搜索（常见中英文关键词/topic，最近 60 天推送）+ 代码搜索（常见订阅文件名），跳过已有源；对候选仓库抓树挑最多 3 个订阅文件，用同一套解析器清洗，再把每份文件的抽样 30 个节点交给 Mihomo 实测；有效节点 ≥ 15 且抽样存活 ≥ 2（存活率 ≥ 5% 或存活 ≥ 5）的文件才写入 `collector/sources_auto.json`。
    - **非 GitHub 网页源**：从 `collector/web_candidates.json` 站点种子、Bing 公开搜索结果和现有网页源的外链里收集候选站点，自动识别「固定订阅直链」或「每日带日期文章 + 当日订阅链接」并反推 `article_pattern` / `sub_pattern`，走与采集器相同的解析/去重/Mihomo 抽样探活门槛后写入 `collector/sources_web_auto.json`；停更（文章超 3 天）、文章失效或 404/410 的自动网页源会被自动清理。当前自动发现并通过门槛的新站：NodeToolbox（`nodetoolbox.net/free-nodes/`）、ClashSuburl（`clashsuburl.com/free-nodes/`）。
-   - 发现流程的变更会自动提交、镜像三端并派发一次 refresh；目前总源数 352（291 内置 + 44 GitHub 自动 + 8 手工网页 + 9 自动网页）。
+   - 发现流程的变更会自动提交、镜像三端并派发一次 refresh；总源数由 `site/data.json` 与页面动态展示（审计时已从 352 增至 367 = 291 内置 + 59 GitHub 自动 + 8 手工网页 + 9 自动网页，自动发现会继续补充）。
 
 ## 页面
 
-- 纸色与墨绿、衬线标题的单文件静态页面，不依赖任何前端框架；整理成「平台」布局：吸顶顶栏 + 八个视图（`#overview` 总览 / `#nodes` 节点 / `#regions` 地区 / `#check` 体检 / `#subscribe` 订阅 / `#ipcheck` IP 自检 / `#download` 安卓端 / `#faq` 问答），用 hash 路由切换，移动端页签横向滚动，安卓手机访问时顶部会提示下载安卓客户端。
+- 纸色与墨绿、衬线标题的单文件静态页面，不依赖任何前端框架（仅「定制订阅」导出 Clash YAML 时按需加载 `js-yaml@4.1.0`，失败回退 cdnjs）；整理成「平台」布局：吸顶顶栏 + 八个视图（`#overview` 总览 / `#nodes` 节点 / `#regions` 地区 / `#check` 体检 / `#subscribe` 订阅 / `#ipcheck` IP 自检 / `#download` 安卓端 / `#faq` 问答），用 hash 路由切换，移动端页签横向滚动，安卓手机访问时顶部会提示下载安卓客户端。
 - 顶栏常驻品牌、页签、自动采集状态（上次刷新相对时间，超过 2 小时标红）与「↻ 刷新」按钮；每 5 分钟自动重新读取 `data.json`。
 - 总览：五张 KPI（当前存活 + 存活率/累计收集/本轮新增与掉线、连存 2 轮+、平均纯净分、覆盖地区、平均延迟）、源健康（正常/失败源数量）、常用操作（一键导入 Clash / 复制订阅 / 下载 clash.yaml / 复制轻量订阅 / 查看体检）、存活趋势条（最近 24 小时 / 48 次采集，悬停看时间与数量）、地区分布胶囊（点一下直接跳到节点视图并带上该地区筛选，右上角「按地区看 →」进地区视图）、纯净度分布（A/B/C/D 横条，点击按等级筛选）、服务连通胶囊（点一下按服务筛选）、最干净的 6 个节点、快照概况。
 - 节点：地区与协议筛选改为多选菜单（勾选多个地区/协议、显示计数、可一键清空，菜单内即选即筛，hash 用逗号拼接如 `region=美国,日本&type=vless,vmess`）；顶部「按场景直接选」（AI 助手 / 看流媒体 / 社交通 / 高纯净 / 稳字优先 / 低延迟 / 本轮新增，点一下筛出对应节点并给出 Top 3 推荐卡，可复制节点名或打开体检）；搜索（名称 / 地区 / IP / ASN / 协议 / 服务）、地区 / 协议 / 纯净度 / 稳定度 / 国内估算上限筛选与排序、单节点本地收藏（☆/★，仅 localStorage）与「只看收藏」；当前筛选汇总条可一键清空；卡片显示「连存 N 轮」/「本轮新增」、纯净度徽章、近 24 小时 48 格存活小竖条（悬停看存活轮数/百分比）、「可通 8/12 · Google / YouTube …」摘要，点击卡片或「体检详情」弹出体检弹窗（出口 IP、出口地区、IP 类型、ISP / ASN、欺诈分、纯净度、延迟、连存轮数、近 24 小时存活条、近 24 小时延迟趋势、协议与服务器、单节点「复制分享链接 / 复制 Clash 单节点配置 / 复制 sing-box 单节点配置」、12 项服务连通明细，地区不一致时单独提示）。
@@ -59,7 +59,7 @@ NodePulse 是一个自动刷新的免费节点站：每 30 分钟从 300+ 个公
 - 订阅：固定订阅地址与「一键导入 Clash」（`clash://install-config?url=…`，支持 Clash Verge Rev / Clash Meta for Android / FlClash 等）及复制 / 下载按钮、轻量订阅（同样可一键导入）、三步导入说明、分组说明；新增更多订阅格式（stable / pure / v2ray.txt / singbox.json 的复制与下载）、浏览器端「定制订阅」（按地区/协议/连存/纯净度/数量筛选后，可选导出 Clash / Mihomo YAML 或 sing-box JSON：sing-box 版自动生成 selector（PROXY）、urltest（AUTO + 各地区）、mixed 入站 127.0.0.1:2080 与国内域名直连规则，跳过 wireguard / snell 等暂不支持协议并提示数量，下载对应文件或复制全文，不经过服务器）、按客户端分组的导入教程（安卓优先：FlClash / Clash Meta / 安卓客户端，其次桌面、iOS 与常见故障）。
 - IP 自检：浏览器直连 `ipwho.is`（限流/失败时回退 `ipapi.is`），显示当前出口 IP、国家/地区（含中文名和国旗）、城市、ISP/ASN、IP 类型与检测来源；可选一个页面节点做对照，判断代理是否生效、出口地区是否一致；附带 WebRTC 出口泄露提示；说明本站不中转、不保存。
 - 安卓端：独立的下载页（不是下载订阅文件），提供固定下载地址 `https://github.com/badhope/nodepulse/releases/latest/download/nodepulse-android.apk`、版本/大小/兼容说明、三步安装教程、客户端做什么/不做什么与更新方式；壳内（v0.8.0）通过 `appVersion()` 桥与 UA 版本号检测新壳版本，发现过期时在页面底部弹出更新提示条（可跳外部浏览器下载 APK / 稍后），并支持保存 `.json` 定制订阅；与「一键导入 Clash」「定制订阅保存」「IP 自检」串联。
-- 问答：18 条常见问题（新增多选筛选与 Clash/sing-box 导出、自动发现与每日文章源新鲜度保护、收藏与本轮新增、24 小时存活条与单节点分享、IP 自检、安卓客户端、自动抓取频率与门槛、延迟口径与本地差异）。
+- 问答：20 条常见问题（新增多选筛选与 Clash/sing-box 导出、自动发现与每日文章源新鲜度保护、收藏与本轮新增、24 小时存活条与单节点分享、IP 自检、安卓客户端、自动抓取频率与门槛、延迟口径与本地差异）。
 - 点击节点名可复制名称；所有视图移动端自适应。
 
 ## 本地运行
@@ -423,6 +423,17 @@ python3 collector/discover_web.py --mihomo /path/to/mihomo --max-candidates 30 -
 这些节点来自公开网络，不属于本项目，也不保证长期可用。NodePulse 只做收集、去重与延迟探测，不托管、不运营任何节点。
 
 ## 更新记录
+
+### v0.10.0 · 2026-12-28
+
+- **全仓质量审计与收口**：从头到尾检查采集器、自动发现、前端单页、workflow、安卓源码与文档，按“能合并就合并、该补就补、该删就删、手写通用逻辑换生态”的原则修复真实问题，不保留无意义的旧兼容。
+- **采集器修复**：`clash-stable.yaml` / `clash-pure.yaml` 在筛选结果为空时写入合法的空 Clash 配置（仅 `PROXY → DIRECT`，`MATCH,DIRECT`），不再残留上一轮旧节点；`build_snapshot()` 的 `generated_unix` 改为从 `generated_at` 派生；`inject_snapshot()` 支持 `<script>` 属性任意顺序，并在标记缺失时硬失败，避免 `data.json` 已更新而页面内嵌快照仍是旧版。
+- **解析与导出补全**：`ss://` 支持 `plugin=obfs-local / v2ray-plugin` 转成 Mihomo `plugin/plugin-opts`，分享链接按规范 SIP003 输出（`obfs-local;obfs=http;obfs-host=…` / `v2ray-plugin;mode=websocket;tls;…`）；`hysteria2://` 补齐 `obfs` / `obfs-password` / `alpn`；`tuic://` 补齐 `congestion_control` / `udp_relay_mode` / `alpn` 并校验非法值回退；`vless://` 支持 `type=http` 映射为 `h2`；Python 与前端 JS 的分享链接、sing-box 节点输出逐项对齐。
+- **手写 YAML 序列化器换成成熟生态**：删除前端约 50 行自写 `toYaml`（会把空对象写成 YAML null，审计时的 178 个节点里有 2 个 vmess 的 `http-opts` / `h2-opts` 语义被破坏），改为按需加载 `js-yaml@4.1.0`（fastly.jsdelivr 失败后回退 cdnjs），`noRefs`、`forceQuotes`、`lineWidth:-1` 输出；审计时的 178 个节点导出 YAML 与 `proxies.json` 语义完全一致并通过 `mihomo -t`，同时修复弹窗复制按钮未 `await` 异步构建器的问题。
+- **发现流程修复**：`discover.py` 候选排序从“有 hints 反而靠后”改为真正优先有 hints 的仓库；`discover_web.py` 去掉 `__import__("shutil")` 改为正常 `import shutil`；`discover.yml` 推送失败后 `git pull --rebase` 不再因无暂存差异而丢掉待推提交。
+- **文案与清理**：FAQ 残留静态计数 304 改为“300+”并由脚本按 `data.json` 实时更新（审计时 367）；非 GitHub 源说明改为“手工 8 个 + 自动发现持续增加”并列出当前已探活的 9 个自动网页源；安卓下载页修正“右上角刷新 / 直接是节点页 / Nodes 场景”等陈旧说法。安卓壳版本仍为 v0.8.0（本轮不改 APK）。
+- **工程化**：`collector/requirements.txt` 增加主版本上界，避免无界升级；新增 `collector/tests/test_collect.py` 9 个离线单测（分享链接、插件解析、空子集、快照时间戳、快照注入、历史对齐）并接入 `refresh.yml`；refresh / discover 两个 workflow 对 Mihomo v1.19.35 下载增加 SHA-256 校验。
+- **验证**：`py_compile` / `ruff` / `python3 -m unittest discover -s collector/tests -v` 全过；本地 Playwright 验证总览/节点/订阅/FAQ/安卓页渲染，0 报错 0 溢出；定制导出与空对象节点导出均通过 `mihomo -t`；JS 与 Python 六类分享链接、sing-box 输出逐一比对一致；线上刷新与三端验收见 v0.10.0 提交后的刷新记录。
 
 ### v0.9.0 · 2026-12-28
 

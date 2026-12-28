@@ -401,7 +401,7 @@ def main() -> int:
 
     candidates = list(bucket.values())
     # Prefer recently pushed and hinted repos; keep newest first.
-    candidates.sort(key=lambda c: (c.get("hints") and 0 or 1, c.get("pushed", ""), c.get("stars", 0)), reverse=True)
+    candidates.sort(key=lambda c: (1 if c.get("hints") else 0, c.get("pushed", ""), c.get("stars", 0)), reverse=True)
     candidates = candidates[: max(0, args.max_candidates)]
     print(f"evaluating {len(candidates)} candidate repos (bucket={len(bucket)})", flush=True)
 

@@ -46,6 +46,7 @@ jobs:
       - name: Install Mihomo
         run: |
           curl -fsSL -o /tmp/mihomo.gz "https://github.com/MetaCubeX/mihomo/releases/download/v1.19.35/mihomo-linux-amd64-v1.19.35.gz"
+          echo "1230ba33f77f9da3a79583a4ebaacf12c4fb61884a4e9f178e96ced3f685f72a  /tmp/mihomo.gz" | sha256sum -c -
           gunzip -c /tmp/mihomo.gz > /usr/local/bin/mihomo
           chmod +x /usr/local/bin/mihomo
           mihomo -v
@@ -79,21 +80,14 @@ jobs:
             exit 0
           fi
           changed=false
+          git commit -q -m "chore: auto-discover new subscription sources"
           for i in 1 2 3; do
-            git pull --rebase -q origin main || true
-            for f in $FILES; do
-              if [ -f "$f" ]; then git add "$f"; fi
-            done
-            if git diff --cached --quiet; then
-              echo "no changes after rebase"
-              break
-            fi
-            git commit -q -m "chore: auto-discover new subscription sources"
             if git push -q origin main; then
               changed=true
               break
             fi
             sleep 8
+            git pull --rebase -q origin main || { git rebase --abort >/dev/null 2>&1 || true; break; }
           done
           echo "changed=$changed" >> "$GITHUB_OUTPUT"
 

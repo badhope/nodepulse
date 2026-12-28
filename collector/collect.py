@@ -597,7 +597,7 @@ REGION_ORDER = [
     "RU", "IN", "TR", "BR", "UA", "ES", "IT", "PL", "MX", "SE", "CH", "FI",
     "AR", "VN", "TH", "MY", "PH", "ID", "AE", "CN", "XX",
 ]
-VERSION = "v0.9.0"
+VERSION = "v0.10.0"
 LITE_COUNT = 30
 NODE_HISTORY_LEN = 48  # 每 30 分钟一轮，48 轮 = 24 小时
 GEO_LOOKUP_LIMIT = 300
@@ -942,7 +942,7 @@ def _stream_opts(p: dict, net: str, path: str, host: str, service: str = "") -> 
     elif net == "grpc":
         p["network"] = "grpc"
         p["grpc-opts"] = {"grpc-service-name": service or path or host or ""}
-    elif net in ("h2", "http") and p["type"] == "vmess":
+    elif net in ("h2", "http") and p["type"] in ("vmess", "vless"):
         p["network"] = "h2"
         p["h2-opts"] = {"host": [host] if host else [], "path": path or "/"}
 
@@ -1040,9 +1040,48 @@ def parse_trojan(link: str) -> dict | None:
     return p
 
 
+def ss_plugin_to_clash(plugin_spec: str) -> tuple[str, dict] | None:
+    """Convert a SIP003 `plugin=...` value from an ss:// link into Mihomo's plugin/plugin-opts fields."""
+    spec = urllib.parse.unquote(plugin_spec or "").strip()
+    if not spec:
+        return None
+    parts = [x.strip() for x in spec.split(";") if x.strip()]
+    if not parts:
+        return None
+    name = parts[0].lower()
+    kv: dict[str, str] = {}
+    flags: set[str] = set()
+    for item in parts[1:]:
+        if "=" in item:
+            k, v = item.split("=", 1)
+            kv[k.strip()] = v.strip()
+        else:
+            flags.add(item.strip())
+    if name in ("obfs-local", "obfs", "simple-obfs"):
+        opts: dict = {"mode": kv.get("obfs") or kv.get("mode") or "http"}
+        host = kv.get("obfs-host") or kv.get("host")
+        if host:
+            opts["host"] = host
+        return "obfs", opts
+    if name == "v2ray-plugin":
+        opts = {"mode": kv.get("mode") or "websocket"}
+        if "tls" in flags or kv.get("tls", "").lower() in ("1", "true", "yes"):
+            opts["tls"] = True
+        for key in ("host", "path"):
+            if kv.get(key):
+                opts[key] = kv[key]
+        if kv.get("mux"):
+            opts["mux"] = kv["mux"].lower() in ("1", "true", "yes")
+        return "v2ray-plugin", opts
+    opts = dict(kv)
+    for f in flags:
+        opts[f] = True
+    return parts[0], opts
+
+
 def parse_ss(link: str) -> dict | None:
     body, _, frag = link[len("ss://"):].partition("#")
-    body = body.split("?")[0]
+    body, _, query = body.partition("?")
     if "@" in body:
         userinfo, hostport = body.rsplit("@", 1)
         try:
@@ -1067,10 +1106,19 @@ def parse_ss(link: str) -> dict | None:
     port = _to_int(m.group(0)) if m else 0
     if not host or not port or not method.strip():
         return None
-    return {
+    row = {
         "name": _link_name(frag, f"ss-{host}:{port}"), "type": "ss", "server": host, "port": port,
         "cipher": method.strip(), "password": pw, "udp": True,
     }
+    qs = urllib.parse.parse_qs(query)
+    plugin_spec = (qs.get("plugin") or [""])[0]
+    if plugin_spec:
+        plugin = ss_plugin_to_clash(plugin_spec)
+        if plugin:
+            row["plugin"], opts = plugin
+            if opts:
+                row["plugin-opts"] = opts
+    return row
 
 
 def parse_hysteria2(link: str) -> dict | None:
@@ -1081,11 +1129,19 @@ def parse_hysteria2(link: str) -> dict | None:
     pwd = urllib.parse.unquote(u.username or "") or _qget(q, "password") or _qget(q, "auth")
     if not pwd:
         return None
-    return {
+    row = {
         "name": _link_name(u.fragment, f"hy2-{u.hostname}:{u.port}"), "type": "hysteria2", "server": u.hostname,
         "port": _to_int(u.port), "password": pwd, "sni": _qget(q, "sni") or _qget(q, "peer") or u.hostname,
         "skip-cert-verify": True,
     }
+    obfs = _qget(q, "obfs")
+    if obfs:
+        row["obfs"] = obfs
+        row["obfs-password"] = _qget(q, "obfs-password") or _qget(q, "obfs_password")
+    alpn = _qget(q, "alpn")
+    if alpn:
+        row["alpn"] = [x for x in alpn.split(",") if x]
+    return row
 
 
 def parse_tuic(link: str) -> dict | None:
@@ -1093,12 +1149,20 @@ def parse_tuic(link: str) -> dict | None:
     if not u.hostname or not u.port or not u.username:
         return None
     q = _url_query(u)
-    return {
+    cc = _qget(q, "congestion_control") or _qget(q, "congestion-controller") or "bbr"
+    urm = _qget(q, "udp_relay_mode") or _qget(q, "udp-relay-mode") or "native"
+    row = {
         "name": _link_name(u.fragment, f"tuic-{u.hostname}:{u.port}"), "type": "tuic", "server": u.hostname,
         "port": _to_int(u.port), "uuid": urllib.parse.unquote(u.username),
         "password": urllib.parse.unquote(u.password or ""), "sni": _qget(q, "sni") or u.hostname,
-        "skip-cert-verify": True, "udp-relay-mode": "native", "congestion-controller": "bbr",
+        "skip-cert-verify": True,
+        "udp-relay-mode": urm if urm in ("native", "quic") else "native",
+        "congestion-controller": cc if cc in ("bbr", "cubic", "new_reno") else "bbr",
     }
+    alpn = _qget(q, "alpn")
+    if alpn:
+        row["alpn"] = [x for x in alpn.split(",") if x]
+    return row
 
 
 LINK_PARSERS = {
@@ -2459,7 +2523,7 @@ def singbox_outbound(p: dict) -> dict | None:
     return out
 
 
-def write_singbox_config(alive_proxies: list[dict], alive_meta: list[dict], dest: Path, generated_at: str) -> tuple[int, int, int]:
+def write_singbox_config(alive_proxies: list[dict], alive_meta: list[dict], dest: Path) -> tuple[int, int, int]:
     """Write a fixed sing-box JSON config for the current alive list; returns (nodes, skipped, regions)."""
     meta_by_name = {m["name"]: m for m in alive_meta}
     chosen: list[tuple[dict, dict]] = []
@@ -2580,6 +2644,43 @@ def _security(p: dict) -> str:
     return "tls" if p.get("tls") else "none"
 
 
+def ss_plugin_uri(p: dict) -> str:
+    """Encode Mihomo ss plugin/plugin-opts as a SIP003 `plugin` query value (obfs-local / v2ray-plugin)."""
+    plugin = str(p.get("plugin") or "").strip()
+    if not plugin:
+        return ""
+    opts = p.get("plugin-opts") if isinstance(p.get("plugin-opts"), dict) else {}
+    parts: list[str] = []
+    if plugin == "obfs":
+        parts.append("obfs-local")
+        mode = opts.get("mode") or "http"
+        parts.append(f"obfs={mode}")
+        if opts.get("host"):
+            parts.append(f"obfs-host={opts['host']}")
+    elif plugin == "v2ray-plugin":
+        parts.append("v2ray-plugin")
+        if opts.get("mode"):
+            parts.append(f"mode={opts['mode']}")
+        if opts.get("tls"):
+            parts.append("tls")
+        for key in ("host", "path"):
+            if opts.get(key):
+                parts.append(f"{key}={opts[key]}")
+        if opts.get("mux"):
+            parts.append("mux=1")
+    else:
+        parts.append(plugin)
+        for k, v in opts.items():
+            if v in (None, ""):
+                continue
+            if isinstance(v, bool):
+                if v:
+                    parts.append(str(k))
+            else:
+                parts.append(f"{k}={v}")
+    return ";".join(parts)
+
+
 def proxy_to_share_link(p: dict) -> str | None:
     """Convert a sanitized Mihomo proxy dict into a standard share link (for v2ray.txt).
 
@@ -2672,11 +2773,9 @@ def proxy_to_share_link(p: dict) -> str | None:
             return None
         userinfo = base64.urlsafe_b64encode(f"{cipher}:{password}".encode("utf-8")).decode("ascii").rstrip("=")
         link = f"ss://{userinfo}@{server}:{port}"
-        plugin = str(p.get("plugin") or "")
-        if plugin:
-            opts = p.get("plugin-opts") if isinstance(p.get("plugin-opts"), dict) else {}
-            parts = [plugin] + [f"{k}={v}" for k, v in opts.items() if v not in (None, "")]
-            link += "/?plugin=" + urllib.parse.quote(";".join(parts), safe="")
+        plugin_uri = ss_plugin_uri(p)
+        if plugin_uri:
+            link += "/?plugin=" + urllib.parse.quote(plugin_uri, safe="")
         return f"{link}#{frag}"
 
     if typ == "hysteria2":
@@ -2694,6 +2793,8 @@ def proxy_to_share_link(p: dict) -> str | None:
             q["up"] = str(p["up"])
         if p.get("down"):
             q["down"] = str(p["down"])
+        if isinstance(p.get("alpn"), list) and p["alpn"]:
+            q["alpn"] = ",".join(str(x) for x in p["alpn"])
         return f"hysteria2://{urllib.parse.quote(password, safe='')}@{server}:{port}?{_q(**q)}#{frag}"
 
     if typ == "tuic":
@@ -2731,6 +2832,23 @@ def write_subset_subscription(
     sub_meta = [m for m in alive_meta if keep(m) and m["name"] in proxy_by_name]
     sub_proxies = [proxy_by_name[m["name"]] for m in sub_meta]
     if not sub_proxies:
+        cfg = {
+            "mixed-port": 7890,
+            "allow-lan": False,
+            "bind-address": "127.0.0.1",
+            "mode": "rule",
+            "log-level": "warning",
+            "ipv6": False,
+            "proxies": [],
+            "proxy-groups": [{"name": "PROXY", "type": "select", "proxies": ["DIRECT"]}],
+            "rules": ["MATCH,DIRECT"],
+        }
+        header = (
+            f"# {title}\n"
+            f"# 生成时间: {generated_at}\n"
+            "# 当前没有符合条件的节点（0 个）；这是合法的空配置，客户端更新后会拿到最新名单。\n"
+        )
+        dest.write_text(header + dump_yaml(cfg), encoding="utf-8")
         return 0
     write_subscription(sub_proxies, sub_meta, dest, generated_at, title=title)
     return len(sub_proxies)
@@ -2750,11 +2868,18 @@ def build_snapshot(
     history: list[dict],
     quality: dict,
 ) -> dict:
+    try:
+        gen_dt = datetime.fromisoformat(generated_at)
+        if gen_dt.tzinfo is None:
+            gen_dt = gen_dt.replace(tzinfo=CST)
+        generated_unix = int(gen_dt.timestamp())
+    except (TypeError, ValueError):
+        generated_unix = int(now_cst().timestamp())
     return {
         "name": "NodePulse",
         "version": VERSION,
         "generated_at": generated_at,
-        "generated_unix": int(now_cst().timestamp()),
+        "generated_unix": generated_unix,
         "sources": source_infos,
         "total_collected": total_collected,
         "alive": len(alive_meta),
@@ -2768,7 +2893,7 @@ def build_snapshot(
 def inject_snapshot(html_path: Path, snapshot: dict) -> bool:
     text = html_path.read_text("utf-8")
     marker = re.compile(
-        r'(<script id="snapshot-data" type="application/json">)(.*?)(</script>)',
+        r'(<script\b[^>]*\bid=["\']snapshot-data["\'][^>]*>)(.*?)(</script>)',
         re.S,
     )
     payload = json.dumps(snapshot, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
@@ -2955,16 +3080,16 @@ def main() -> int:
     )
     v2ray_n = write_v2ray_subscription(alive_proxies, site / "v2ray.txt", generated_at)
     write_proxies_json(alive_proxies, site / "proxies.json", generated_at)
-    sb_n, sb_skip, sb_regions = write_singbox_config(alive_proxies, alive_meta, site / "singbox.json", generated_at)
+    sb_n, sb_skip, sb_regions = write_singbox_config(alive_proxies, alive_meta, site / "singbox.json")
     snapshot = build_snapshot(
         source_infos, len(proxies), alive_meta, generated_at,
         history=history, quality=quality,
     )
     data_path.write_text(json.dumps(snapshot, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     index = site / "index.html"
-    if index.exists():
-        if not inject_snapshot(index, snapshot):
-            print("warning: snapshot marker not found in site/index.html", file=sys.stderr)
+    if index.exists() and not inject_snapshot(index, snapshot):
+        print("error: snapshot marker not found in site/index.html; refusing to publish stale HTML", file=sys.stderr)
+        return 1
     print(
         f"wrote {site / 'data.json'}, {site / 'clash.yaml'}, {site / 'clash-lite.yaml'}, "
         f"clash-stable.yaml ({stable_n}), clash-pure.yaml ({pure_n}), v2ray.txt ({v2ray_n}), "

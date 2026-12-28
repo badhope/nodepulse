@@ -561,7 +561,7 @@
       <div>
         <div class="eyebrow">NODE PULSE · LIVE SNAPSHOT</div>
         <h1 id="ov-title">节点总览</h1>
-        <p class="page-sub">每 30 分钟从 <span class="src-count">352</span> 个公开订阅源收集、探测、体检一次，只把当轮还活着的节点写进页面和订阅。这里没有机场推荐，也不卖流量。</p>
+        <p class="page-sub">每 30 分钟从 <span class="src-count">300+</span> 个公开订阅源收集、探测、体检一次，只把当轮还活着的节点写进页面和订阅。这里没有机场推荐，也不卖流量。</p>
       </div>
       <div class="head-meta" id="ov-fresh">每 30 分钟一轮</div>
     </div>
@@ -1065,7 +1065,7 @@
     <div class="faq">
       <details open>
         <summary>多久刷新一次？节点从哪来？</summary>
-        <p>GitHub Actions 自带定时每 30 分钟（cron 7,37）跑一次采集脚本，不依赖任何外部服务器；GitHub 免费调度在高峰期可能延迟，页面顶部会如实显示上次刷新时间：并发拉取 <span class="src-count">304</span> 个公开订阅源（GitHub 订阅源 + 非 GitHub 的每日节点站/文章），既支持 Clash YAML，也支持 <code>vless://</code>、<code>vmess://</code>、<code>trojan://</code>、<code>ss://</code>、<code>hysteria2://</code> 等分享链接；清洗去重后用 Mihomo 逐个测延迟，只把当次存活的节点写进页面和订阅；随后给每个存活节点再做一次体检（出口 IP、纯净度、服务连通）。所有节点都不属于本站，页脚列出了每个源这一轮的贡献。</p>
+        <p>GitHub Actions 自带定时每 30 分钟（cron 7,37）跑一次采集脚本，不依赖任何外部服务器；GitHub 免费调度在高峰期可能延迟，页面顶部会如实显示上次刷新时间：并发拉取 <span class="src-count">300+</span> 个公开订阅源（GitHub 订阅源 + 非 GitHub 的每日节点站/文章），既支持 Clash YAML，也支持 <code>vless://</code>、<code>vmess://</code>、<code>trojan://</code>、<code>ss://</code>、<code>hysteria2://</code> 等分享链接；清洗去重后用 Mihomo 逐个测延迟，只把当次存活的节点写进页面和订阅；随后给每个存活节点再做一次体检（出口 IP、纯净度、服务连通）。所有节点都不属于本站，页脚列出了每个源这一轮的贡献。</p>
       </details>
       <details>
         <summary>为什么每次来看节点都不一样？</summary>
@@ -1111,7 +1111,7 @@
         <summary>节点源会自己增加吗？</summary>
         <p>会。除了内置的公开源，还有一个定时运行的「自动发现」任务：每 8 小时去 GitHub 搜最近推送过的订阅仓库和常见订阅文件，拉下来用同一套解析器解析，再用 Mihomo 抽样探测；有效节点 ≥ 15 且抽样存活达标的文件会被自动追加到自动源清单（<code>collector/sources_auto.json</code>），下一轮采集就一起用。手工放进 <code>sources_auto.json</code> 的源同样有效。</p>
         <p><strong>每日文章源有新鲜度保护</strong>：抓到的文章 URL 必须带日期，且距今天超过 3 天（<code>max_age_days</code>）就判定为停更并跳过，避免把旧文章里的死节点一遍遍拉回来；总览的「源健康」会显示本轮正常 / 失败的源数量，失败源在页脚悬停可看原因。</p>
-        <p><strong>非 GitHub 的站点和每日文章也已接入</strong>（手工维护 8 个在 <code>collector/sources_web.json</code>，自动发现 2 个在 <code>collector/sources_web_auto.json</code>）：固定订阅类有 v2rayfree.cc（每日）、leidahub.top（免费节点雷达，约 6 小时）、xrayvip.com；每日文章类有 FreenodeSub、FreeClashNode、ClashNode、V2RayFree.net、ClashNodes.com，以及自动发现并已通过抽样探活的 NodeToolbox（<code>nodetoolbox.net/free-nodes/</code>）和 ClashSuburl（<code>clashsuburl.com/free-nodes/</code>）——每轮刷新先抓列表页找最新一篇带日期的文章，再从文章里提取当日订阅文件（如 <code>...-20261227.yaml</code>）自动拉取，所以站点每天换文章/换日期文件名也会自动跟上。站点改版或文章失效时只是这一源报错跳过，不影响其它源；<code>discover_web.py</code> 还会从 Bing 公开搜索、候选站点种子和现有网页源外链里自动找新站、自动识别 <code>direct / article</code> 模式并抽样探活，合格的才写入自动清单，停更超 3 天或 404 的会被自动清理。</p>
+        <p><strong>非 GitHub 的站点和每日文章也已接入</strong>（手工维护 8 个在 <code>collector/sources_web.json</code>，自动发现清单在 <code>collector/sources_web_auto.json</code>，会随每日发现持续增加，底部来源胶囊展示当轮全量）：固定订阅类有 v2rayfree.cc（每日）、leidahub.top（免费节点雷达，约 6 小时）、xrayvip.com；每日文章类有 FreenodeSub、FreeClashNode、ClashNode、V2RayFree.net、ClashNodes.com，以及自动发现并已通过抽样探活的 NodeToolbox、ClashSuburl、NodeClash、ClashNode.cc、FreeClash.cc、NodeFree.cc、FreeV2Ray.net、V2RayFree.org、ClashFree.cc——每轮刷新先抓列表页找最新一篇带日期的文章，再从文章里提取当日订阅文件（如 <code>...-20261227.yaml</code>）自动拉取，所以站点每天换文章/换日期文件名也会自动跟上。站点改版或文章失效时只是这一源报错跳过，不影响其它源；<code>discover_web.py</code> 还会从 Bing 公开搜索、候选站点种子和现有网页源外链里自动找新站、自动识别 <code>direct / article</code> 模式并抽样探活，合格的才写入自动清单，停更超 3 天或 404 的会被自动清理。</p>
       </details>
       <details>
         <summary>节点下方的 24h 小竖条是什么？怎么分享单个节点？</summary>
@@ -1248,7 +1248,7 @@
       <div class="step">
         <div class="step-no">03</div>
         <h3>打开就能用</h3>
-        <p>客户端打开就是 NodePulse 站点：在「订阅」里点一键导入 Clash / 复制订阅，在「Nodes → 场景」里挑节点，在「IP 自检」里确认出口生效；定制订阅会保存到手机「下载」目录的 <code>nodepulse-custom.yaml</code>。</p>
+        <p>客户端打开就是 NodePulse 站点：在「订阅」里点一键导入 Clash / 复制订阅，在「节点 → 按场景直接选」里挑节点，在「IP 自检」里确认出口生效；定制订阅会保存到手机「下载」目录的 <code>nodepulse-custom.yaml</code>。</p>
       </div>
     </div>
 
@@ -1257,7 +1257,7 @@
         <div class="panel-head"><span class="panel-title">下载前先知道</span><span class="panel-meta">客户端做了什么、没做什么</span></div>
         <dl class="dl-facts">
           <dt>它是什么</dt><dd>一个基于 Android WebView 的轻量壳，加载 <code>https://nodepulse.badhope.top/</code>；不是 VPN 客户端本身。要联网使用节点，请另外安装 FlClash / Clash Meta for Android 等 Mihomo 内核客户端，或在客户端内一键唤起它们。</dd>
-          <dt>它做什么</dt><dd>支持 <code>clash://</code> 一键跳转到 Clash 客户端；支持把定制 YAML 保存到手机下载目录（通过系统 MediaStore，不需要存储权限）；支持返回键网页后退、断网重试页、右上角刷新。</dd>
+          <dt>它做什么</dt><dd>支持 <code>clash://</code> 一键跳转到 Clash 客户端；支持把定制 YAML 保存到手机下载目录（通过系统 MediaStore，不需要存储权限）；支持返回键网页后退、断网重试页、页面顶部的「↻ 刷新」按钮。</dd>
           <dt>它不做什么</dt><dd>不请求通讯录/定位/相机/存储权限，不收集设备标识，不内置广告或统计 SDK，不代理流量。</dd>
           <dt>怎么更新</dt><dd>网页内容由站点实时更新，不用重装 App；只有客户端壳版本升级时再来本页下载新 APK 覆盖安装即可，节点订阅和设置不会丢。</dd>
           <dt>不是安卓</dt><dd>iPhone / iPad 请直接用 Safari 打开网页版（可添加到主屏幕）；Windows / macOS / Linux 用浏览器或 Clash Verge Rev / Mihomo Party。本站不提供 iOS 或电脑安装包。</dd>
@@ -1266,7 +1266,7 @@
       <div class="panel">
         <div class="panel-head"><span class="panel-title">为什么值得装</span><span class="panel-meta">手机上的路径更短</span></div>
         <ul class="dot-list">
-          <li>打开 App 直接是节点页，不用每次找书签；页面更新自动同步，版本始终跟线上一致。</li>
+          <li>打开 App 直接是 NodePulse 总览页，不用每次找书签；页面更新自动同步，版本始终跟线上一致。</li>
           <li>安卓端「一键导入 Clash」会直接唤起 FlClash / Clash Meta 等客户端，省去复制粘贴地址。</li>
           <li>定制订阅导出在 App 内直接落到「下载」目录，分享给同机 Clash 客户端更顺手。</li>
           <li>「IP 自检」就在同一底部导航里：切完节点回来点一下，立刻知道出口变没变。</li>
@@ -1285,7 +1285,7 @@
       <div class="sources" id="sources"></div>
     </div>
     <div class="footer-right">
-      <strong>NodePulse · v0.9.0</strong><br>
+      <strong>NodePulse · v0.10.0</strong><br>
       定时刷新 · 不做登录 · 不保存访客数据<br>
       免费公共节点有风险，请自行判断。
     </div>
@@ -2326,6 +2326,31 @@ function proxyPath(p) {
   }
   return ["tcp", ""];
 }
+function ssPluginUri(p) {
+  const plugin = String(p.plugin || "").trim();
+  if (!plugin) return "";
+  const o = isObj(p["plugin-opts"]) ? p["plugin-opts"] : {};
+  const parts = [];
+  if (plugin === "obfs") {
+    parts.push("obfs-local", "obfs=" + String(o.mode || "http"));
+    if (o.host) parts.push("obfs-host=" + o.host);
+  } else if (plugin === "v2ray-plugin") {
+    parts.push("v2ray-plugin");
+    if (o.mode) parts.push("mode=" + o.mode);
+    if (o.tls) parts.push("tls");
+    if (o.host) parts.push("host=" + o.host);
+    if (o.path) parts.push("path=" + o.path);
+    if (o.mux) parts.push("mux=1");
+  } else {
+    parts.push(plugin);
+    for (const [k, v] of Object.entries(o)) {
+      if (v === null || v === undefined || v === "") continue;
+      if (typeof v === "boolean") { if (v) parts.push(k); }
+      else parts.push(`${k}=${v}`);
+    }
+  }
+  return parts.join(";");
+}
 function proxyToShareLink(p) {
   const typ = String(p.type || "").toLowerCase();
   if (!SHARE_TYPES.has(typ)) return "";
@@ -2371,12 +2396,8 @@ function proxyToShareLink(p) {
   if (typ === "ss") {
     const cipher = String(p.cipher || ""), password = String(p.password || ""); if (!cipher || !password) return "";
     let link = `ss://${b64Url(`${cipher}:${password}`)}@${server}:${port}`;
-    const plugin = String(p.plugin || "");
-    if (plugin) {
-      const o = isObj(p["plugin-opts"]) ? p["plugin-opts"] : {};
-      const parts = [plugin, ...Object.entries(o).filter(([, v]) => v !== null && v !== undefined && v !== "").map(([k, v]) => `${k}=${v}`)];
-      link += "/?plugin=" + encodeURIComponent(parts.join(";"));
-    }
+    const pluginUri = ssPluginUri(p);
+    if (pluginUri) link += "/?plugin=" + encodeURIComponent(pluginUri);
     return `${link}#${frag}`;
   }
   if (typ === "hysteria2") {
@@ -2384,6 +2405,7 @@ function proxyToShareLink(p) {
     const q = shareQuery({
       sni: sni || server, insecure: p["skip-cert-verify"] ? "1" : "", obfs: String(p.obfs || ""),
       "obfs-password": p.obfs ? String(p["obfs-password"] || "") : "", up: p.up ? String(p.up) : "", down: p.down ? String(p.down) : "",
+      alpn,
     });
     return `hysteria2://${encodeURIComponent(password)}@${server}:${port}?${q}#${frag}`;
   }
@@ -2399,7 +2421,7 @@ function proxyToShareLink(p) {
 }
 
 /* ===== 体检详情弹窗 ===== */
-function nodeClashConfig(p) {
+async function nodeClashConfig(p) {
   const name = String(p.name || "node");
   const cfg = {
     "mixed-port": 7890, "allow-lan": false, "bind-address": "127.0.0.1", "mode": "rule",
@@ -2408,7 +2430,7 @@ function nodeClashConfig(p) {
     "rules": ["MATCH,PROXY"],
   };
   const stamp = new Date().toLocaleString("zh-CN", { hour12: false });
-  return `# NodePulse 单节点 Clash 配置 · ${name}\n# 生成时间: ${stamp}\n# 来源: ${BASE_URL}/ · 公共节点仅供临时使用，不要登录敏感账号\n` + toYaml(cfg) + "\n";
+  return `# NodePulse 单节点 Clash 配置 · ${name}\n# 生成时间: ${stamp}\n# 来源: ${BASE_URL}/ · 公共节点仅供临时使用，不要登录敏感账号\n` + await yamlDump(cfg) + "\n";
 }
 function nodeSingboxConfig(p) {
   const out = sbOutbound(p);
@@ -2489,7 +2511,7 @@ function openNodeDialog(n) {
         const proxies = await loadProxies();
         const p = proxies.find(x => x.name === n.name);
         if (!p) throw new Error("缺少节点配置");
-        const text = build(p);
+        const text = await build(p);
         if (!text) throw new Error("当前协议无法生成");
         await copyText(text, okMsg, "复制失败，请手动复制");
         btn.textContent = "已复制";
@@ -2693,8 +2715,13 @@ function parseCandidateIps(pc, set) {
         if (p2[0] === 172 && p2[1] >= 16 && p2[1] <= 31) return;
         set.add(ip);
       });
-      const m6 = s.match(/\b(?:[0-9a-fA-F]{1,4}:){2,7}[0-9a-fA-F]{0,4}\b/);
-      if (m6 && !/(^|:)(fe80|fc|fd|f[89ab])/i.test(m6[0]) && !m6[0].includes("::")) set.add(m6[0]);
+      const parts = s.trim().split(/\s+/);
+      const addr = parts.length >= 5 ? parts[4] : "";
+      if (addr && addr.includes(":") && /^[0-9a-f:]+$/i.test(addr)) {
+        const low = addr.toLowerCase();
+        const priv = low === "::1" || low === "::" || low.startsWith("fe80:") || low.startsWith("fc") || low.startsWith("fd") || /^f[89ab]/.test(low);
+        if (!priv) set.add(addr);
+      }
     };
     try {
       pc.onicecandidate = e => {
@@ -2821,45 +2848,36 @@ async function reloadData(manual = false) {
 /* ===== 定制订阅（浏览器端生成 Clash YAML） ===== */
 let proxyCache = null, customOutput = "", customFilename = "nodepulse-custom.yaml", customLabel = "YAML", customExt = "yaml";
 const cfRegionSel = new Set(), cfTypeSel = new Set();
-function yamlScalar(v) {
-  if (v === null || v === undefined) return "null";
-  if (typeof v === "boolean") return v ? "true" : "false";
-  if (typeof v === "number") return Number.isFinite(v) ? String(v) : "null";
-  return JSON.stringify(String(v));
+const YAML_LIB_URLS = [
+  "https://fastly.jsdelivr.net/npm/js-yaml@4.1.0/dist/js-yaml.min.js",
+  "https://cdnjs.cloudflare.com/ajax/libs/js-yaml/4.1.0/js-yaml.min.js",
+];
+const YAML_DUMP_OPTS = { lineWidth: -1, noRefs: true, sortKeys: false, forceQuotes: true, quotingType: '"' };
+let yamlLibPromise = null;
+function loadYamlLib() {
+  if (window.jsyaml && typeof window.jsyaml.dump === "function") return Promise.resolve(window.jsyaml);
+  if (yamlLibPromise) return yamlLibPromise;
+  yamlLibPromise = new Promise((resolve, reject) => {
+    const urls = YAML_LIB_URLS.slice();
+    const tryNext = () => {
+      const src = urls.shift();
+      if (!src) { yamlLibPromise = null; reject(new Error("YAML 组件加载失败，请检查网络后重试")); return; }
+      const s = document.createElement("script");
+      s.src = src; s.async = true;
+      s.onload = () => {
+        if (window.jsyaml && typeof window.jsyaml.dump === "function") resolve(window.jsyaml);
+        else tryNext();
+      };
+      s.onerror = tryNext;
+      document.head.appendChild(s);
+    };
+    tryNext();
+  });
+  return yamlLibPromise;
 }
-function yamlKey(k) { return /^[A-Za-z0-9_.-]+$/.test(k) ? k : JSON.stringify(String(k)); }
-function toYaml(value, indent = 0) {
-  const pad = " ".repeat(indent);
-  if (Array.isArray(value)) {
-    if (!value.length) return "[]";
-    const lines = [];
-    for (const item of value) {
-      if (item !== null && typeof item === "object" && !Array.isArray(item)) {
-        const body = toYaml(item, indent + 2).split("\n");
-        lines.push(pad + "- " + body[0].trimStart());
-        for (let i = 1; i < body.length; i++) lines.push(body[i]);
-      } else if (Array.isArray(item)) {
-        lines.push(pad + "- " + JSON.stringify(item));
-      } else {
-        lines.push(pad + "- " + yamlScalar(item));
-      }
-    }
-    return lines.join("\n");
-  }
-  if (value !== null && typeof value === "object") {
-    const lines = [];
-    for (const [k, v] of Object.entries(value)) {
-      if (v !== null && typeof v === "object") {
-        if (Array.isArray(v) && !v.length) lines.push(`${pad}${yamlKey(k)}: []`);
-        else if (Array.isArray(v) && v.every(x => x === null || typeof x !== "object")) lines.push(`${pad}${yamlKey(k)}: [${v.map(yamlScalar).join(", ")}]`);
-        else lines.push(`${pad}${yamlKey(k)}:\n${toYaml(v, indent + 2)}`);
-      } else {
-        lines.push(`${pad}${yamlKey(k)}: ${yamlScalar(v)}`);
-      }
-    }
-    return lines.join("\n");
-  }
-  return yamlScalar(value);
+async function yamlDump(value) {
+  const yamlLib = await loadYamlLib();
+  return yamlLib.dump(value, YAML_DUMP_OPTS);
 }
 function populateCustomizer() {
   const nodes = data.nodes || [];
@@ -2904,7 +2922,7 @@ async function loadProxies() {
   proxyCache = d.proxies;
   return proxyCache;
 }
-function buildCustomClash(proxies, metas) {
+async function buildCustomClash(proxies, metas) {
   const byName = {};
   proxies.forEach(p => { if (p && p.name) byName[p.name] = p; });
   const chosenMeta = metas.filter(m => byName[m.name]);
@@ -2944,8 +2962,9 @@ function buildCustomClash(proxies, metas) {
   };
   const stamp = new Date().toLocaleString("zh-CN", { hour12: false });
   const header = `# NodePulse 定制订阅\n# 生成时间: ${stamp}\n# 节点: ${names.length} 个，覆盖 ${codes.length} 个地区\n# 策略组: PROXY(手动) / AUTO(自动测速) / 各地区分组\n# 来源: ${BASE_URL}/ · 公共节点仅供临时使用，不要登录敏感账号\n`;
+  const body = await yamlDump(cfg);
   return {
-    text: header + toYaml(cfg) + "\n", count: names.length, regions: codes.length, skipped: 0,
+    text: header + body + "\n", count: names.length, regions: codes.length, skipped: 0,
     filename: "nodepulse-custom.yaml", label: "Clash YAML", ext: "yaml", mime: "text/yaml;charset=utf-8",
   };
 }
@@ -3021,8 +3040,14 @@ function sbOutbound(p) {
         o.plugin = "obfs-local";
         o.plugin_opts = "obfs=" + String(po.mode || "http") + (po.host ? ";obfs-host=" + po.host : "");
       } else if (plugin === "v2ray-plugin") {
+        const parts = [];
+        if (po.mode) parts.push("mode=" + po.mode);
+        if (po.tls) parts.push("tls");
+        if (po.host) parts.push("host=" + po.host);
+        if (po.path) parts.push("path=" + po.path);
+        if (po.mux) parts.push("mux=1");
         o.plugin = "v2ray-plugin";
-        o.plugin_opts = (po.mode ? "mode=" + po.mode : "") + (po.tls ? ";tls" : "") + (po.host ? ";host=" + po.host : "") + (po.path ? ";path=" + po.path : "");
+        if (parts.length) o.plugin_opts = parts.join(";");
       } else {
         const parts = Object.entries(po).filter(([, v]) => v !== null && v !== undefined && v !== "").map(([k, v]) => `${k}=${v}`);
         o.plugin = plugin;
@@ -3120,7 +3145,7 @@ async function generateCustomSubscription() {
   btn.disabled = true; status.textContent = "正在读取节点配置并拼接 " + (format === "singbox" ? "sing-box JSON" : "Clash YAML") + "…";
   try {
     const proxies = await loadProxies();
-    const out = format === "singbox" ? buildCustomSingbox(proxies, nodes) : buildCustomClash(proxies, nodes);
+    const out = format === "singbox" ? buildCustomSingbox(proxies, nodes) : await buildCustomClash(proxies, nodes);
     customOutput = out.text; customFilename = out.filename; customLabel = out.label; customExt = out.ext;
     el("cf-preview").value = out.text;
     const skipped = out.skipped ? ` · 跳过 ${out.skipped} 个不支持协议` : "";

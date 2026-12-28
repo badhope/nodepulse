@@ -18,6 +18,7 @@ import html as html_lib
 import json
 import os
 import re
+import shutil
 import sys
 import urllib.parse
 from datetime import datetime, timedelta, timezone
@@ -476,7 +477,7 @@ def main() -> int:
     args = ap.parse_args()
 
     mihomo_bin = args.mihomo or "mihomo"
-    if not os.path.exists(mihomo_bin) and not __import__("shutil").which(mihomo_bin):
+    if not os.path.exists(mihomo_bin) and not shutil.which(mihomo_bin):
         print(f"mihomo not found: {mihomo_bin}", file=sys.stderr)
         return 2
 
