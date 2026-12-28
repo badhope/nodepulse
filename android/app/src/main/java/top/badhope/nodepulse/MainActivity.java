@@ -20,6 +20,7 @@ import android.webkit.JavascriptInterface;
 import android.webkit.URLUtil;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
@@ -27,6 +28,7 @@ import android.widget.Toast;
 
 import java.io.File;
 import java.io.FileOutputStream;
+import java.io.IOException;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 
@@ -36,7 +38,7 @@ import java.nio.charset.StandardCharsets;
  */
 public class MainActivity extends Activity {
     private static final String HOME_URL = "https://nodepulse.badhope.top/";
-    private static final String APP_VERSION = "0.8.0";
+    private static final String APP_VERSION = BuildConfig.VERSION_NAME;
     private WebView webView;
 
     @Override
@@ -81,7 +83,16 @@ public class MainActivity extends Activity {
                 if (request != null && request.isForMainFrame()) {
                     View splash = findViewById(R.id.splash);
                     if (splash != null) splash.setVisibility(View.GONE);
-                    showOfflinePage(view);
+                    showOfflinePage(view, "请检查手机网络，或关掉代理后再试一次。");
+                }
+            }
+
+            @Override
+            public void onReceivedHttpError(WebView view, WebResourceRequest request, WebResourceResponse errorResponse) {
+                if (request != null && request.isForMainFrame() && errorResponse != null && errorResponse.getStatusCode() >= 500) {
+                    View splash = findViewById(R.id.splash);
+                    if (splash != null) splash.setVisibility(View.GONE);
+                    showOfflinePage(view, "站点暂时返回 " + errorResponse.getStatusCode() + "，请稍后点「重新加载」再试。");
                 }
             }
         });
@@ -162,13 +173,14 @@ public class MainActivity extends Activity {
         }
     }
 
-    private void showOfflinePage(WebView view) {
+    private void showOfflinePage(WebView view, String message) {
+        String escaped = message.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
         String html = "<!doctype html><html lang=\"zh-CN\"><head><meta charset=\"utf-8\">"
                 + "<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">"
                 + "<title>暂时连不上 NodePulse</title></head>"
                 + "<body style=\"margin:0;background:#f3efe4;color:#17352d;font-family:sans-serif;display:flex;align-items:center;justify-content:center;min-height:100vh;text-align:center;padding:24px;box-sizing:border-box;\">"
                 + "<div><h1 style=\"font-size:24px;\">暂时连不上 NodePulse</h1>"
-                + "<p style=\"color:#75847b;line-height:1.8;\">请检查手机网络，或关掉代理后再试一次。</p>"
+                + "<p style=\"color:#75847b;line-height:1.8;\">" + escaped + "</p>"
                 + "<button onclick=\"location.href='" + HOME_URL + "'\" style=\"border:0;border-radius:999px;background:#c45a38;color:#fff8ee;padding:12px 22px;font-size:15px;font-weight:700;\">重新加载</button>"
                 + "</div></body></html>";
         view.loadDataWithBaseURL(HOME_URL, html, "text/html", "utf-8", null);
@@ -223,41 +235,45 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public boolean saveFile(String filename, String content) {
             String name = filename == null ? "nodepulse-custom.yaml" : filename.replaceAll("[^A-Za-z0-9._-]", "_");
-            if (name.isEmpty()) name = "nodepulse-custom.yaml";
+            if (name.isEmpty() || ".".equals(name) || "..".equals(name)) name = "nodepulse-custom.yaml";
             String data = content == null ? "" : content;
+            Uri mediaUri = null;
+            boolean legacy = Build.VERSION.SDK_INT < 29;
             try {
-                if (Build.VERSION.SDK_INT >= 29) {
+                if (!legacy) {
                     ContentValues values = new ContentValues();
                     values.put(MediaStore.MediaColumns.DISPLAY_NAME, name);
                     String mime = name.endsWith(".json") ? "application/json" : (name.endsWith(".txt") ? "text/plain" : "text/yaml");
                     values.put(MediaStore.MediaColumns.MIME_TYPE, mime);
                     values.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS);
-                    Uri uri = getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
-                    if (uri == null) return false;
-                    OutputStream os = getContentResolver().openOutputStream(uri);
-                    if (os == null) return false;
-                    try {
+                    values.put(MediaStore.MediaColumns.IS_PENDING, 1);
+                    mediaUri = getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
+                    if (mediaUri == null) throw new IOException("MediaStore insert returned null");
+                    try (OutputStream os = getContentResolver().openOutputStream(mediaUri)) {
+                        if (os == null) throw new IOException("openOutputStream returned null");
                         os.write(data.getBytes(StandardCharsets.UTF_8));
                         os.flush();
-                    } finally {
-                        os.close();
                     }
+                    ContentValues done = new ContentValues();
+                    done.put(MediaStore.MediaColumns.IS_PENDING, 0);
+                    getContentResolver().update(mediaUri, done, null, null);
+                    mediaUri = null;
                 } else {
                     File dir = getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS);
                     if (dir == null) dir = getFilesDir();
-                    if (!dir.exists()) dir.mkdirs();
+                    if (!dir.exists() && !dir.mkdirs()) throw new IOException("cannot create download dir");
                     File out = new File(dir, name);
-                    FileOutputStream fos = new FileOutputStream(out);
-                    try {
+                    try (FileOutputStream fos = new FileOutputStream(out)) {
                         fos.write(data.getBytes(StandardCharsets.UTF_8));
                         fos.flush();
-                    } finally {
-                        fos.close();
                     }
                 }
-                toast("已保存到「下载」目录：" + name);
+                toast(legacy ? "已保存到应用下载目录：" + name : "已保存到「下载」目录：" + name);
                 return true;
             } catch (Exception e) {
+                if (mediaUri != null) {
+                    try { getContentResolver().delete(mediaUri, null, null); } catch (Exception ignored) {}
+                }
                 toast("保存失败，请使用「复制」");
                 return false;
             }

@@ -597,7 +597,7 @@ REGION_ORDER = [
     "RU", "IN", "TR", "BR", "UA", "ES", "IT", "PL", "MX", "SE", "CH", "FI",
     "AR", "VN", "TH", "MY", "PH", "ID", "AE", "CN", "XX",
 ]
-VERSION = "v0.10.0"
+VERSION = "v0.11.0"
 LITE_COUNT = 30
 NODE_HISTORY_LEN = 48  # 每 30 分钟一轮，48 轮 = 24 小时
 GEO_LOOKUP_LIMIT = 300

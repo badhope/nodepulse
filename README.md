@@ -11,8 +11,8 @@ NodePulse 是一个自动刷新的免费节点站：每 30 分钟从 300+ 个公
 - 纯净优先订阅（纯净度 B 级及以上）：https://nodepulse.badhope.top/clash-pure.yaml
 - 通用链接订阅（Base64，v2rayN / Shadowrocket / NekoBox 等）：https://nodepulse.badhope.top/v2ray.txt
 - sing-box 固定配置：https://nodepulse.badhope.top/singbox.json
-- 安卓客户端 APK：https://github.com/badhope/nodepulse/releases/latest/download/nodepulse-android.apk （v0.8.0，说明见页面「安卓端」）
-- 版本：v0.10.0
+- 安卓客户端 APK：https://github.com/badhope/nodepulse/releases/latest/download/nodepulse-android.apk （v0.11.0，说明见页面「安卓端」）
+- 版本：v0.11.0
 
 ## 它做什么
 
@@ -58,7 +58,7 @@ NodePulse 是一个自动刷新的免费节点站：每 30 分钟从 300+ 个公
 - 视图筛选状态写入 hash 查询串，可分享、可收藏、可前进后退：`#nodes?region=美国,日本&type=vless,vmess&grade=A&service=chatgpt&streak=2&sort=purity&q=…`、`#check?grade=A&service=netflix&sort=delay&mismatch=1`、`#regions?sort=delay`；点页签本身会回到默认筛选。
 - 订阅：固定订阅地址与「一键导入 Clash」（`clash://install-config?url=…`，支持 Clash Verge Rev / Clash Meta for Android / FlClash 等）及复制 / 下载按钮、轻量订阅（同样可一键导入）、三步导入说明、分组说明；新增更多订阅格式（stable / pure / v2ray.txt / singbox.json 的复制与下载）、浏览器端「定制订阅」（按地区/协议/连存/纯净度/数量筛选后，可选导出 Clash / Mihomo YAML 或 sing-box JSON：sing-box 版自动生成 selector（PROXY）、urltest（AUTO + 各地区）、mixed 入站 127.0.0.1:2080 与国内域名直连规则，跳过 wireguard / snell 等暂不支持协议并提示数量，下载对应文件或复制全文，不经过服务器）、按客户端分组的导入教程（安卓优先：FlClash / Clash Meta / 安卓客户端，其次桌面、iOS 与常见故障）。
 - IP 自检：浏览器直连 `ipwho.is`（限流/失败时回退 `ipapi.is`），显示当前出口 IP、国家/地区（含中文名和国旗）、城市、ISP/ASN、IP 类型与检测来源；可选一个页面节点做对照，判断代理是否生效、出口地区是否一致；附带 WebRTC 出口泄露提示；说明本站不中转、不保存。
-- 安卓端：独立的下载页（不是下载订阅文件），提供固定下载地址 `https://github.com/badhope/nodepulse/releases/latest/download/nodepulse-android.apk`、版本/大小/兼容说明、三步安装教程、客户端做什么/不做什么与更新方式；壳内（v0.8.0）通过 `appVersion()` 桥与 UA 版本号检测新壳版本，发现过期时在页面底部弹出更新提示条（可跳外部浏览器下载 APK / 稍后），并支持保存 `.json` 定制订阅；与「一键导入 Clash」「定制订阅保存」「IP 自检」串联。
+- 安卓端：独立的下载页（不是下载订阅文件），提供固定下载地址 `https://github.com/badhope/nodepulse/releases/latest/download/nodepulse-android.apk`、版本/大小/兼容说明、三步安装教程、客户端做什么/不做什么与更新方式；壳内（v0.11.0 起固定发布签名）通过 `appVersion()` 桥与 UA 版本号检测新壳版本，发现过期时在页面底部弹出更新提示条（可跳外部浏览器下载 APK / 稍后；v0.8.0 及更早版本会提示先卸载旧版再安装），并支持保存 `.json` 定制订阅；与「一键导入 Clash」「定制订阅保存」「IP 自检」串联。
 - 问答：20 条常见问题（新增多选筛选与 Clash/sing-box 导出、自动发现与每日文章源新鲜度保护、收藏与本轮新增、24 小时存活条与单节点分享、IP 自检、安卓客户端、自动抓取频率与门槛、延迟口径与本地差异）。
 - 点击节点名可复制名称；所有视图移动端自适应。
 
