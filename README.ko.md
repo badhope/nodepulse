@@ -15,7 +15,7 @@
   <a href="https://nodepulse.pages.dev/"><img alt="Cloudflare Pages" src="https://img.shields.io/badge/host-Cloudflare%20Pages-f38020?style=flat-square&logo=cloudflare&logoColor=white"></a>
 </p>
 
-**NodePulse**는 30분마다 300개 이상의 공개 구독 소스에서 Clash 노드를 모으고, Mihomo로 하나씩 실측해 아직 살아 있는 노드만 남깁니다. 이어서 출구 IP, 순도, 12개 서비스 연결 상태를 점검하고 Clash / Mihomo / sing-box / v2rayN에 바로 넣을 수 있는 구독을 생성합니다.
+**NodePulse**는 30분마다 300개 이상의 공개 구독 소스에서 Clash 노드를 모으고, Mihomo로 하나씩 실측해 아직 살아 있는 노드만 남깁니다. 이어서 출구 IP, 순도, 12개 서비스 연결, 10개 플랫폼 잠금해제, 다운로드 속도를 점검하고 Clash / Mihomo / sing-box / v2rayN / Shadowrocket / Surge / Loon / Quantumult X / Stash용 구독을 생성합니다.
 
 트래픽을 팔지 않고, 유료 공항을 추천하지 않으며, 노드를 직접 호스팅하지도 않습니다. 공개 소스에서 쓸 수 있는 것만 정리합니다.
 
@@ -51,7 +51,7 @@
 ## 다른 점
 
 - **정말 측정합니다**: Mihomo로 모든 노드를 `generate_204`에 연결해 보고, 이름으로 지역을 알 수 없는 노드는 실제 출구로 확인합니다. 구독 소스에 적힌 내용을 그대로 퍼 나르지 않습니다.
-- **실제 점검 데이터**: 생존 노드마다 출구 IP, ISP / ASN, 호스팅·프록시 여부, A–D 순도, 12개 서비스 연결, 48회 생존·지연 기록을 남기고, 표기 지역과 실제 출구 국가가 다르면 따로 표시합니다.
+- **실제 점검 데이터**: 생존 노드마다 출구 IP, ISP / ASN, 호스팅·프록시 여부, A–D 순도, 12개 서비스 연결, 10개 플랫폼 잠금해제(지역·전체/부분 단계 포함), 단일 연결 다운로드 속도, 48회 생존·지연 기록을 남기고, 표기 지역과 실제 출구 국가가 다르면 따로 표시합니다.
 - **완전 자동**: 30분마다 갱신, 8시간마다 새 소스 탐색, 파싱 → 실측 → 점검 → 생성 → 배포까지 GitHub Actions에서 처리하고 Cloudflare Pages에 올립니다. `main`은 GitHub / Gitee / GitCode에 함께 동기화됩니다.
 - **외부 변환 서비스 없음**: 공유 링크 파싱, sing-box 아웃바운드와 설정 생성은 저장소에 포함된 오픈소스 [submorph](https://github.com/Juwan-Hwang/submorph)(Rust → WebAssembly, MIT)로 수집기와 브라우저 모두에서 로컬 처리합니다.
 
@@ -62,8 +62,8 @@
 | 수집과 정리 | GitHub 저장소, 웹 직링크, 일일 게시글 소스를 병렬로 수집. Clash YAML, Base64 구독, `vless` / `vmess` / `trojan` / `ss` / `hysteria2` / `tuic` 공유 링크 지원. 중복 제거, 사설 IP 필터, 플러그인·열거형 필드 정리. |
 | 실측과 선별 | 노드별 지연 측정. 지역은 이름이 아니라 실제 출구 국가 기준. 지역별 최소·최대 할당으로 한 지역 독점 방지. `streak` 연속 생존 횟수 기록, 회차당 최대 200개 노드 유지. |
 | 상태 점검 | 출구 IP / 국가, ISP / ASN, IP 유형, 사기 점수 기반 순도(A/B/C/D), Google / YouTube / GitHub / ChatGPT / Claude / Gemini / Netflix / Disney+ / TikTok / Spotify / Telegram / X 12개 서비스 연결, 표기 지역 일치 여부. |
-| 구독과 내보내기 | `clash.yaml`, `clash-lite.yaml`, `clash-stable.yaml`, `clash-pure.yaml`, `v2ray.txt`, `singbox.json`, `proxies.json`. 페이지의 사용자 지정 구독에서 지역, 프로토콜, 연속 생존, 순도, 개수를 골라 Clash / Mihomo 또는 sing-box JSON을 브라우저 안에서 바로 생성. |
-| 웹 화면 | 개요, 노드, 지역, 점검, 구독, IP 점검, Android, FAQ 8개 화면. 다중 선택 필터, 용도 프리셋(AI 도우미 / 스트리밍 / 소셜 / 고순도 / 안정 / 저지연 / 신규), 노드 상세 창, 24시간 생존 막대, 공유 가능한 필터 hash. |
+| 구독과 내보내기 | `clash.yaml`, `clash-lite.yaml`, `clash-stable.yaml`, `clash-pure.yaml`, `clash-ai.yaml`, `clash-media.yaml`, `v2ray.txt`, `shadowrocket.txt`, `surge.conf`, `surfboard.conf`, `quantumultx.conf`, `loon.conf`, `shadowrocket.conf`, `stash.yaml`, `egern.yaml`, `xray.json`, `uri.txt`, `singbox.json`, `proxies.json`. 사용자 지정 구독에서 지역·프로토콜·연속 생존·순도·플랫폼 잠금해제·이름 포함/제외 키워드·개수를 선택해 Clash / Mihomo 또는 sing-box JSON 생성. |
+| 웹 화면 | 개요, 노드, 지역, 점검, 구독, IP 점검, Android, FAQ 8개 화면. 다중 선택·플랫폼 잠금해제·속도 필터, 용도 프리셋(AI 전체 / 스트리밍 / 소셜 / 고순도 / 안정 / 저지연 / 고속 / 신규), 노드 상세 창(속도·잠금해제 상세), 24시간 생존 막대, 공유 가능한 필터 hash. |
 | 자동 탐색 | GitHub 저장소·코드 검색과 비 GitHub 사이트, Bing 검색, 외부 링크를 수집. 후보는 같은 파서와 Mihomo 샘플 실측을 통과해야 등록되며, 갱신이 멈췄거나 깨진 자동 게시글 소스는 자동 삭제. |
 | Android | 독립 WebView 클라이언트. 페이지에서 셸 버전을 확인해 업데이트를 안내합니다. v0.11.0부터 고정 서명이라 덮어쓰기 설치가 됩니다. |
 

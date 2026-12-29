@@ -15,7 +15,7 @@
   <a href="https://nodepulse.pages.dev/"><img alt="Cloudflare Pages" src="https://img.shields.io/badge/host-Cloudflare%20Pages-f38020?style=flat-square&logo=cloudflare&logoColor=white"></a>
 </p>
 
-**NodePulse** collects Clash nodes from 300+ public subscription sources every 30 minutes, probes every node with Mihomo, and keeps only the ones that are still alive. It then runs an exit IP, purity and 12-service connectivity check, and publishes subscriptions ready for Clash / Mihomo / sing-box / v2rayN.
+**NodePulse** collects Clash nodes from 300+ public subscription sources every 30 minutes, probes each one with Mihomo, keeps only live nodes, and also checks exit IP, purity, 12-service connectivity, 10-platform unlock status and download speed before publishing subscriptions for Clash / Mihomo / sing-box / v2rayN / Shadowrocket / Surge / Loon / Quantumult X / Stash.
 
 No traffic resale, no paid airport referrals, no node hosting — just the usable ones from public sources.
 
@@ -51,7 +51,7 @@ No traffic resale, no paid airport referrals, no node hosting — just the usabl
 ## What makes it different
 
 - **Actually measured**: every node is probed against `generate_204` through Mihomo; nodes whose names hide their region are checked via their real exit. Sources are not republished blindly.
-- **Real health data**: each live node carries its exit IP, ISP / ASN, hosting or proxy flags, A–D purity score, 12-service connectivity, 48 rounds of alive and latency history, plus a mismatch flag when the claimed region differs from the exit country.
+- **Real health data**: each live node carries its exit IP, ISP / ASN, hosting or proxy flags, A–D purity score, 12-service connectivity, 10-platform unlock results (with region and full/partial levels), single-connection download speed, 48 rounds of alive and latency history, plus a mismatch flag when the claimed region differs from the exit country.
 - **Hands-off automation**: a refresh every 30 minutes, new-source discovery every 8 hours, and the whole parse → probe → health-check → generate → deploy pipeline runs on GitHub Actions and publishes to Cloudflare Pages, with `main` mirrored to GitHub / Gitee / GitCode.
 - **No external conversion service**: share-link parsing, sing-box outbounds and config generation run locally in both the collector and the browser via the bundled open-source [submorph](https://github.com/Juwan-Hwang/submorph) engine (Rust → WebAssembly, MIT).
 
@@ -62,7 +62,7 @@ No traffic resale, no paid airport referrals, no node hosting — just the usabl
 | Collection & cleanup | Concurrently pulls GitHub repos, direct web subscriptions and daily-article sources; supports Clash YAML, Base64 subscriptions and `vless` / `vmess` / `trojan` / `ss` / `hysteria2` / `tuic` share links; deduplicates, drops private addresses and normalizes plugin and enum fields. |
 | Probing & selection | Per-node latency probing; regions come from real exit countries, not names; per-region floor and soft quota; tracks `streak` alive rounds; keeps up to 200 nodes per round. |
 | Health check | Exit IP / country, ISP / ASN, IP type, purity score from a fraud score (A/B/C/D), 12-service connectivity across Google / YouTube / GitHub / ChatGPT / Claude / Gemini / Netflix / Disney+ / TikTok / Spotify / Telegram / X, and claimed-vs-exit consistency. |
-| Subscriptions & export | `clash.yaml`, `clash-lite.yaml`, `clash-stable.yaml`, `clash-pure.yaml`, `v2ray.txt`, `singbox.json`, `proxies.json`; the in-page Custom Subscription builder exports Clash / Mihomo or sing-box JSON by region, protocol, streak, purity and count, entirely in the browser. |
+| Subscriptions & export | `clash.yaml`, `clash-lite.yaml`, `clash-stable.yaml`, `clash-pure.yaml`, `clash-ai.yaml`, `clash-media.yaml`, `v2ray.txt`, `shadowrocket.txt`, `surge.conf`, `surfboard.conf`, `quantumultx.conf`, `loon.conf`, `shadowrocket.conf`, `stash.yaml`, `egern.yaml`, `xray.json`, `uri.txt`, `singbox.json`, `proxies.json`; the in-page Custom Subscription builder exports Clash / Mihomo or sing-box JSON by region, protocol, streak, purity, platform unlock, name include/exclude keywords and count, entirely in the browser. |
 | Web app | Eight views: Overview, Nodes, Regions, Check, Subscribe, IP Check, Android, FAQ; multi-select filters, scenario presets (AI assistants / streaming / social / high purity / stable / low latency / new), node details dialog, 24-hour alive strips and shareable filter hashes. |
 | Auto discovery | GitHub repo and code search plus non-GitHub sites, Bing results and outbound links; candidates must pass the same parser and sampled Mihomo probing; stale or broken auto-discovered article sources are pruned automatically. |
 | Android | Standalone WebView shell that checks the shell version from the page and prompts for updates; fixed release signature since v0.11.0 so upgrades install over the old app. |
@@ -74,7 +74,7 @@ flowchart LR
     A["Public sources<br/>300+ GitHub / web / daily posts"] --> B["Collect & normalize<br/>YAML · Base64 · share links"]
     B --> C["Mihomo per-node probe<br/>latency · alive"]
     C --> D["Exit region lookup<br/>Cloudflare trace"]
-    D --> E["Node health check<br/>exit IP · purity · 12 services"]
+    D --> E["Node health check<br/>exit IP · purity · 12 services · 10 unlocks · speed"]
     E --> F["Snapshots & subscriptions<br/>data.json · clash*.yaml · singbox.json"]
     F --> G["Cloudflare Pages<br/>nodepulse.badhope.top"]
     F --> H["GitHub Actions<br/>refresh every 30 min · 3-way mirror"]
