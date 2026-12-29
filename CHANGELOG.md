@@ -1,5 +1,13 @@
 # 更新记录
 
+### v0.12.1 · 2026-12-29
+
+- **首屏网络优化（去外部字体 4.8 MB）**：原页面从 `miaoda.feishu.cn` 加载字体 CSS，实际只返回一个 Noto Sans SC Regular 的 4.79 MB TTF，移动端首屏会被这一个请求拖慢数秒。现已移除 preconnect / preload / stylesheet 全部外链字体，改用系统字体栈（PingFang SC / HarmonyOS Sans / Microsoft YaHei / Songti SC / STSong / SimSun 等），首屏不再请求任何第三方字体。
+- **js-yaml 自托管**：把 `js-yaml@4.1.0` 放到 `site/vendor/js-yaml.min.js`（MIT，39 KB，命中 `/vendor/*` 一年 immutable 缓存），定制 Clash 导出优先加载同源文件，仅在失败时回退 cdnjs，不再依赖 jsdelivr。
+- **首屏请求从 2 个降到 1 个**：页面已有内嵌快照，启动时不再立即用 `?ts=` + `no-store` 拉一遍 `data.json`；只有手动刷新与 5 分钟后台轮询才请求，自动轮询改为 `cache: no-cache`，走 Cloudflare 边缘缓存（max-age=60 + SWR=300），不再每次穿透源站。
+- **HTML 边缘缓存**：`site/_headers` 为 `/` 与 `/index.html` 增加 `Cache-Control: public, max-age=60, stale-while-revalidate=300`，刷新后 60 秒内命中 Cloudflare 边缘，不再每次回源。
+- **验收**：本地 Playwright 实测首屏仅 1 个请求（index.html）、0 第三方请求、0 console 报错、390px 无横向溢出；`loadYamlLib()` 成功加载本地 js-yaml 并输出 YAML；17 个 collector 单测通过、内联 JS `node --check` 通过。
+
 ### v0.12.0 · 2026-12-29
 
 - **手写协议转换整体换成开源引擎 submorph**：把采集器和前端各自维护的分享链接解析/序列化（vless / vmess / trojan / ss / hysteria2 / tuic）、SS 插件参数、sing-box 出站与配置生成全部改为调用 MIT 许可的 submorph 0.1.2（Rust → WebAssembly，离线运行、无依赖）。引擎随仓库放在 `site/vendor/submorph/`（1.8 MB，含 LICENSE），不走外部 CDN；采集器通过常驻 Node 桥 `collector/submorph_bridge.mjs` 调用，前端使用 4.7 KB 的 esbuild 打包脚本 + WASM，首次复制分享链接/导出 sing-box 时按需加载（首屏请求为 0，实测加载约 150 ms）。采集器 `collect.py` 3101 → 2583 行、页面 `index.html` 3303 → 3101 行，净减约 720 行手写转换代码。

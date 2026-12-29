@@ -10,9 +10,6 @@
 <meta property="og:title" content="NodePulse · 节点脉搏">
 <meta property="og:description" content="公开 Clash 节点的观测台：延迟、纯净度、服务连通，一轮体检全部看齐。">
 <meta property="og:type" content="website">
-<link rel="preconnect" href="https://miaoda.feishu.cn">
-<link rel="preload" as="style" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Serif+SC:wght@500;700;900&family=Noto+Sans+SC:wght@400;500;700&display=swap" onload="this.onload=null;this.rel='stylesheet'">
-<noscript><link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Serif+SC:wght@500;700;900&family=Noto+Sans+SC:wght@400;500;700&display=swap"></noscript>
 <style>
   :root {
     --paper: #f3efe4;
@@ -37,7 +34,7 @@
       radial-gradient(circle at 8% 0%, rgba(196, 90, 56, .12), transparent 30rem),
       radial-gradient(circle at 96% 8%, rgba(184, 134, 59, .12), transparent 28rem),
       linear-gradient(180deg, #f8f5ec 0%, var(--paper) 64%, #e9e2d3 100%);
-    font-family: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+    font-family: "PingFang SC", "HarmonyOS Sans SC", "Microsoft YaHei", "Noto Sans SC", system-ui, -apple-system, "Segoe UI", sans-serif;
     min-height: 100vh;
   }
   body::before {
@@ -55,7 +52,7 @@
   .brand-mark::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 4px rgba(196, 90, 56, .14); }
   .brand-mark::after { content: ""; position: absolute; inset: -4px; border-radius: 50%; border: 1px solid var(--line); }
   .brand-text { display: flex; flex-direction: column; line-height: 1.1; }
-  .brand-name { font-family: "Noto Serif SC", "Songti SC", serif; font-weight: 900; font-size: 18px; letter-spacing: .04em; }
+  .brand-name { font-family: "Songti SC", "STSong", "Noto Serif SC", "Source Han Serif SC", "SimSun", serif; font-weight: 900; font-size: 18px; letter-spacing: .04em; }
   .brand-sub { font-size: 9px; color: var(--muted); letter-spacing: .22em; margin-top: 2px; }
   .nav { display: flex; align-items: center; gap: 4px; flex: 1; min-width: 0; overflow-x: auto; scrollbar-width: none; }
   .nav::-webkit-scrollbar { display: none; }
@@ -79,7 +76,7 @@
   .view-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 20px; margin-bottom: 18px; }
   .eyebrow { display: flex; align-items: center; gap: 10px; color: var(--accent); font-size: 11px; letter-spacing: .22em; font-weight: 700; margin-bottom: 12px; }
   .eyebrow::before { content: ""; width: 26px; height: 1px; background: var(--accent); }
-  .view-head h1 { font-family: "Noto Serif SC", "Songti SC", serif; font-size: clamp(30px, 4.2vw, 44px); line-height: 1.2; letter-spacing: -.01em; margin: 0 0 8px; font-weight: 900; }
+  .view-head h1 { font-family: "Songti SC", "STSong", "Noto Serif SC", "Source Han Serif SC", "SimSun", serif; font-size: clamp(30px, 4.2vw, 44px); line-height: 1.2; letter-spacing: -.01em; margin: 0 0 8px; font-weight: 900; }
   .view-head h1 em { font-style: normal; color: var(--accent); }
   .page-sub { margin: 0; color: var(--ink-soft); font-size: 14px; line-height: 1.85; max-width: 720px; }
   .head-meta { text-align: right; font-size: 12px; color: var(--muted); line-height: 1.8; white-space: nowrap; }
@@ -89,7 +86,7 @@
   .kpis-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .kpi { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 16px 18px 14px; min-width: 0; backdrop-filter: blur(10px); box-shadow: 0 8px 28px rgba(26, 48, 41, .04); }
   .kpi-label { font-size: 12px; color: var(--muted); letter-spacing: .06em; }
-  .kpi-value { font-family: "Noto Serif SC", "Songti SC", serif; font-size: 32px; line-height: 1.15; margin-top: 6px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .kpi-value { font-family: "Songti SC", "STSong", "Noto Serif SC", "Source Han Serif SC", "SimSun", serif; font-size: 32px; line-height: 1.15; margin-top: 6px; font-weight: 700; font-variant-numeric: tabular-nums; }
   .kpi-value small { font-family: inherit; font-size: 13px; color: var(--muted); font-weight: 500; margin-left: 3px; }
   .kpi-value.text { font-size: 24px; }
   .kpi-foot { font-size: 11px; color: var(--muted); margin-top: 5px; line-height: 1.5; }
@@ -109,7 +106,7 @@
   .grid-2 { display: grid; grid-template-columns: 1.05fr .95fr; gap: 12px; margin-bottom: 12px; }
   .panel { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 17px 20px 16px; min-width: 0; }
   .panel-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 12px; }
-  .panel-title { font-family: "Noto Serif SC", "Songti SC", serif; font-weight: 700; font-size: 16px; }
+  .panel-title { font-family: "Songti SC", "STSong", "Noto Serif SC", "Source Han Serif SC", "SimSun", serif; font-weight: 700; font-size: 16px; }
   .panel-meta { font-size: 11px; color: var(--muted); }
   .panel-link { font-size: 12px; color: var(--accent); text-decoration: none; font-weight: 700; white-space: nowrap; }
   .panel-link:hover { text-decoration: underline; }
@@ -148,7 +145,7 @@
   .clean-row { appearance: none; border: 0; border-top: 1px dashed var(--line); background: none; padding: 9px 2px; font: inherit; color: inherit; display: grid; grid-template-columns: 1fr auto auto; gap: 10px; align-items: center; cursor: pointer; text-align: left; width: 100%; border-radius: 8px; }
   .clean-row:first-child { border-top: 0; }
   .clean-row:hover { background: rgba(23, 53, 45, .04); }
-  .clean-name { font-family: "Noto Serif SC", "Songti SC", serif; font-weight: 700; font-size: 16px; white-space: nowrap; }
+  .clean-name { font-family: "Songti SC", "STSong", "Noto Serif SC", "Source Han Serif SC", "SimSun", serif; font-weight: 700; font-size: 16px; white-space: nowrap; }
   .clean-exit { font-size: 11px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .facts { display: grid; grid-template-columns: 86px 1fr; gap: 9px 14px; margin: 0; font-size: 13px; }
   .facts dt { color: var(--muted); font-size: 12px; }
@@ -183,17 +180,17 @@
   .node { border: 1px solid var(--line); background: var(--card); border-radius: 16px; padding: 16px 17px; transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease; min-width: 0; cursor: pointer; }
   .node:hover { transform: translateY(-2px); border-color: rgba(196, 90, 56, .35); box-shadow: 0 12px 30px rgba(26, 48, 41, .08); }
   .node-top { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; }
-  .node-name { font-family: "Noto Serif SC", "Songti SC", serif; font-size: 21px; font-weight: 700; letter-spacing: .01em; cursor: pointer; border-radius: 6px; }
+  .node-name { font-family: "Songti SC", "STSong", "Noto Serif SC", "Source Han Serif SC", "SimSun", serif; font-size: 21px; font-weight: 700; letter-spacing: .01em; cursor: pointer; border-radius: 6px; }
   .node-name:hover { color: var(--accent); }
   .node-region { font-size: 12px; color: var(--muted); margin-top: 4px; }
   .delay { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; font-weight: 700; padding: 5px 8px; border-radius: 999px; background: #e3efe9; color: var(--green); white-space: nowrap; display: inline-flex; flex-direction: column; align-items: flex-end; line-height: 1.25; }
-  .delay small { display: block; font-family: "Noto Sans SC", "PingFang SC", sans-serif; font-size: 10px; font-weight: 600; opacity: .82; margin-top: 2px; white-space: nowrap; }
+  .delay small { display: block; font-family: "PingFang SC", "HarmonyOS Sans SC", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif; font-size: 10px; font-weight: 600; opacity: .82; margin-top: 2px; white-space: nowrap; }
   .delay.mid { background: #f3e8cc; color: #866223; }
   .delay.slow { background: #f2dcd3; color: #9d4b30; }
   .node-bottom { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 15px; border-top: 1px dashed var(--line); padding-top: 11px; }
   .node-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }
   .badge { display: inline-flex; align-items: center; border: 1px solid var(--line); border-radius: 999px; padding: 4px 8px; font-size: 11px; color: var(--ink-soft); background: rgba(255,255,255,.38); }
-  .streak { display: inline-block; margin-left: 7px; padding: 1px 7px; border-radius: 999px; background: rgba(184, 134, 59, .16); color: #866223; font-family: "Noto Sans SC", "PingFang SC", sans-serif; font-size: 11px; font-weight: 700; vertical-align: middle; }
+  .streak { display: inline-block; margin-left: 7px; padding: 1px 7px; border-radius: 999px; background: rgba(184, 134, 59, .16); color: #866223; font-family: "PingFang SC", "HarmonyOS Sans SC", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif; font-size: 11px; font-weight: 700; vertical-align: middle; }
   .streak.new { background: rgba(196, 90, 56, .14); color: #9b4426; }
   .fav-btn { appearance: none; border: 1px solid var(--line); background: rgba(255, 253, 247, .72); color: var(--muted); border-radius: 999px; padding: 2px 8px; font: inherit; font-size: 11px; line-height: 1.6; cursor: pointer; white-space: nowrap; }
   .fav-btn:hover { border-color: rgba(184, 134, 59, .55); color: #866223; }
@@ -244,7 +241,7 @@
   .rank-row.head:hover { background: none; }
   .rank-no { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; color: var(--muted); }
   .rank-node { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-  .rank-node b { font-family: "Noto Serif SC", "Songti SC", serif; font-size: 16px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .rank-node b { font-family: "Songti SC", "STSong", "Noto Serif SC", "Source Han Serif SC", "SimSun", serif; font-size: 16px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .rank-node small { color: var(--muted); font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .rank-purity { display: flex; align-items: center; gap: 7px; min-width: 0; }
   .rank-purity .bar { flex: 1; height: 6px; border-radius: 999px; background: rgba(23,53,45,.08); overflow: hidden; min-width: 22px; }
@@ -257,7 +254,7 @@
   .rank-svc b { font-size: 13px; font-variant-numeric: tabular-nums; }
   .rank-svc small { font-size: 10px; color: var(--muted); }
   .rank-delay { text-align: right; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; color: var(--ink-soft); white-space: nowrap; }
-  .rank-delay small { display: block; font-family: "Noto Sans SC", "PingFang SC", sans-serif; font-size: 10px; color: var(--muted); margin-top: 2px; }
+  .rank-delay small { display: block; font-family: "PingFang SC", "HarmonyOS Sans SC", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif; font-size: 10px; color: var(--muted); margin-top: 2px; }
   .mismatch-chips { display: flex; flex-wrap: wrap; gap: 7px; }
   .mismatch-chip { appearance: none; border: 1px solid rgba(196, 90, 56, .35); background: #f7e6db; color: #8a3d24; border-radius: 999px; padding: 4px 10px; font: inherit; font-size: 11px; cursor: pointer; }
   .mismatch-chip:hover { background: #f0d8c8; }
@@ -269,12 +266,12 @@
   .region-card { appearance: none; font: inherit; color: inherit; text-align: left; background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 16px 18px 13px; cursor: pointer; display: flex; flex-direction: column; gap: 12px; transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease; min-width: 0; }
   .region-card:hover { transform: translateY(-2px); border-color: rgba(196, 90, 56, .35); box-shadow: 0 12px 30px rgba(26, 48, 41, .08); }
   .rg-top { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
-  .rg-name { font-family: "Noto Serif SC", "Songti SC", serif; font-size: 21px; font-weight: 700; white-space: nowrap; }
+  .rg-name { font-family: "Songti SC", "STSong", "Noto Serif SC", "Source Han Serif SC", "SimSun", serif; font-size: 21px; font-weight: 700; white-space: nowrap; }
   .rg-name em { font-style: normal; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; color: var(--muted); font-weight: 500; margin-left: 5px; letter-spacing: .06em; }
   .rg-count { font-size: 12px; color: var(--muted); white-space: nowrap; }
   .rg-metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
   .rg-metric { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-  .rg-metric b { font-family: "Noto Serif SC", "Songti SC", serif; font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.2; white-space: nowrap; }
+  .rg-metric b { font-family: "Songti SC", "STSong", "Noto Serif SC", "Source Han Serif SC", "SimSun", serif; font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.2; white-space: nowrap; }
   .rg-metric b small { font-family: inherit; font-size: 11px; color: var(--muted); font-weight: 500; margin-left: 1px; }
   .rg-metric > span { font-size: 11px; color: var(--muted); }
   .rg-foot { display: flex; justify-content: space-between; align-items: center; gap: 10px; border-top: 1px dashed var(--line); padding-top: 9px; font-size: 11px; color: var(--muted); }
@@ -284,7 +281,7 @@
   .subscription { background: var(--ink); color: #f8f2e6; border-radius: 24px; padding: 26px 28px; display: grid; grid-template-columns: 1fr auto; gap: 20px; align-items: center; box-shadow: var(--shadow); position: relative; overflow: hidden; }
   .subscription::after { content: ""; position: absolute; right: -70px; top: -110px; width: 260px; height: 260px; border: 1px solid rgba(255,255,255,.12); border-radius: 50%; box-shadow: 0 0 0 35px rgba(255,255,255,.035), 0 0 0 70px rgba(255,255,255,.025); pointer-events: none; }
   .sub-kicker { color: #d6b279; font-size: 11px; letter-spacing: .16em; margin-bottom: 7px; }
-  .sub-title { font-family: "Noto Serif SC", "Songti SC", serif; font-size: 22px; font-weight: 700; margin: 0 0 8px; }
+  .sub-title { font-family: "Songti SC", "STSong", "Noto Serif SC", "Source Han Serif SC", "SimSun", serif; font-size: 22px; font-weight: 700; margin: 0 0 8px; }
   .sub-url { display: inline-block; max-width: 100%; overflow-wrap: anywhere; background: rgba(255,255,255,.09); border: 1px solid rgba(255,255,255,.13); border-radius: 8px; padding: 8px 11px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; color: #f4ead8; }
   .sub-desc { font-size: 12px; color: rgba(255,255,255,.62); margin: 10px 0 0; line-height: 1.7; }
   .sub-desc code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
@@ -294,8 +291,8 @@
   .sub-links a, .sub-links button { appearance: none; background: none; border: 0; padding: 0; color: #f0d9b5; font: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
   .steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 14px; }
   .step { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 20px; position: relative; }
-  .step-no { font-family: "Noto Serif SC", "Songti SC", serif; font-size: 34px; font-weight: 900; color: var(--accent); line-height: 1; opacity: .85; }
-  .step h3 { font-family: "Noto Serif SC", "Songti SC", serif; font-size: 18px; margin: 10px 0 7px; }
+  .step-no { font-family: "Songti SC", "STSong", "Noto Serif SC", "Source Han Serif SC", "SimSun", serif; font-size: 34px; font-weight: 900; color: var(--accent); line-height: 1; opacity: .85; }
+  .step h3 { font-family: "Songti SC", "STSong", "Noto Serif SC", "Source Han Serif SC", "SimSun", serif; font-size: 18px; margin: 10px 0 7px; }
   .step p { margin: 0; font-size: 13px; color: var(--ink-soft); line-height: 1.85; }
   .step code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; background: rgba(23,53,45,.07); border-radius: 5px; padding: 1px 5px; }
 
@@ -321,7 +318,7 @@
   .check-dialog { border: 1px solid var(--line); border-radius: 20px; padding: 0; width: min(600px, calc(100% - 26px)); max-height: min(86vh, 760px); background: #fbf8ef; color: var(--ink); box-shadow: 0 30px 80px rgba(15, 35, 29, .3); }
   .check-dialog::backdrop { background: rgba(23, 53, 45, .45); backdrop-filter: blur(2px); }
   .dlg-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 18px 20px 14px; border-bottom: 1px solid var(--line); position: sticky; top: 0; background: #fbf8ef; }
-  .dlg-title { font-family: "Noto Serif SC", "Songti SC", serif; font-size: 22px; font-weight: 700; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .dlg-title { font-family: "Songti SC", "STSong", "Noto Serif SC", "Source Han Serif SC", "SimSun", serif; font-size: 22px; font-weight: 700; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
   .dlg-close { appearance: none; border: 1px solid var(--line); background: rgba(255,255,255,.6); color: var(--ink); width: 32px; height: 32px; border-radius: 50%; font-size: 18px; line-height: 1; cursor: pointer; flex: none; }
   .dlg-body { padding: 16px 20px 20px; overflow: auto; max-height: calc(86vh - 66px); }
   .dlg-warn { margin: 0 0 14px; padding: 9px 12px; border-radius: 10px; background: #f7e6db; color: #8a3d24; font-size: 12px; line-height: 1.7; }
@@ -329,7 +326,7 @@
   .kv dt { color: var(--muted); font-size: 12px; }
   .kv dd { margin: 0; color: var(--ink); overflow-wrap: anywhere; line-height: 1.6; }
   .kv dd small { color: var(--muted); font-size: 11px; }
-  .dlg-sub { font-family: "Noto Serif SC", "Songti SC", serif; font-size: 15px; font-weight: 700; margin: 4px 0 8px; }
+  .dlg-sub { font-family: "Songti SC", "STSong", "Noto Serif SC", "Source Han Serif SC", "SimSun", serif; font-size: 15px; font-weight: 700; margin: 4px 0 8px; }
   .svc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); gap: 7px; }
   .svc-item { display: flex; align-items: center; gap: 6px; font-size: 12px; border: 1px solid var(--line); border-radius: 9px; padding: 6px 8px; }
   .svc-item i { width: 15px; height: 15px; border-radius: 50%; display: grid; place-items: center; font-size: 10px; font-style: normal; font-weight: 800; flex: none; }
@@ -403,7 +400,7 @@
   .latency-note code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; background: rgba(23,53,45,.07); border-radius: 4px; padding: 1px 4px; }
   .scene-box { background: rgba(255,253,247,.52); border: 1px solid var(--line); border-radius: 18px; padding: 14px 16px 15px; margin-bottom: 12px; }
   .scene-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-bottom: 9px; }
-  .scene-head b { font-family: "Noto Serif SC", "Songti SC", serif; font-size: 15px; }
+  .scene-head b { font-family: "Songti SC", "STSong", "Noto Serif SC", "Source Han Serif SC", "SimSun", serif; font-size: 15px; }
   .scene-bar { display: flex; flex-wrap: wrap; gap: 7px; }
   .scene-btn { appearance: none; border: 1px solid var(--line); background: rgba(255,255,255,.55); color: var(--ink-soft); border-radius: 12px; padding: 8px 11px; font: inherit; font-size: 12px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: .15s ease; }
   .scene-btn b { color: var(--ink); font-variant-numeric: tabular-nums; }
@@ -413,12 +410,12 @@
   .scene-top { margin: 0 0 14px; }
   .scene-top[hidden] { display: none !important; }
   .scene-top-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-bottom: 8px; font-size: 12px; color: var(--muted); }
-  .scene-top-head b { color: var(--ink); font-family: "Noto Serif SC", "Songti SC", serif; font-size: 16px; }
+  .scene-top-head b { color: var(--ink); font-family: "Songti SC", "STSong", "Noto Serif SC", "Source Han Serif SC", "SimSun", serif; font-size: 16px; }
   .scene-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
   .scene-card { border: 1px solid rgba(184, 134, 59, .35); background: linear-gradient(135deg, rgba(255,252,244,.95), rgba(244,235,218,.86)); border-radius: 16px; padding: 13px 14px; min-width: 0; cursor: pointer; transition: transform .18s ease, box-shadow .18s ease; }
   .scene-card:hover { transform: translateY(-2px); box-shadow: 0 10px 26px rgba(26,48,41,.08); }
   .scene-card .sc-rank { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; color: var(--accent); font-weight: 700; }
-  .scene-card .sc-name { font-family: "Noto Serif SC", "Songti SC", serif; font-size: 18px; font-weight: 700; margin: 4px 0 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .scene-card .sc-name { font-family: "Songti SC", "STSong", "Noto Serif SC", "Source Han Serif SC", "SimSun", serif; font-size: 18px; font-weight: 700; margin: 4px 0 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .scene-card .sc-meta { font-size: 11px; color: var(--muted); line-height: 1.7; }
   .scene-card .sc-line { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 7px; align-items: center; }
   .scene-card .sc-copy { margin-left: auto; appearance: none; border: 0; background: none; color: var(--accent); font: inherit; font-size: 11px; font-weight: 700; cursor: pointer; padding: 0; }
@@ -445,8 +442,8 @@
   #cf-preview { width: 100%; min-height: 180px; max-height: 340px; resize: vertical; border: 1px solid var(--line); border-radius: 12px; padding: 11px 12px; background: rgba(255,253,247,.78); color: var(--ink); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; line-height: 1.65; }
   .client-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   .client-card { border: 1px solid var(--line); background: rgba(255,253,247,.56); border-radius: 14px; padding: 13px 15px; min-width: 0; }
-  .client-card h3 { margin: 0 0 6px; font-family: "Noto Serif SC", "Songti SC", serif; font-size: 16px; }
-  .client-card h3 small { font-family: "Noto Sans SC", "PingFang SC", sans-serif; font-size: 11px; font-weight: 500; color: var(--accent); margin-left: 5px; }
+  .client-card h3 { margin: 0 0 6px; font-family: "Songti SC", "STSong", "Noto Serif SC", "Source Han Serif SC", "SimSun", serif; font-size: 16px; }
+  .client-card h3 small { font-family: "PingFang SC", "HarmonyOS Sans SC", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif; font-size: 11px; font-weight: 500; color: var(--accent); margin-left: 5px; }
   .client-card p, .client-card li { font-size: 12px; color: var(--ink-soft); line-height: 1.85; margin: 0; }
   .client-card ol { margin: 4px 0 0; padding-left: 18px; }
   .client-card code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; background: rgba(23,53,45,.07); border-radius: 4px; padding: 1px 4px; }
@@ -483,7 +480,7 @@
   .download-hero { display: grid; grid-template-columns: auto 1fr; gap: 20px; align-items: center; background: linear-gradient(135deg, rgba(255,253,247,.86), rgba(239,230,212,.72)); border: 1px solid var(--line); border-radius: 22px; padding: 24px 26px; box-shadow: var(--shadow); margin-bottom: 12px; }
   .dl-icon { width: 92px; height: 92px; border-radius: 24px; background: var(--ink); color: #f8f2e6; display: grid; place-items: center; position: relative; box-shadow: 0 14px 30px rgba(23, 53, 45, .22); flex: none; }
   .dl-icon svg { width: 58px; height: 58px; }
-  .dl-main h2 { font-family: "Noto Serif SC", "Songti SC", serif; font-size: clamp(24px, 3.2vw, 32px); margin: 3px 0 6px; }
+  .dl-main h2 { font-family: "Songti SC", "STSong", "Noto Serif SC", "Source Han Serif SC", "SimSun", serif; font-size: clamp(24px, 3.2vw, 32px); margin: 3px 0 6px; }
   .dl-badges { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 14px; }
   .dl-actions { display: flex; flex-wrap: wrap; gap: 9px; }
   .dl-btn { padding: 13px 22px; font-size: 15px; box-shadow: 0 10px 22px rgba(196, 90, 56, .25); }
@@ -1217,7 +1214,7 @@
       </div>
       <div class="dl-main">
         <div class="sub-kicker" style="color:#b8863b; letter-spacing:.16em; font-size:11px;">NODEPULSE FOR ANDROID</div>
-        <h2>节点脉搏 · 安卓客户端 <small style="font-family:'Noto Sans SC',sans-serif;font-size:13px;color:var(--muted);font-weight:500;">v0.11.0</small></h2>
+        <h2>节点脉搏 · 安卓客户端 <small style="font-family:system-ui,'PingFang SC','Microsoft YaHei',sans-serif;font-size:13px;color:var(--muted);font-weight:500;">v0.11.0</small></h2>
         <p class="page-sub" style="font-size:13px">下载安装后打开即可使用，内置「一键导入 Clash」与「IP 自检」；不是应用商店版本，安装包由本仓库的 GitHub Actions 从 <code>android/</code> 源码自动构建。</p>
         <div class="dl-badges">
           <span class="badge">Android 8.0 及以上</span>
@@ -2768,7 +2765,9 @@ function render() {
 }
 async function reloadData(manual = false) {
   try {
-    const r = await fetch(`./data.json?ts=${Date.now()}`, { cache: "no-store" });
+    const r = manual
+      ? await fetch(`./data.json?ts=${Date.now()}`, { cache: "no-store" })
+      : await fetch("./data.json", { cache: "no-cache" });
     if (!r.ok) throw new Error(String(r.status));
     data = await r.json();
     proxyCache = null;
@@ -2784,7 +2783,7 @@ async function reloadData(manual = false) {
 let proxyCache = null, customOutput = "", customFilename = "nodepulse-custom.yaml", customLabel = "YAML", customExt = "yaml";
 const cfRegionSel = new Set(), cfTypeSel = new Set();
 const YAML_LIB_URLS = [
-  "https://fastly.jsdelivr.net/npm/js-yaml@4.1.0/dist/js-yaml.min.js",
+  "./vendor/js-yaml.min.js",
   "https://cdnjs.cloudflare.com/ajax/libs/js-yaml/4.1.0/js-yaml.min.js",
 ];
 const YAML_DUMP_OPTS = { lineWidth: -1, noRefs: true, sortKeys: false, forceQuotes: true, quotingType: '"' };
@@ -3094,7 +3093,6 @@ window.addEventListener("hashchange", applyView);
 
 applyView();
 render();
-reloadData(false);
 setInterval(updateFreshness, 30000);
 setInterval(() => { if (!document.hidden) reloadData(false); }, 300000);
 </script>
