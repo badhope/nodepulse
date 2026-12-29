@@ -1,9 +1,11 @@
-<div align="center">
-  <img src="docs/assets/banner.svg" alt="NodePulse · 节点脉搏" width="100%">
-</div>
+<p align="center">
+  <img src="docs/assets/logo.svg" alt="NodePulse logo" width="112">
+</p>
+
+<h1 align="center">NodePulse · 节点脉搏</h1>
 
 <p align="center">
-  <b>简体中文</b> · <a href="README.en.md">English</a> · <a href="README.ja.md">日本語</a>
+  <b>简体中文</b> · <a href="README.zh-TW.md">繁體中文</a> · <a href="README.en.md">English</a> · <a href="README.ja.md">日本語</a> · <a href="README.ko.md">한국어</a> · <a href="README.ru.md">Русский</a>
 </p>
 
 <p align="center">
@@ -128,7 +130,7 @@ CHANGELOG.md                  更新记录
 
 - [数据源清单](docs/SOURCES.md)
 - [更新记录](CHANGELOG.md)
-- [English README](README.en.md) · [日本語 README](README.ja.md)
+- [繁體中文](README.zh-TW.md) · [English](README.en.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [Русский](README.ru.md)
 - [MIT License](LICENSE)
 
 ## 免责声明

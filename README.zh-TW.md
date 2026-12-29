@@ -1,0 +1,144 @@
+<p align="center">
+  <img src="docs/assets/logo.svg" alt="NodePulse logo" width="112">
+</p>
+
+<h1 align="center">NodePulse · 節點脈搏</h1>
+
+<p align="center">
+  <a href="README.md">简体中文</a> · <b>繁體中文</b> · <a href="README.en.md">English</a> · <a href="README.ja.md">日本語</a> · <a href="README.ko.md">한국어</a> · <a href="README.ru.md">Русский</a>
+</p>
+
+<p align="center">
+  <a href="https://nodepulse.badhope.top/"><img alt="網站上線" src="https://img.shields.io/badge/site-online-17352d?style=flat-square"></a>
+  <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/badge/license-MIT-c45a38?style=flat-square"></a>
+  <a href="https://github.com/badhope/nodepulse/actions/workflows/refresh.yml"><img alt="Refresh nodes" src="https://img.shields.io/github/actions/workflow/status/badhope/nodepulse/refresh.yml?branch=main&style=flat-square&label=refresh"></a>
+  <a href="https://nodepulse.pages.dev/"><img alt="Cloudflare Pages" src="https://img.shields.io/badge/host-Cloudflare%20Pages-f38020?style=flat-square&logo=cloudflare&logoColor=white"></a>
+</p>
+
+**NodePulse · 節點脈搏** 每 30 分鐘從 300+ 個公開訂閱源收集 Clash 節點，用 Mihomo 逐節點實測，只留下還在呼吸的節點；順手做一次出口 IP、純淨度與 12 項服務連通體檢，再產生可以直接匯入 Clash / Mihomo / sing-box / v2rayN 的訂閱。
+
+不賣流量，沒有機場推薦，也不託管節點；只整理公開來源裡還能用的那些。
+
+## 線上入口
+
+| 入口 | 地址 | 說明 |
+| --- | --- | --- |
+| 網站 | <https://nodepulse.badhope.top/> | Cloudflare Pages 主站；備用 <https://nodepulse.pages.dev/> |
+| Clash / Mihomo | `https://nodepulse.badhope.top/clash.yaml` | 按實測出口地區分組，含 `PROXY` / `AUTO` |
+| 輕量訂閱 | `https://nodepulse.badhope.top/clash-lite.yaml` | 延遲最低的前 30 個節點 |
+| 穩定優先 | `https://nodepulse.badhope.top/clash-stable.yaml` | 連續存活 ≥ 2 輪 |
+| 純淨優先 | `https://nodepulse.badhope.top/clash-pure.yaml` | 純淨度 B 級以上（≥ 60） |
+| sing-box | `https://nodepulse.badhope.top/singbox.json` | 固定設定，mixed 入站 `127.0.0.1:2080` |
+| 通用 Base64 | `https://nodepulse.badhope.top/v2ray.txt` | v2rayN / Shadowrocket / NekoBox 等 |
+| 安卓用戶端 | <https://github.com/badhope/nodepulse/releases/latest/download/nodepulse-android.apk> | 固定簽章 APK，安裝說明見網站「安卓端」 |
+
+## 截圖
+
+| 總覽 | 節點 |
+| --- | --- |
+| ![總覽](docs/screenshots/overview.webp) | ![節點](docs/screenshots/nodes.webp) |
+| **地區** | **體檢** |
+| ![地區](docs/screenshots/regions.webp) | ![體檢](docs/screenshots/check.webp) |
+| **訂閱與自訂匯出** | **安卓端** |
+| ![訂閱](docs/screenshots/subscribe.webp) | ![安卓端](docs/screenshots/download.webp) |
+
+<p align="center">
+  <img src="docs/screenshots/mobile.webp" alt="行動端總覽" width="280">
+  <br>
+  <sub>行動端自適應版面</sub>
+</p>
+
+## 它有什麼不同
+
+- **真測，不擺樣子**：用 Mihomo 逐節點請求 `generate_204`，名字看不出地區的再用真實出口確認；不是把訂閱源裡寫的節點原樣轉發。
+- **真體檢**：每個存活節點都有真實出口 IP、ISP / ASN、機房或代理標記、純淨度 A–D、12 項服務連通、48 輪存活與延遲歷史，地區不一致會單獨標出。
+- **真自動**：每 30 分鐘刷新一次，每 8 小時自動發現新源，並在 GitHub Actions 裡完成解析、測速、體檢、產生，最後同步部署到 Cloudflare Pages 與 GitHub / Gitee / GitCode。
+- **不依賴外部轉換服務**：分享連結解析、sing-box 出站與設定產生，採集器與頁面都使用倉庫內建的開源 [submorph](https://github.com/Juwan-Hwang/submorph)（Rust → WebAssembly，MIT）離線完成。
+
+## 主要功能
+
+| 模組 | 說明 |
+| --- | --- |
+| 採集與清洗 | 並行拉取 GitHub 倉庫、網頁直鏈與每日文章源；支援 Clash YAML、Base64 訂閱、`vless` / `vmess` / `trojan` / `ss` / `hysteria2` / `tuic` 分享連結；去重、過濾私網位址、清洗外掛與列舉欄位。 |
+| 實測與篩選 | 逐節點延遲探測；按出口國家歸類（不是按節點名）；地區保底 + 軟配額，避免單一地區刷屏；記錄 `streak` 連存輪數；每輪最多保留 200 個節點。 |
+| 節點體檢 | 出口 IP / 地區、ISP / ASN、IP 類型、由詐欺分換算的純淨度（A/B/C/D）、Google / YouTube / GitHub / ChatGPT / Claude / Gemini / Netflix / Disney+ / TikTok / Spotify / Telegram / X 共 12 項連通，以及地區一致性。 |
+| 訂閱與匯出 | `clash.yaml`、`clash-lite.yaml`、`clash-stable.yaml`、`clash-pure.yaml`、`v2ray.txt`、`singbox.json`、`proxies.json`；頁面內「自訂訂閱」可按地區、協定、連存、純淨度、數量組合匯出 Clash / Mihomo 或 sing-box JSON，轉換在瀏覽器本地完成。 |
+| 頁面 | 8 個視圖：總覽、節點、地區、體檢、訂閱、IP 自檢、安卓端、問答；多選篩選、情境預設（AI 助手 / 看串流 / 社群 / 高純淨 / 穩定 / 低延遲 / 本輪新增）、節點彈窗、24 小時存活條、可分享篩選 hash。 |
+| 自動發現 | GitHub 倉庫 / 程式碼搜尋 + 非 GitHub 站點、Bing 搜尋與外鏈；候選來源要經過同一套解析與 Mihomo 抽樣實測，存活率達標才入庫；停更或失效的自動網頁源會自動清掉。 |
+| 安卓端 | 獨立 WebView 用戶端，從頁面內檢查殼版本並提示更新；v0.11.0 起使用固定發布簽章，可直接覆蓋升級。 |
+
+## 資料流
+
+```mermaid
+flowchart LR
+    A["公開訂閱源<br/>300+ GitHub / 網頁 / 每日文章"] --> B["採集與清洗<br/>YAML · Base64 · 分享連結"]
+    B --> C["Mihomo 逐節點實測<br/>延遲 · 存活"]
+    C --> D["真實出口歸屬<br/>Cloudflare trace"]
+    D --> E["節點體檢<br/>出口 IP · 純淨度 · 12 項服務"]
+    E --> F["產生快照與訂閱<br/>data.json · clash*.yaml · singbox.json"]
+    F --> G["Cloudflare Pages<br/>nodepulse.badhope.top"]
+    F --> H["GitHub Actions<br/>每 30 分鐘刷新 · 三端同步"]
+```
+
+## 快速使用
+
+1. 打開 <https://nodepulse.badhope.top/>，點「一鍵匯入 Clash」或複製訂閱地址到 Clash Verge Rev / Clash Meta for Android / FlClash。
+2. sing-box 使用者直接匯入 <https://nodepulse.badhope.top/singbox.json>，或在「訂閱」頁按需自訂一份。
+3. 安卓手機可在頁面「安卓端」下載 APK；WebView 用戶端只承載本站頁面與下載，不內建任何節點設定。
+
+## 本地執行
+
+需要 **Python 3.11+**、**Node.js 18+**（執行倉庫內建的 submorph 轉換引擎）與可執行的 **Mihomo**。`site/vendor/submorph/` 已隨倉庫提供，不需要 `npm install`，也不會聯網下載轉換元件。
+
+```bash
+python3 -m pip install -r collector/requirements.txt
+python3 collector/collect.py --mihomo /path/to/mihomo --max-alive 200
+python3 -m unittest discover -s collector/tests -v
+```
+
+常用參數：
+
+| 參數 | 預設值 | 說明 |
+| --- | --- | --- |
+| `--project-root` | 腳本上層目錄 | 專案根目錄，輸出到其下的 `site/` |
+| `--mihomo` | `MIHOMO_BIN` 環境變數 | Mihomo 執行檔路徑 |
+| `--timeout-ms` | `4000` | 單節點延遲探測逾時 |
+| `--workers` | `256` | 並行探測執行緒數 |
+| `--max-alive` | `200` | 最多保留的存活節點數 |
+
+如果所有來源都請求失敗，或沒有任何節點通過探測，腳本會保留上一版訂閱與頁面資料並回傳非零，不會用空結果覆蓋線上。
+
+## 專案結構
+
+```text
+collector/                    採集、清洗、測速、體檢、自動發現
+  collect.py                  採集主流程與訂閱產生
+  discover.py                 GitHub 新源發現
+  discover_web.py             網頁 / 每日文章源發現
+  submorph_bridge.mjs         常駐 Node 橋（呼叫內建 submorph 引擎）
+  tests/                      離線單元測試
+site/                         靜態站點與產生產物（index.html、data.json、訂閱）
+  vendor/submorph/            內建開源轉換引擎（MIT，WASM）
+  _headers                    Cloudflare Pages 快取與安全回應標頭
+android/                      安卓 WebView 用戶端（Gradle + Java）
+.github/workflows/            refresh / discover / android / cloudflare 部署
+docs/                         資料源清單、截圖與品牌素材
+CHANGELOG.md                  更新記錄
+```
+
+## 文件與更多
+
+- [資料源清單](docs/SOURCES.md)
+- [更新記錄](CHANGELOG.md)
+- [简体中文](README.md) · [English](README.en.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [Русский](README.ru.md)
+- [MIT License](LICENSE)
+
+## 免責聲明
+
+- 免費公開節點極不穩定，可能幾分鐘後就失效，這是常態而不是故障。
+- 不要在這些節點上登入敏感帳號、輸入密碼或驗證碼、綁卡或進行支付。
+- 本專案僅用於學習網路工具與自動化採集，請遵守所在地區的法律法規與網路使用約定。
+
+## 授權
+
+[MIT](LICENSE) © 2026 badhope
