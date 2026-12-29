@@ -40,6 +40,7 @@ PLATFORM_IDS = [p["id"] for p in PLATFORMS]
 CLAUDE_BLOCKED = {"AF", "BY", "CN", "CU", "HK", "IR", "KP", "MO", "RU", "SY"}
 CHATGPT_BLOCKED = {"CN", "HK", "MO", "RU", "BY", "IR", "KP", "SY", "CU", "VE"}
 GEMINI_BLOCKED = {"CHN", "RUS", "BLR", "CUB", "IRN", "PRK", "SYR", "HKG", "MAC"}
+GEMINI_BLOCKED2 = {"CN", "RU", "BY", "CU", "IR", "KP", "SY", "HK", "MO"}
 
 SPEED_TEST_URLS = [
     "https://dl.google.com/chrome/mac/universal/stable/GGRO/googlechrome.dmg",
@@ -111,14 +112,26 @@ def parse_youtube_region(html: str) -> str:
 
 
 def parse_gemini_region(html: str) -> str:
-    m = _GEMINI_RE.search(html or "")
+    text = html or ""
+    # 2026 page config: "vXmutd":"%.@.\"US\",\"ZZ\",\"...\"]" (first field is region)
+    idx = text.find('"vXmutd"')
+    if idx >= 0:
+        ctx = text[idx:idx + 140]
+        m = re.search(r'\\?"([A-Z]{2})\\?"', ctx)
+        if m:
+            code = m.group(1).upper()
+            if _is_country(code) and code not in GEMINI_BLOCKED2:
+                return code
+    m = _GEMINI_RE.search(text)
     if not m:
         return ""
     alpha3 = m.group(1).upper()
     if alpha3 in GEMINI_BLOCKED:
         return ""
     country = pycountry.countries.get(alpha_3=alpha3)
-    return country.alpha_2 if country else ""
+    if not country:
+        return ""
+    return country.alpha_2 if country.alpha_2 not in GEMINI_BLOCKED2 else ""
 
 
 def parse_netflix_region(location: str) -> str:
@@ -173,7 +186,7 @@ def _openai_ok_body(body: str) -> bool:
     low = (body or "").lower()
     return not any(x in low for x in (
         "unsupported_country", "unable to load site", "disallowed isp",
-        "sorry, you have been blocked", "vpn",
+        "sorry, you have been blocked",
     ))
 
 
@@ -205,45 +218,37 @@ def _netflix_region(session: requests.Session, timeout: float) -> str:
 
 def check_chatgpt(session: requests.Session, timeout: float) -> dict | None:
     cookies_ok = False
-    client_ok = False
+    home_ok = False
     try:
         with session.get("https://api.openai.com/compliance/cookie_requirements", timeout=timeout, stream=True) as r:
             body = _read(r, 64_000)
-            cookies_ok = r.status_code == 200 and _openai_ok_body(body)
+            cookies_ok = r.status_code == 200 and bool(body.strip()) and _openai_ok_body(body)
     except Exception:
         pass
     try:
-        headers = {
-            "User-Agent": IOS_CHATGPT_UA,
-            "Accept": "application/json",
-            "Content-Type": "application/json",
-            "X-Requested-With": "com.openai.chatgpt",
-            "Referer": "https://chat.openai.com/",
-            "Origin": "https://chat.openai.com",
-        }
-        with session.get("https://ios.chat.openai.com", headers=headers, timeout=timeout, stream=True) as r:
-            body = _read(r, 64_000)
-            client_ok = r.status_code == 200 and _openai_ok_body(body)
+        with session.get("https://chatgpt.com/", timeout=timeout, stream=True) as r:
+            body = _read(r, 400_000)
+            low = body.lower()
+            home_ok = (
+                r.status_code == 200
+                and len(body) > 1000
+                and "chatgpt" in low
+                and _openai_ok_body(body)
+            )
     except Exception:
         pass
+    if not (cookies_ok or home_ok):
+        return None
     region = ""
     for url in ("https://chatgpt.com/cdn-cgi/trace", "https://chat.openai.com/cdn-cgi/trace"):
         region = parse_trace_region(_trace_text(session, url, timeout))
         if region:
             break
-    if cookies_ok or client_ok:
-        return {"level": "full" if cookies_ok and client_ok else "web", "region": region}
-    # Fallback when the compliance/App endpoints change: a non-blocked trace region plus a
-    # usable chatgpt.com front page is treated as web-level access.
-    if region and region not in CHATGPT_BLOCKED:
-        try:
-            with session.get("https://chatgpt.com/", timeout=timeout, stream=True) as r:
-                body = _read(r, 200_000)
-                if 200 <= r.status_code < 400 and _openai_ok_body(body) and "chatgpt" in body.lower():
-                    return {"level": "web", "region": region}
-        except Exception:
-            pass
-    return None
+    if region and region in CHATGPT_BLOCKED:
+        return None
+    if cookies_ok and home_ok:
+        return {"level": "full", "region": region}
+    return {"level": "web", "region": region}
 
 
 def check_claude(session: requests.Session, timeout: float) -> dict | None:
@@ -277,13 +282,12 @@ def check_youtube(session: requests.Session, timeout: float) -> dict | None:
     low = text.lower()
     if "premium is not available in your country" in low or "premium is not available in your region" in low:
         return None
-    markers = (
-        "premiumpurchasebutton", "managesubscriptionbutton", "/month", "/月",
-        "youtube premium", "ad-free", '"browseid":"spunlimited"',
-    )
-    if not any(m in low for m in markers):
+    region = parse_youtube_region(text)
+    if not region:
         return None
-    return {"region": parse_youtube_region(text)}
+    # The 2026 YouTube Premium page no longer contains the old purchase-button markers;
+    # a 200 page with a normal INNERTUBE region and no unavailable notice is the signal.
+    return {"region": region}
 
 
 def check_netflix(session: requests.Session, timeout: float) -> dict | None:

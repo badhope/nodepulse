@@ -318,6 +318,8 @@ class UnlockTests(unittest.TestCase):
         self.assertEqual(U.parse_trace_region("fl=1\nloc=us\n"), "US")
         self.assertEqual(U.parse_youtube_region('{"INNERTUBE_CONTEXT_GL":"JP"}'), "JP")
         self.assertEqual(U.parse_gemini_region(',2,1,200,"USA"'), "US")
+        self.assertEqual(U.parse_gemini_region('"vXmutd":"%.@.\\"US\\",\\"ZZ\\",\\"x\\"]"'), "US")
+        self.assertEqual(U.parse_gemini_region('"vXmutd":"%.@.\\"CN\\",\\"ZZ\\",\\"x\\"]"'), "")
         self.assertEqual(U.parse_gemini_region(',2,1,200,"CHN"'), "")
         self.assertEqual(U.parse_netflix_region("https://www.netflix.com/jp/title/80018499"), "JP")
         self.assertEqual(U.parse_netflix_region("https://www.netflix.com/title/1"), "")
@@ -328,26 +330,34 @@ class UnlockTests(unittest.TestCase):
 
     def test_chatgpt_levels(self):
         cookie_url = "https://api.openai.com/compliance/cookie_requirements"
-        ios_url = "https://ios.chat.openai.com"
+        home_url = "https://chatgpt.com/"
         trace_url = "https://chatgpt.com/cdn-cgi/trace"
+        home_html = "<html>" + "ChatGPT " * 300 + "</html>"
         sess = _FakeSession({
-            cookie_url: [_FakeResp(200, "{}")],
-            ios_url: [_FakeResp(200, "{}")],
+            cookie_url: [_FakeResp(200, '{"cookie_consent_required": false}')],
+            home_url: [_FakeResp(200, home_html)],
             trace_url: [_FakeResp(200, "loc=US\n")],
         })
         self.assertEqual(U.check_chatgpt(sess, 4.0), {"level": "full", "region": "US"})
         sess = _FakeSession({
             cookie_url: [_FakeResp(200, "unsupported_country")],
-            ios_url: [_FakeResp(200, "{}")],
+            home_url: [_FakeResp(200, home_html)],
             trace_url: [_FakeResp(200, "loc=JP\n")],
         })
         self.assertEqual(U.check_chatgpt(sess, 4.0), {"level": "web", "region": "JP"})
         sess = _FakeSession({
             cookie_url: [_FakeResp(200, "unsupported_country")],
-            ios_url: [_FakeResp(200, "vpn is not allowed")],
+            home_url: [_FakeResp(200, "unsupported_country")],
             trace_url: [_FakeResp(200, "loc=US\n")],
         })
         self.assertIsNone(U.check_chatgpt(sess, 4.0))
+        # blocked region must not be treated as unlocked even if the page looks normal
+        sess = _FakeSession({
+            cookie_url: [_FakeResp(200, '{"cookie_consent_required": false}')],
+            home_url: [_FakeResp(200, home_html)],
+            trace_url: [_FakeResp(200, "loc=CN\n")],
+        })
+        self.assertIsNone(U.check_chatgpt(sess, 4.5))
 
     def test_netflix_originals_fallback(self):
         non = "https://www.netflix.com/title/81280792"

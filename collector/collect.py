@@ -698,7 +698,7 @@ STRICT_LATENCY_MIN_OK = 2
 STRICT_LATENCY_URL = "https://www.gstatic.com/generate_204"
 # 深度体检：平台解锁（ChatGPT / Netflix / Disney+ / YouTube / Claude / Gemini / Spotify / TikTok / Wikipedia / Bilibili）
 # 与单连接下载速度探测（1.5MB 截断，仅作相对参考，不参与存活判定）。
-UNLOCK_TIMEOUT = 4.0
+UNLOCK_TIMEOUT = 5.0
 SPEED_TEST_TIMEOUT = 6.0
 
 # 体检：每批交给同一个 Mihomo 实例的存活节点数（每个节点开一个本地 mixed 监听口用于取出口 IP）
