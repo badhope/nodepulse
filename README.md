@@ -5,6 +5,7 @@
 NodePulse 是一个自动刷新的免费节点站：每 30 分钟从 300+ 个公开订阅源拉取节点（GitHub 仓库 + 非 GitHub 节点站/每日文章；GitHub 自动发现任务每天补充通过探测的新源），合并去重，用 Mihomo 逐节点测延迟，只发布存活的节点，并顺手给每个存活节点做一次体检（出口 IP、纯净度、服务连通），同时生成可以直接导入 Clash / Mihomo / 通用分享链接客户端的订阅文件。
 
 - 站点：https://nodepulse.badhope.top/ （旧地址 https://badhope.github.io/nodepulse/ 自动跳转）
+- Cloudflare Pages 镜像：https://nodepulse.pages.dev/ （2026-12-29 起，与 GitHub Pages 同源同一份 `site/`）
 - Clash 订阅：https://nodepulse.badhope.top/clash.yaml
 - 轻量订阅（延迟最低的前 30 个）：https://nodepulse.badhope.top/clash-lite.yaml
 - 稳定优先订阅（连存 ≥ 2 轮）：https://nodepulse.badhope.top/clash-stable.yaml
@@ -41,7 +42,7 @@ NodePulse 是一个自动刷新的免费节点站：每 30 分钟从 300+ 个公
    - `singbox.json`：固定地址的 sing-box JSON 配置（PROXY selector / AUTO 与各地区 urltest / mixed 入站 127.0.0.1:2080 / 国内域名直连 + final PROXY；由仓库内置的开源 submorph 引擎生成，支持 vless / vmess / trojan / ss / hysteria2 / tuic / http / socks / anytls / wireguard / snell 等，无法转换的节点自动跳过）；
    - `proxies.json`：仅页面「定制订阅」按需读取的原始节点配置（不在首页内嵌）。
 10. 写入 `site/data.json`（含源状态、节点明细、连续存活轮数、节点级 `hist` 48 轮存活与 `lat` 48 轮延迟历史、体检汇总和最近 48 次 / 24 小时存活历史），同时把快照嵌入 `site/index.html`，页面即使不能 `fetch` 也能先显示上一轮结果。
-11. 刷新时钟：只用 GitHub Actions 自带的 `schedule`（cron `7,37 * * * *`，每 30 分钟一轮），把运行摘要写进 Actions 页面并把 `site/` 发布到 GitHub Pages；不占用任何外部服务器。GitHub 免费调度在高峰期可能延迟或跳过，页面顶部会如实显示上次刷新时间；每次刷新提交后 workflow 会用仓库 Secrets 把 `main` 自动镜像到 Gitee / GitCode。
+11. 刷新时钟：只用 GitHub Actions 自带的 `schedule`（cron `7,37 * * * *`，每 30 分钟一轮），把运行摘要写进 Actions 页面，并把 `site/` 同时发布到 GitHub Pages 与 Cloudflare Pages（`nodepulse.pages.dev`，refresh 中的 `cloudflare` job；也可手动触发 `Deploy Cloudflare Pages`）；不占用任何外部服务器。GitHub 免费调度在高峰期可能延迟或跳过，页面顶部会如实显示上次刷新时间；每次刷新提交后 workflow 会用仓库 Secrets 把 `main` 自动镜像到 Gitee / GitCode。
 12. 自动发现新源：`collector/discover.py` + `collector/discover_web.py` + `.github/workflows/discover.yml` 每 8 小时（北京时间约 10:23 / 18:23 / 02:23）跑一次：
    - **GitHub 源**：仓库搜索（常见中英文关键词/topic，最近 60 天推送）+ 代码搜索（常见订阅文件名），跳过已有源；对候选仓库抓树挑最多 3 个订阅文件，用同一套解析器清洗，再把每份文件的抽样 30 个节点交给 Mihomo 实测；有效节点 ≥ 15 且抽样存活 ≥ 2（存活率 ≥ 5% 或存活 ≥ 5）的文件才写入 `collector/sources_auto.json`。
    - **非 GitHub 网页源**：从 `collector/web_candidates.json` 站点种子、Bing 公开搜索结果和现有网页源的外链里收集候选站点，自动识别「固定订阅直链」或「每日带日期文章 + 当日订阅链接」并反推 `article_pattern` / `sub_pattern`，走与采集器相同的解析/去重/Mihomo 抽样探活门槛后写入 `collector/sources_web_auto.json`；停更（文章超 3 天）、文章失效或 404/410 的自动网页源会被自动清理。当前自动发现并通过门槛的新站：NodeToolbox（`nodetoolbox.net/free-nodes/`）、ClashSuburl（`clashsuburl.com/free-nodes/`）。
