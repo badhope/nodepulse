@@ -13,37 +13,16 @@ jobs:
           python3 - <<'PY'
           import requests, re
           s = requests.Session(); s.trust_env = False
-          ua = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"}
-          def show(label, url, headers=None, allow=True):
-              try:
-                  r = s.get(url, headers={**ua, **(headers or {})}, timeout=12, allow_redirects=allow)
-                  body = r.text[:400000]; low = body.lower()
-                  print("==", label, "status", r.status_code, "len", len(r.text), "url", r.url, "loc", r.headers.get("location", "")[:120])
-                  if label == "youtube":
-                      print(" markers", {k: (k in low) for k in ["www.google.cn","premium is not available in your country","premium is not available in your region","premiumpurchasebutton","managesubscriptionbutton","/month","/月","youtube premium","ad-free","\"browseid\":\"spunlimited\""]})
-                      for rx in [r'"INNERTUBE_CONTEXT_GL"\s*:\s*"([A-Za-z]{2})"', r'"GL"\s*:\s*"([A-Za-z]{2})"', r'"countryCode"\s*:\s*"([A-Za-z]{2})"']:
-                          m = re.search(rx, body); print(" rx", rx[:40], m.group(0) if m else None)
-                  elif label == "gemini":
-                      m = re.search(r',2,1,200,"([A-Z]{3})"', body); print(" gemini match", m.group(0) if m else None)
-                      for pat in [r'country_code.{0,120}', r'US|GB|DE|JP|SG', r',2,1,200,"[A-Z]{3}"', r'"countryCode":"[A-Z]{2}"']:
-                          m = re.search(pat, body); print(" pat", pat, "->", (m.group(0)[:160] if m else None))
-                      idx = body.find("2,1,200")
-                      print(" idx 2,1,200", idx, body[max(0,idx-80):idx+120] if idx>=0 else "")
-                  elif label == "ios_openai":
-                      print(" body", r.text[:500].replace("\n"," "))
-                  elif label == "openai_cookies":
-                      print(" body", r.text[:400].replace("\n"," "))
-                  elif label == "chatgpt_home":
-                      print(" markers", {k: (k in low) for k in ["unsupported_country","unable to load site","disallowed isp","sorry, you have been blocked","vpn","chatgpt"]})
-                  elif label == "claude":
-                      print(" body", r.text[:400].replace("\n"," "))
-              except Exception as e:
-                  print("==", label, "ERR", type(e).__name__, str(e)[:160])
-          show("youtube", "https://www.youtube.com/premium?hl=en", {"Cookie":"CONSENT=YES+cb.20210328-17-p0.en+FX+417"})
-          show("gemini", "https://gemini.google.com/")
-          show("ios_openai", "https://ios.chat.openai.com", {"User-Agent":"Mozilla/5.0 (iPhone; CPU iPhone OS 16_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 ChatGPT/3.0","Accept":"application/json","X-Requested-With":"com.openai.chatgpt","Referer":"https://chat.openai.com/","Origin":"https://chat.openai.com"})
-          show("openai_cookies", "https://api.openai.com/compliance/cookie_requirements")
-          show("chatgpt_home", "https://chatgpt.com/")
-          print("== chatgpt trace", s.get("https://chatgpt.com/cdn-cgi/trace", timeout=10).text[:200].replace("\n"," | "))
-          show("claude", "https://claude.ai/cdn-cgi/trace")
+          ua = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36", "Accept-Language": "en-US,en;q=0.9"}
+          r = s.get("https://gemini.google.com/", headers=ua, timeout=15)
+          b = r.text
+          print("status", r.status_code, "len", len(b))
+          for pat in [r'"US"', r'\bUS\b', r'country', r'region', r'gl=', r'locale', r'Gemini']:
+              ms = list(re.finditer(pat, b, re.I))[:6]
+              print("PAT", pat, "count", len(list(re.finditer(pat, b, re.I))))
+              for m in ms[:3]:
+                  print("  ctx:", b[max(0,m.start()-120):m.start()+160].replace("\n"," ")[:300])
+          for pat in [r'<title[^>]*>(.*?)</title>', r'\"country_code\"\s*:\s*\"([A-Z]{2})\"', r'countryCode.{0,40}', r'region.{0,40}']:
+              m = re.search(pat, b, re.I|re.S)
+              print("EXTRA", pat, m.group(0)[:200] if m else None)
           PY
