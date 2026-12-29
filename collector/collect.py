@@ -1256,6 +1256,16 @@ def normalize_proxies(rows_by_source: list[list[dict]], limit: int = 230000) -> 
                         break
             if bad_field:
                 continue
+            # 分享链接解析会原样保留 query 里的空白，枚举字段统一去掉首尾空白，避免 "none " / "WS " 这类值让 Mihomo 拒绝整份配置。
+            for _ek in ("servername", "sni", "obfs", "obfs-password"):
+                if isinstance(clean.get(_ek), str):
+                    clean[_ek] = clean[_ek].strip()
+            if isinstance(clean.get("network"), str):
+                net = clean["network"].strip().lower()
+                if net:
+                    clean["network"] = net
+                else:
+                    clean.pop("network", None)
             # 少数源写的是别名/旧参数，Mihomo 会直接拒绝启动：能的就地改正，不能的提前剔除，省得探测阶段反复重启。
             if typ == "ss":
                 cipher = str(clean.get("cipher") or "").strip().lower()
@@ -1264,13 +1274,33 @@ def normalize_proxies(rows_by_source: list[list[dict]], limit: int = 230000) -> 
                     continue
                 need = SS2022_KEY_LEN.get(cipher)
                 if need:
+                    pw = str(clean.get("password") or "").strip()
                     try:
-                        key = base64.b64decode(str(clean.get("password") or "") + "===", validate=False)
+                        key = base64.b64decode(pw + "=" * (-len(pw) % 4), validate=True)
                     except Exception:
                         key = b""
                     if len(key) != need:
                         continue
+                    clean["password"] = base64.b64encode(key).decode("ascii")
                 clean["cipher"] = cipher
+                plugin = str(clean.get("plugin") or "").strip()
+                if plugin:
+                    clean["plugin"] = plugin
+                    po = clean.get("plugin-opts") if isinstance(clean.get("plugin-opts"), dict) else {}
+                    if plugin == "obfs":
+                        mode = str(po.get("mode") or "http").strip().lower()
+                        if mode not in ("http", "tls"):
+                            continue  # Mihomo 的 simple-obfs 只认 http / tls，websocket 等脏值会让整个配置起不来
+                        po = dict(po)
+                        po["mode"] = mode
+                        clean["plugin-opts"] = po
+                    elif plugin == "v2ray-plugin":
+                        mode = str(po.get("mode") or "websocket").strip().lower()
+                        if mode != "websocket":
+                            continue
+                        po = dict(po)
+                        po["mode"] = mode
+                        clean["plugin-opts"] = po
             elif typ == "vmess":
                 # 分享链接解析偶尔给出 cipher: null / tls 这类非法值，Mihomo 会直接拒绝启动；统一改回 auto。
                 cipher = str(clean.get("cipher") or "").strip().lower()
@@ -1288,15 +1318,58 @@ def normalize_proxies(rows_by_source: list[list[dict]], limit: int = 230000) -> 
                 enc = str(clean.get("encryption") or "").strip().lower()
                 if enc not in ("", "none"):
                     continue
+                clean.pop("encryption", None)  # Mihomo 默认 none；保留 "none " 这类带空白的原值会被拒绝
                 flow = str(clean.get("flow") or "").strip()
                 if flow and flow != "xtls-rprx-vision":
                     continue
+                if flow:
+                    clean["flow"] = flow
+                else:
+                    clean.pop("flow", None)
+            elif typ == "hysteria2":
+                # Mihomo 的 hysteria2 只认 obfs=salamander 且必须带 obfs-password；其他写法/大小写会让配置直接起不来。
+                obfs = str(clean.get("obfs") or "").strip().lower()
+                obfs_pw = str(clean.get("obfs-password") or "").strip()
+                if obfs == "salamander" and obfs_pw:
+                    clean["obfs"] = "salamander"
+                    clean["obfs-password"] = obfs_pw
+                else:
+                    clean.pop("obfs", None)
+                    clean.pop("obfs-password", None)
             elif typ == "wireguard":
-                if not str(clean.get("private-key") or "").strip():
+                # Mihomo 的 WireGuard 用 base64.StdEncoding 严格解码 key；分享链接里的 key 偶尔少一个 '=' 填充或带非标准字符，
+                # 先在本地解码验证 32 字节并补成标准 base64，坏的节点提前剔除，避免一条坏 key 拖垮整份探测配置。
+                def _wg_key32(value) -> str | None:
+                    raw = str(value or "").strip()
+                    if not raw:
+                        return None
+                    try:
+                        key = base64.b64decode(raw + "=" * (-len(raw) % 4), validate=True)
+                    except Exception:
+                        try:
+                            key = base64.urlsafe_b64decode(raw + "=" * (-len(raw) % 4))
+                        except Exception:
+                            return None
+                    return base64.b64encode(key).decode("ascii") if len(key) == 32 else None
+
+                priv = _wg_key32(clean.get("private-key"))
+                if not priv:
                     continue
+                clean["private-key"] = priv
+                if clean.get("public-key") is not None:
+                    pub = _wg_key32(clean.get("public-key"))
+                    if not pub:
+                        continue
+                    clean["public-key"] = pub
+                if clean.get("pre-shared-key") is not None:
+                    psk = _wg_key32(clean.get("pre-shared-key"))
+                    if not psk:
+                        continue
+                    clean["pre-shared-key"] = psk
             fp = clean.get("client-fingerprint")
-            if fp is not None and str(fp).strip().lower() not in VALID_FINGERPRINTS:
-                clean["client-fingerprint"] = "chrome"
+            if fp is not None:
+                fp_norm = str(fp).strip().lower()
+                clean["client-fingerprint"] = fp_norm if fp_norm in VALID_FINGERPRINTS else "chrome"
             # ws-opts / http-opts / h2-opts 里的 headers 必须是 map；新源里偶尔是 list，Mihomo 会报 expected a map, got slice。
             for opt_key in ("ws-opts", "http-opts", "h2-opts"):
                 opts = clean.get(opt_key)
@@ -1310,6 +1383,19 @@ def normalize_proxies(rows_by_source: list[list[dict]], limit: int = 230000) -> 
                     opts = dict(opts)
                     opts.pop("headers", None)
                     clean[opt_key] = opts
+            # 新版分享链接解析会保留 ech-opts，但 Mihomo 只接受标准 base64 编码的 ECH config；
+            # 像 "cloudflare-ech.com+udp://1.1.1.1" 这类 URI 写法会让整个配置拒绝启动，非法时去掉该字段（节点仍可普通 TLS 使用）。
+            if "ech-opts" in clean:
+                ech = clean.get("ech-opts")
+                valid_ech = isinstance(ech, dict)
+                if valid_ech and ech.get("enable"):
+                    raw_cfg = str(ech.get("config") or "").strip()
+                    try:
+                        valid_ech = bool(raw_cfg) and len(base64.b64decode(raw_cfg + "=" * (-len(raw_cfg) % 4), validate=True)) > 0
+                    except Exception:
+                        valid_ech = False
+                if not valid_ech:
+                    clean.pop("ech-opts", None)
             # 新源里有些 http/vless 节点把浏览器指纹写在 `fingerprint`（Mihomo 里那是证书固定字段，类型不对会拒绝启动）：
             # 值像浏览器指纹就挪到 client-fingerprint，否则丢掉这个字段。
             upstream_fp = clean.pop("fingerprint", None)

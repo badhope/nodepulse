@@ -168,6 +168,69 @@ class OutputTests(unittest.TestCase):
         self.assertEqual(cfg["inbounds"][0]["listen_port"], 2080)
         self.assertEqual([o["type"] for o in cfg["outbounds"]], ["selector", "direct"])
 
+    def test_normalize_cleans_enum_whitespace_and_bad_ss_plugin(self):
+        rows = C.normalize_proxies([[
+            {"name": "v1", "type": "vless", "server": "93.184.216.34", "port": 443,
+             "uuid": "11111111-1111-1111-1111-111111111111", "encryption": "none ",
+             "network": " WS ", "flow": " xtls-rprx-vision ", "client-fingerprint": " Chrome ",
+             "tls": True, "ws-opts": {"path": "/ws"}},
+            {"name": "bad-obfs", "type": "ss", "server": "1.1.1.1", "port": 80,
+             "cipher": "aes-128-gcm", "password": "pw", "plugin": "obfs", "plugin-opts": {"mode": "websocket"}},
+            {"name": "ok-obfs", "type": "ss", "server": "1.0.0.1", "port": 80,
+             "cipher": "aes-128-gcm", "password": "pw", "plugin": "obfs", "plugin-opts": {"mode": " HTTP ", "host": "bing.com"}},
+        ]])
+        by_name = {r["name"]: r for r in rows}
+        self.assertNotIn("bad-obfs", by_name)
+        self.assertIn("ok-obfs", by_name)
+        self.assertEqual(by_name["ok-obfs"]["plugin-opts"]["mode"], "http")
+        self.assertNotIn("encryption", by_name["v1"])
+        self.assertEqual(by_name["v1"]["network"], "ws")
+        self.assertEqual(by_name["v1"]["flow"], "xtls-rprx-vision")
+        self.assertEqual(by_name["v1"]["client-fingerprint"], "chrome")
+
+    def test_normalize_sanitizes_hysteria2_obfs(self):
+        base = {"type": "hysteria2", "server": "93.184.216.34", "port": 443, "password": "pw"}
+        rows = C.normalize_proxies([
+            [dict(base, name="hy-bad", obfs="foo", **{"obfs-password": "x"}),
+             dict(base, name="hy-case", server="1.1.1.1", obfs="SALAMANDER", **{"obfs-password": "x"}),
+             dict(base, name="hy-nopass", server="1.0.0.1", obfs="salamander"),
+             dict(base, name="hy-ok", server="8.8.8.8", obfs=" Salamander ", **{"obfs-password": "secret"})]
+        ])
+        by_name = {r["name"]: r for r in rows}
+        for name in ("hy-bad", "hy-nopass"):
+            self.assertNotIn("obfs", by_name[name])
+            self.assertNotIn("obfs-password", by_name[name])
+        self.assertEqual(by_name["hy-case"]["obfs"], "salamander")
+        self.assertEqual(by_name["hy-ok"]["obfs"], "salamander")
+        self.assertEqual(by_name["hy-ok"]["obfs-password"], "secret")
+
+    def test_normalize_fixes_ss2022_and_wireguard_keys(self):
+        rows = C.normalize_proxies([[
+            {"name": "ss-bad", "type": "ss", "server": "93.184.216.34", "port": 443,
+             "cipher": "2022-blake3-chacha20-poly1305", "password": "8yO3ANWefuuGs1lRKXECQA1FEhxlWFV2ppQMcBaZo5Y=7"},
+            {"name": "ss-ok", "type": "ss", "server": "1.1.1.1", "port": 443,
+             "cipher": "2022-blake3-aes-128-gcm", "password": "AAAAAAAAAAAAAAAAAAAAAA=="},
+            {"name": "wg-unpadded", "type": "wireguard", "server": "1.0.0.1", "port": 51820,
+             "private-key": "qCUvEJMJt0cLRyoLHU0fyCzI17BoMRIu2mKk9seeAl4=",
+             "public-key": "bmXOC+F1FxEMF9dyiK2H5/1SUtzH0JuVo51h2wPfgyo", "ip": "172.16.0.2"},
+            {"name": "wg-bad", "type": "wireguard", "server": "8.8.8.8", "port": 51820, "private-key": "not-a-key"},
+        ]])
+        by_name = {r["name"]: r for r in rows}
+        self.assertNotIn("ss-bad", by_name)
+        self.assertEqual(by_name["ss-ok"]["password"], "AAAAAAAAAAAAAAAAAAAAAA==")
+        self.assertNotIn("wg-bad", by_name)
+        self.assertEqual(len(by_name["wg-unpadded"]["public-key"]), 44)
+        self.assertTrue(by_name["wg-unpadded"]["public-key"].endswith("="))
+
+    def test_normalize_strips_invalid_ech_opts_only(self):
+        base = {"type": "vless", "server": "93.184.216.34", "port": 443, "uuid": "11111111-1111-1111-1111-111111111111"}
+        bad = dict(base, name="bad-ech", **{"ech-opts": {"enable": True, "config": "cloudflare-ech.com+udp://1.1.1.1"}})
+        good = dict(base, name="good-ech", server="1.1.1.1", **{"ech-opts": {"enable": True, "config": "AQIDBA=="}})
+        rows = C.normalize_proxies([[bad, good]])
+        by_name = {r["name"]: r for r in rows}
+        self.assertNotIn("ech-opts", by_name["bad-ech"])
+        self.assertEqual(by_name["good-ech"]["ech-opts"]["config"], "AQIDBA==")
+
     def test_build_snapshot_generated_unix_matches_generated_at(self):
         stamp = "2026-12-28T10:00:00+08:00"
         snap = C.build_snapshot([], 0, [], stamp, [], {"checked": 0})
