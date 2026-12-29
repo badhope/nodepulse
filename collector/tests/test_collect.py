@@ -21,62 +21,82 @@ def _ss_link(userinfo: str, host: str = "198.51.100.10:443", query: str = "", fr
     return "ss://" + base64.urlsafe_b64encode(userinfo.encode()).decode().rstrip("=") + f"@{host}/?{query}#{frag}"
 
 
+def _write_links(proxies: list[dict]) -> tuple[int, list[str]]:
+    with tempfile.TemporaryDirectory() as td:
+        dest = Path(td) / "v2ray.txt"
+        n = C.write_v2ray_subscription(proxies, dest)
+        raw = dest.read_text(encoding="utf-8")
+    links = base64.b64decode(raw).decode("utf-8").strip().splitlines() if raw.strip() else []
+    return n, links
+
+
 class ParserTests(unittest.TestCase):
     def test_ss_obfs_plugin(self):
         link = _ss_link("aes-256-gcm:pw", query="plugin=obfs-local%3Bobfs%3Dhttp%3Bobfs-host%3Dbing.com")
-        row = C.parse_ss(link)
+        row = C.parse_share_links(link)[0]
         self.assertEqual(row["plugin"], "obfs")
         self.assertEqual(row["plugin-opts"], {"mode": "http", "host": "bing.com"})
-        share = C.proxy_to_share_link(row)
-        self.assertIn("plugin=obfs-local%3Bobfs%3Dhttp%3Bobfs-host%3Dbing.com", share)
-        again = C.parse_share_links(share)[0]
+        n, links = _write_links([row])
+        self.assertEqual(n, 1)
+        again = C.parse_share_links(links[0])[0]
         self.assertEqual(again["plugin"], "obfs")
         self.assertEqual(again["plugin-opts"], {"mode": "http", "host": "bing.com"})
 
     def test_ss_v2ray_plugin_flags(self):
         link = _ss_link("chacha20-ietf-poly1305:pw", query="plugin=v2ray-plugin%3Bmode%3Dwebsocket%3Btls%3Bhost%3Dexample.com%3Bpath%3D%2Fws")
-        row = C.parse_ss(link)
+        row = C.parse_share_links(link)[0]
         self.assertEqual(row["plugin"], "v2ray-plugin")
         self.assertEqual(row["plugin-opts"], {"mode": "websocket", "tls": True, "host": "example.com", "path": "/ws"})
-        out = C.singbox_outbound(row)
+        resp = C.submorph_convert(json.dumps({"proxies": [row]}), "sing-box", {"singBoxVersion": "1.14"})
+        cfg = json.loads(resp["output"])
+        out = next(o for o in cfg["outbounds"] if o["tag"] == "node")
         self.assertEqual(out["type"], "shadowsocks")
         self.assertEqual(out["plugin"], "v2ray-plugin")
         self.assertEqual(out["plugin_opts"], "mode=websocket;tls;host=example.com;path=/ws")
-        share = C.proxy_to_share_link(row)
-        again = C.parse_share_links(share)[0]
+        n, links = _write_links([row])
+        self.assertEqual(n, 1)
+        again = C.parse_share_links(links[0])[0]
         self.assertEqual(again["plugin-opts"], {"mode": "websocket", "tls": True, "host": "example.com", "path": "/ws"})
 
     def test_hysteria2_obfs_and_alpn(self):
         link = "hysteria2://pw@198.51.100.10:443?sni=example.com&obfs=salamander&obfs-password=secret&alpn=h3#hy2"
-        row = C.parse_hysteria2(link)
+        row = C.parse_share_links(link)[0]
         self.assertEqual(row["obfs"], "salamander")
         self.assertEqual(row["obfs-password"], "secret")
         self.assertEqual(row["alpn"], ["h3"])
-        share = C.proxy_to_share_link(row)
-        self.assertIn("obfs=salamander", share)
-        self.assertIn("obfs-password=secret", share)
-        self.assertIn("alpn=h3", share)
-        again = C.parse_share_links(share)[0]
+        n, links = _write_links([row])
+        self.assertEqual(n, 1)
+        self.assertIn("obfs=salamander", links[0])
+        self.assertIn("obfs-password=secret", links[0])
+        self.assertIn("alpn=h3", links[0])
+        again = C.parse_share_links(links[0])[0]
         self.assertEqual(again["obfs"], "salamander")
         self.assertEqual(again["obfs-password"], "secret")
         self.assertEqual(again["alpn"], ["h3"])
 
-    def test_tuic_options_and_fallbacks(self):
+    def test_tuic_options_and_invalid_rejected(self):
         link = "tuic://11111111-1111-1111-1111-111111111111:pw@198.51.100.10:443?congestion_control=cubic&udp_relay_mode=quic&alpn=h3#t"
-        row = C.parse_tuic(link)
+        row = C.parse_share_links(link)[0]
         self.assertEqual(row["congestion-controller"], "cubic")
         self.assertEqual(row["udp-relay-mode"], "quic")
         self.assertEqual(row["alpn"], ["h3"])
-        bad = C.parse_tuic("tuic://u:p@198.51.100.10:443?congestion_control=nope&udp_relay_mode=nope#t")
-        self.assertEqual(bad["congestion-controller"], "bbr")
-        self.assertEqual(bad["udp-relay-mode"], "native")
+        self.assertEqual(C.parse_share_links("tuic://u:p@198.51.100.10:443?congestion_control=nope#t"), [])
 
     def test_vless_h2_transport(self):
         link = "vless://11111111-1111-1111-1111-111111111111@example.com:443?encryption=none&security=tls&type=http&host=example.com&path=%2Fabc#h2"
-        row = C.parse_vless(link)
+        row = C.parse_share_links(link)[0]
         self.assertTrue(row["tls"])
         self.assertEqual(row["network"], "h2")
         self.assertEqual(row["h2-opts"], {"host": ["example.com"], "path": "/abc"})
+
+    def test_base64_feed_and_non_link_text(self):
+        links = "\n".join([
+            _ss_link("aes-256-gcm:pw", frag="a"),
+            "hysteria2://pw@198.51.100.11:443?sni=example.com#b",
+        ])
+        rows = C.parse_share_links(base64.b64encode(links.encode()).decode())
+        self.assertEqual({r["type"] for r in rows}, {"ss", "hysteria2"})
+        self.assertEqual(C.parse_share_links("<html><body>no proxy links here</body></html>"), [])
 
 
 class OutputTests(unittest.TestCase):
@@ -92,6 +112,61 @@ class OutputTests(unittest.TestCase):
             self.assertEqual(cfg["proxies"], [])
             self.assertEqual(cfg["proxy-groups"], [{"name": "PROXY", "type": "select", "proxies": ["DIRECT"]}])
             self.assertEqual(cfg["rules"], ["MATCH,DIRECT"])
+
+    def test_v2ray_export_roundtrip_and_skip_unsupported(self):
+        proxies = [
+            {"name": "V1", "type": "vless", "server": "example.com", "port": 443, "uuid": "11111111-1111-1111-1111-111111111111",
+             "tls": True, "servername": "example.com", "network": "ws", "ws-opts": {"path": "/ws"}},
+            {"name": "M1", "type": "vmess", "server": "198.51.100.10", "port": 443, "uuid": "11111111-1111-1111-1111-111111111111",
+             "alterId": 0, "cipher": "auto", "tls": True, "servername": "example.com", "network": "ws", "ws-opts": {"path": "/m"}},
+            {"name": "T1", "type": "trojan", "server": "198.51.100.11", "port": 443, "password": "pw", "sni": "example.com"},
+            {"name": "S1", "type": "ss", "server": "198.51.100.12", "port": 443, "cipher": "aes-256-gcm", "password": "pw"},
+            {"name": "H1", "type": "hysteria2", "server": "198.51.100.13", "port": 443, "password": "pw", "sni": "example.com"},
+            {"name": "C1", "type": "tuic", "server": "198.51.100.14", "port": 443, "uuid": "11111111-1111-1111-1111-111111111111",
+             "password": "pw", "sni": "example.com"},
+            {"name": "X1", "type": "http", "server": "198.51.100.15", "port": 8080, "username": "u", "password": "p"},
+        ]
+        n, links = _write_links(proxies)
+        self.assertEqual(n, 6)
+        self.assertEqual(len(links), 6)
+        self.assertEqual({x.split("://")[0] for x in links}, {"vless", "vmess", "trojan", "ss", "hysteria2", "tuic"})
+        back = C.parse_share_links("\n".join(links))
+        self.assertEqual(len(back), 6)
+        self.assertEqual({r["type"] for r in back}, {"vless", "vmess", "trojan", "ss", "hysteria2", "tuic"})
+
+    def test_singbox_config_generated_by_submorph(self):
+        proxies = [
+            {"name": "V1", "type": "vless", "server": "example.com", "port": 443, "uuid": "11111111-1111-1111-1111-111111111111",
+             "tls": True, "servername": "example.com", "network": "ws", "ws-opts": {"path": "/ws"}},
+            {"name": "H1", "type": "http", "server": "198.51.100.21", "port": 8080},
+        ]
+        metas = [
+            {"name": "V1", "region": "美国", "region_code": "US", "flag": "🇺🇸"},
+            {"name": "H1", "region": "日本", "region_code": "JP", "flag": "🇯🇵"},
+        ]
+        with tempfile.TemporaryDirectory() as td:
+            dest = Path(td) / "singbox.json"
+            counts = C.write_singbox_config(proxies, metas, dest)
+            cfg = json.loads(dest.read_text(encoding="utf-8"))
+        self.assertEqual(counts, (2, 0, 2))
+        self.assertEqual(cfg["inbounds"][0]["listen_port"], 2080)
+        self.assertEqual(cfg["inbounds"][0]["listen"], "127.0.0.1")
+        groups = {o["tag"]: o for o in cfg["outbounds"] if o["type"] in ("selector", "urltest")}
+        self.assertEqual(groups["PROXY"]["type"], "selector")
+        self.assertIn("AUTO", groups["PROXY"]["outbounds"])
+        self.assertEqual(set(groups["AUTO"]["outbounds"]), {"V1", "H1"})
+        self.assertTrue(cfg["route"]["auto_detect_interface"])
+        self.assertEqual(cfg["route"]["final"], "PROXY")
+        self.assertNotIn("rule_set", cfg["route"])
+        self.assertIn({"domain_suffix": ["cn"], "outbound": "DIRECT"}, cfg["route"]["rules"])
+
+    def test_singbox_empty_writes_direct_config(self):
+        with tempfile.TemporaryDirectory() as td:
+            dest = Path(td) / "singbox.json"
+            self.assertEqual(C.write_singbox_config([], [], dest), (0, 0, 0))
+            cfg = json.loads(dest.read_text(encoding="utf-8"))
+        self.assertEqual(cfg["inbounds"][0]["listen_port"], 2080)
+        self.assertEqual([o["type"] for o in cfg["outbounds"]], ["selector", "direct"])
 
     def test_build_snapshot_generated_unix_matches_generated_at(self):
         stamp = "2026-12-28T10:00:00+08:00"

@@ -379,6 +379,11 @@ def main() -> int:
             print(f"mihomo not found: {mihomo_bin}", file=sys.stderr)
             return 2
         mihomo_bin = found
+    try:
+        C.ensure_submorph()
+    except Exception as exc:
+        print(f"submorph engine unavailable: {exc}", file=sys.stderr)
+        return 2
 
     existing = prune_dead_auto_sources(load_auto(), dry_run=args.dry_run)
     known: set[str] = set()

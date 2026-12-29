@@ -11,6 +11,7 @@ on:
     paths:
       - "collector/**"
       - "site/index.html"
+      - "site/vendor/**"
       - ".github/workflows/refresh.yml"
 
 permissions:
@@ -34,6 +35,11 @@ jobs:
           ref: main
           # 拉全量历史；默认的浅克隆（depth=1）下，Gitee/GitCode 上的旧 commit 不在本地历史里，镜像 push 会被判成 non-fast-forward。
           fetch-depth: 0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
 
       - name: Set up Python
         uses: actions/setup-python@v5

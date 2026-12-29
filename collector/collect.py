@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import atexit
 import base64
 import concurrent.futures
 import hashlib
@@ -16,6 +17,7 @@ import socket
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import urllib.parse
 import urllib.request
@@ -60,6 +62,94 @@ _SafeDumper.add_representer(str, _represent_str)
 
 def dump_yaml(data) -> str:
     return yaml.dump(data, Dumper=_SafeDumper, allow_unicode=True, sort_keys=False)
+
+
+# 分享链接解析/序列化与 sing-box 导出统一交给仓库内置的 MIT 开源引擎 submorph（WebAssembly，离线运行）。
+# 通过一个常驻 Node 子进程批量调用（collector/submorph_bridge.mjs → site/vendor/submorph/node.js），
+# 不再维护手写的 vless / vmess / trojan / ss / hysteria2 / tuic 解析与导出代码。
+NODE_BIN = os.environ.get("NODE_BIN") or shutil.which("node") or "node"
+SUBMORPH_HELPER = Path(__file__).resolve().parent / "submorph_bridge.mjs"
+_SUBMORPH_PROC: subprocess.Popen | None = None
+_SUBMORPH_LOCK = threading.Lock()
+
+
+class SubmorphError(RuntimeError):
+    """The vendored engine rejected the input (parse error, empty input, unsupported target)."""
+
+
+def _start_submorph() -> subprocess.Popen:
+    if not SUBMORPH_HELPER.exists():
+        raise RuntimeError(f"submorph bridge missing: {SUBMORPH_HELPER}")
+    try:
+        return subprocess.Popen(
+            [NODE_BIN, str(SUBMORPH_HELPER)],
+            stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+            text=True, encoding="utf-8", bufsize=1,
+        )
+    except FileNotFoundError as exc:
+        raise RuntimeError(
+            "Node.js 18+ is required for the vendored submorph engine; install Node or set NODE_BIN"
+        ) from exc
+
+
+def _stop_submorph() -> None:
+    global _SUBMORPH_PROC
+    proc = _SUBMORPH_PROC
+    _SUBMORPH_PROC = None
+    if proc and proc.poll() is None:
+        try:
+            proc.terminate()
+            proc.wait(timeout=2)
+        except Exception:
+            try:
+                proc.kill()
+            except Exception:
+                pass
+
+
+atexit.register(_stop_submorph)
+
+
+def submorph_convert(input_text: str, target: str, options: dict | None = None) -> dict:
+    """Run one conversion through the persistent Node bridge; thread-safe."""
+    global _SUBMORPH_PROC
+    request = json.dumps({"input": input_text, "target": target, "options": options or {}}, ensure_ascii=False) + "\n"
+    with _SUBMORPH_LOCK:
+        last_exc: Exception | None = None
+        for attempt in range(2):
+            try:
+                if _SUBMORPH_PROC is None or _SUBMORPH_PROC.poll() is not None:
+                    _SUBMORPH_PROC = _start_submorph()
+                proc = _SUBMORPH_PROC
+                proc.stdin.write(request)
+                proc.stdin.flush()
+                line = proc.stdout.readline()
+                if not line:
+                    err = ""
+                    try:
+                        err = (proc.stderr.read() or "")[:400].strip()
+                    except Exception:
+                        pass
+                    raise RuntimeError(f"submorph bridge exited unexpectedly {err}".strip())
+                resp = json.loads(line)
+                if not resp.get("ok"):
+                    raise SubmorphError(f"submorph {target} failed: {resp.get('error') or resp.get('code')}")
+                return resp
+            except SubmorphError:
+                raise
+            except (BrokenPipeError, OSError, ValueError) as exc:
+                last_exc = exc
+                _stop_submorph()
+                if attempt == 1:
+                    break
+        raise RuntimeError(f"submorph bridge error: {last_exc}") from last_exc
+
+
+def ensure_submorph() -> None:
+    """Fail fast at collector startup if Node or the vendored engine is unavailable."""
+    resp = submorph_convert("trojan://pw@example.com:443#smoke", "mihomo", {"addDefaults": False})
+    if "proxies:" not in str(resp.get("output") or ""):
+        raise RuntimeError("submorph smoke test produced unexpected output")
 
 SOURCES = [
     {
@@ -597,7 +687,7 @@ REGION_ORDER = [
     "RU", "IN", "TR", "BR", "UA", "ES", "IT", "PL", "MX", "SE", "CH", "FI",
     "AR", "VN", "TH", "MY", "PH", "ID", "AE", "CN", "XX",
 ]
-VERSION = "v0.11.0"
+VERSION = "v0.12.0"
 LITE_COUNT = 30
 NODE_HISTORY_LEN = 48  # 每 30 分钟一轮，48 轮 = 24 小时
 GEO_LOOKUP_LIMIT = 300
@@ -912,291 +1002,30 @@ def is_public_server(server: str) -> bool:
         return True
 
 
-# —— 分享链接（vless:// vmess:// trojan:// ss:// hysteria2:// tuic://）解析为 Clash 节点 ——
-LINK_RE = re.compile(r"(?:vless|vmess|trojan|ss|hysteria2|hy2|tuic)://[^\s\"'<>]+")
-
-
-def _b64d(s: str) -> bytes:
-    s = s.strip().replace("-", "+").replace("_", "/")
-    return base64.b64decode(s + "=" * (-len(s) % 4), validate=False)
-
-
-def _to_int(v, default: int = 0) -> int:
-    try:
-        return int(str(v).strip())
-    except Exception:
-        return default
-
-
-def _link_name(raw: str, fallback: str) -> str:
-    return (urllib.parse.unquote(raw or "").replace("\n", " ").strip() or fallback)[:80]
-
-
-def _stream_opts(p: dict, net: str, path: str, host: str, service: str = "") -> None:
-    if net == "ws":
-        p["network"] = "ws"
-        opts: dict = {"path": path or "/"}
-        if host:
-            opts["headers"] = {"Host": host}
-        p["ws-opts"] = opts
-    elif net == "grpc":
-        p["network"] = "grpc"
-        p["grpc-opts"] = {"grpc-service-name": service or path or host or ""}
-    elif net in ("h2", "http") and p["type"] in ("vmess", "vless"):
-        p["network"] = "h2"
-        p["h2-opts"] = {"host": [host] if host else [], "path": path or "/"}
-
-
-def parse_vmess(link: str) -> dict | None:
-    body = link[len("vmess://"):].split("#")[0].strip()
-    try:
-        j = json.loads(_b64d(body).decode("utf-8", errors="ignore"))
-    except Exception:
-        return None
-    if not isinstance(j, dict):
-        return None
-    add, port = str(j.get("add") or "").strip(), _to_int(j.get("port"))
-    if not add or not port or not j.get("id"):
-        return None
-    p = {
-        "name": _link_name(str(j.get("ps") or ""), f"vmess-{add}:{port}"), "type": "vmess", "server": add,
-        "port": port, "uuid": str(j.get("id")), "alterId": _to_int(j.get("aid")),
-        "cipher": str(j.get("scy") or "auto") or "auto", "udp": True,
-    }
-    host, path = str(j.get("host") or ""), str(j.get("path") or "")
-    _stream_opts(p, str(j.get("net") or "tcp").lower(), path, host)
-    tls = str(j.get("tls") or "").lower()
-    if tls in ("tls", "1", "true", "reality"):
-        p["tls"] = True
-        sni = str(j.get("sni") or host or "")
-        if sni:
-            p["servername"] = sni
-        p["skip-cert-verify"] = True
-    fp = str(j.get("fp") or "").strip()
-    if fp:
-        p["client-fingerprint"] = fp
-    return p
-
-
-def _url_query(u) -> dict:
-    return urllib.parse.parse_qs(u.query)
-
-
-def _qget(q: dict, key: str) -> str:
-    return (q.get(key) or [""])[0].strip()
-
-
-def parse_vless(link: str) -> dict | None:
-    u = urllib.parse.urlsplit(link)
-    if not u.hostname or not u.port or not u.username:
-        return None
-    q = _url_query(u)
-    sec = _qget(q, "security").lower()
-    p = {
-        "name": _link_name(u.fragment, f"vless-{u.hostname}:{u.port}"), "type": "vless", "server": u.hostname,
-        "port": _to_int(u.port), "uuid": urllib.parse.unquote(u.username), "udp": True,
-    }
-    flow = _qget(q, "flow")
-    if flow:
-        p["flow"] = flow
-    if sec in ("tls", "reality", "xtls"):
-        p["tls"] = True
-        sni = _qget(q, "sni") or _qget(q, "peer") or _qget(q, "host")
-        if sni:
-            p["servername"] = sni
-        p["skip-cert-verify"] = True
-        p["client-fingerprint"] = _qget(q, "fp") or "chrome"
-    if sec == "reality":
-        pbk = _qget(q, "pbk")
-        if not pbk:
-            return None
-        p["reality-opts"] = {"public-key": pbk, "short-id": _qget(q, "sid")}
-    _stream_opts(p, (_qget(q, "type") or "tcp").lower(), urllib.parse.unquote(_qget(q, "path")),
-                 _qget(q, "host"), _qget(q, "serviceName"))
-    alpn = _qget(q, "alpn")
-    if alpn:
-        p["alpn"] = [x for x in alpn.split(",") if x]
-    return p
-
-
-def parse_trojan(link: str) -> dict | None:
-    u = urllib.parse.urlsplit(link)
-    if not u.hostname or not u.port or not u.username:
-        return None
-    q = _url_query(u)
-    p = {
-        "name": _link_name(u.fragment, f"trojan-{u.hostname}:{u.port}"), "type": "trojan", "server": u.hostname,
-        "port": _to_int(u.port), "password": urllib.parse.unquote(u.username), "udp": True,
-        "sni": _qget(q, "sni") or _qget(q, "peer") or u.hostname, "skip-cert-verify": True,
-    }
-    _stream_opts(p, (_qget(q, "type") or "tcp").lower(), urllib.parse.unquote(_qget(q, "path")),
-                 _qget(q, "host"), _qget(q, "serviceName"))
-    fp = _qget(q, "fp")
-    if fp:
-        p["client-fingerprint"] = fp
-    alpn = _qget(q, "alpn")
-    if alpn:
-        p["alpn"] = [x for x in alpn.split(",") if x]
-    return p
-
-
-def ss_plugin_to_clash(plugin_spec: str) -> tuple[str, dict] | None:
-    """Convert a SIP003 `plugin=...` value from an ss:// link into Mihomo's plugin/plugin-opts fields."""
-    spec = urllib.parse.unquote(plugin_spec or "").strip()
-    if not spec:
-        return None
-    parts = [x.strip() for x in spec.split(";") if x.strip()]
-    if not parts:
-        return None
-    name = parts[0].lower()
-    kv: dict[str, str] = {}
-    flags: set[str] = set()
-    for item in parts[1:]:
-        if "=" in item:
-            k, v = item.split("=", 1)
-            kv[k.strip()] = v.strip()
-        else:
-            flags.add(item.strip())
-    if name in ("obfs-local", "obfs", "simple-obfs"):
-        opts: dict = {"mode": kv.get("obfs") or kv.get("mode") or "http"}
-        host = kv.get("obfs-host") or kv.get("host")
-        if host:
-            opts["host"] = host
-        return "obfs", opts
-    if name == "v2ray-plugin":
-        opts = {"mode": kv.get("mode") or "websocket"}
-        if "tls" in flags or kv.get("tls", "").lower() in ("1", "true", "yes"):
-            opts["tls"] = True
-        for key in ("host", "path"):
-            if kv.get(key):
-                opts[key] = kv[key]
-        if kv.get("mux"):
-            opts["mux"] = kv["mux"].lower() in ("1", "true", "yes")
-        return "v2ray-plugin", opts
-    opts = dict(kv)
-    for f in flags:
-        opts[f] = True
-    return parts[0], opts
-
-
-def parse_ss(link: str) -> dict | None:
-    body, _, frag = link[len("ss://"):].partition("#")
-    body, _, query = body.partition("?")
-    if "@" in body:
-        userinfo, hostport = body.rsplit("@", 1)
-        try:
-            method_pw = userinfo if ":" in userinfo else _b64d(userinfo).decode("utf-8", errors="ignore")
-        except Exception:
-            return None
-    else:
-        try:
-            dec = _b64d(body).decode("utf-8", errors="ignore")
-        except Exception:
-            return None
-        if "@" not in dec:
-            return None
-        method_pw, hostport = dec.rsplit("@", 1)
-        hostport = hostport.split("?")[0]
-    if ":" not in method_pw or ":" not in hostport:
-        return None
-    method, pw = method_pw.split(":", 1)
-    host, port_s = hostport.rsplit(":", 1)
-    host = host.strip("[]").strip()
-    m = re.match(r"\d+", port_s.strip().rstrip("/"))
-    port = _to_int(m.group(0)) if m else 0
-    if not host or not port or not method.strip():
-        return None
-    row = {
-        "name": _link_name(frag, f"ss-{host}:{port}"), "type": "ss", "server": host, "port": port,
-        "cipher": method.strip(), "password": pw, "udp": True,
-    }
-    qs = urllib.parse.parse_qs(query)
-    plugin_spec = (qs.get("plugin") or [""])[0]
-    if plugin_spec:
-        plugin = ss_plugin_to_clash(plugin_spec)
-        if plugin:
-            row["plugin"], opts = plugin
-            if opts:
-                row["plugin-opts"] = opts
-    return row
-
-
-def parse_hysteria2(link: str) -> dict | None:
-    u = urllib.parse.urlsplit(link)
-    if not u.hostname or not u.port:
-        return None
-    q = _url_query(u)
-    pwd = urllib.parse.unquote(u.username or "") or _qget(q, "password") or _qget(q, "auth")
-    if not pwd:
-        return None
-    row = {
-        "name": _link_name(u.fragment, f"hy2-{u.hostname}:{u.port}"), "type": "hysteria2", "server": u.hostname,
-        "port": _to_int(u.port), "password": pwd, "sni": _qget(q, "sni") or _qget(q, "peer") or u.hostname,
-        "skip-cert-verify": True,
-    }
-    obfs = _qget(q, "obfs")
-    if obfs:
-        row["obfs"] = obfs
-        row["obfs-password"] = _qget(q, "obfs-password") or _qget(q, "obfs_password")
-    alpn = _qget(q, "alpn")
-    if alpn:
-        row["alpn"] = [x for x in alpn.split(",") if x]
-    return row
-
-
-def parse_tuic(link: str) -> dict | None:
-    u = urllib.parse.urlsplit(link)
-    if not u.hostname or not u.port or not u.username:
-        return None
-    q = _url_query(u)
-    cc = _qget(q, "congestion_control") or _qget(q, "congestion-controller") or "bbr"
-    urm = _qget(q, "udp_relay_mode") or _qget(q, "udp-relay-mode") or "native"
-    row = {
-        "name": _link_name(u.fragment, f"tuic-{u.hostname}:{u.port}"), "type": "tuic", "server": u.hostname,
-        "port": _to_int(u.port), "uuid": urllib.parse.unquote(u.username),
-        "password": urllib.parse.unquote(u.password or ""), "sni": _qget(q, "sni") or u.hostname,
-        "skip-cert-verify": True,
-        "udp-relay-mode": urm if urm in ("native", "quic") else "native",
-        "congestion-controller": cc if cc in ("bbr", "cubic", "new_reno") else "bbr",
-    }
-    alpn = _qget(q, "alpn")
-    if alpn:
-        row["alpn"] = [x for x in alpn.split(",") if x]
-    return row
-
-
-LINK_PARSERS = {
-    "vmess": parse_vmess, "vless": parse_vless, "trojan": parse_trojan, "ss": parse_ss,
-    "hysteria2": parse_hysteria2, "hy2": parse_hysteria2, "tuic": parse_tuic,
-}
+# —— 分享链接由 submorph 引擎解析为 Mihomo/Clash 节点字典，这里只保留统一入口 ——
+SHARE_TYPES = frozenset({"vless", "vmess", "trojan", "ss", "hysteria2", "tuic"})
 
 
 def parse_share_links(text: str) -> list[dict]:
-    """把一行行 vless:// / vmess:// / trojan:// / ss:// / hysteria2:// 分享链接转成 Clash 代理字典。"""
-    rows: list[dict] = []
-    for m in LINK_RE.finditer(text or ""):
-        fn = LINK_PARSERS.get(m.group(0).split("://", 1)[0])
-        if not fn:
-            continue
-        try:
-            p = fn(m.group(0))
-        except Exception:
-            p = None
-        if isinstance(p, dict) and p.get("server") and p.get("port"):
-            rows.append(p)
-    return rows
-
-
-def decode_possible_base64(text: str) -> str | None:
-    compact = "".join(text.split())
-    if len(compact) < 24:
-        return None
+    """把分享链接、Base64 订阅或 Base64 YAML 交给 vendored submorph 解析成 Clash 代理字典。"""
+    if not text or not text.strip():
+        return []
     try:
-        raw = base64.b64decode(compact + "=" * (-len(compact) % 4), validate=False)
-        out = raw.decode("utf-8", errors="ignore")
-        return out if ("proxies:" in out or "://" in out) else None
-    except Exception:
-        return None
+        resp = submorph_convert(text, "mihomo", {"addDefaults": False})
+    except SubmorphError:
+        return []
+    try:
+        data = yaml.safe_load(resp.get("output") or "")
+    except yaml.YAMLError:
+        return []
+    proxies = data.get("proxies") if isinstance(data, dict) else None
+    if not isinstance(proxies, list):
+        return []
+    rows: list[dict] = []
+    for item in proxies:
+        if isinstance(item, dict) and item.get("server"):
+            rows.append({k: v for k, v in item.items() if k not in ("dialer-proxy", "interface-name")})
+    return rows
 
 
 # 连接复用 + 自动重试交给 requests / urllib3.Retry：raw.githubusercontent.com 并发拉取时偶发 503
@@ -1242,25 +1071,9 @@ def fetch_source(src: dict, timeout: int = 30) -> tuple[list[dict], dict]:
             if isinstance(item, dict) and item.get("server"):
                 rows.append({k: v for k, v in item.items() if k not in ("dialer-proxy", "interface-name")})
         if not rows:
-            # 不是 Clash YAML 时，按分享链接订阅再试一次（原文或 base64 解码后的 vless:// / vmess:// 等）。
+            # 不是 Clash YAML（或 YAML 没有节点）时交给 submorph 自动识别分享链接 / Base64 / Base64 YAML。
             rows = parse_share_links(text)
             fmt = "links" if rows else fmt
-            decoded = decode_possible_base64(text)
-            if decoded:
-                if not rows and "proxies:" in decoded:
-                    try:
-                        d2 = yaml.safe_load(decoded)
-                    except Exception:
-                        d2 = None
-                    if isinstance(d2, dict) and isinstance(d2.get("proxies"), list):
-                        rows = [
-                            {k: v for k, v in item.items() if k not in ("dialer-proxy", "interface-name")}
-                            for item in d2["proxies"] if isinstance(item, dict) and item.get("server")
-                        ]
-                        fmt = "b64-yaml"
-                if not rows:
-                    rows = parse_share_links(decoded)
-                    fmt = "links" if rows else fmt
         info["ok"] = True
         info["count"] = len(rows)
         if fmt:
@@ -2272,7 +2085,10 @@ def attach_node_history(alive_meta: list[dict], old_snapshot: dict) -> None:
         m["lat"] = lat
 
 
-def write_subscription(alive_proxies: list[dict], alive_meta: list[dict], dest: Path, generated_at: str, title: str = "NodePulse 自动收集订阅") -> None:
+def _clash_config(
+    alive_proxies: list[dict], alive_meta: list[dict], mixed_port: int = 7890, include_geoip: bool = True
+) -> tuple[dict, list[str]]:
+    """Build the shared Mihomo/Clash config (proxies + groups + rules) used by subscriptions and exports."""
     names = [p["name"] for p in alive_proxies]
     meta_by_name = {m["name"]: m for m in alive_meta}
     by_region: dict[str, dict] = {}
@@ -2313,8 +2129,12 @@ def write_subscription(alive_proxies: list[dict], alive_meta: list[dict], dest: 
             "tolerance": 80,
             "proxies": info["names"],
         })
+    rules = ["DOMAIN-SUFFIX,cn,DIRECT"]
+    if include_geoip:
+        rules.append("GEOIP,CN,DIRECT")
+    rules.append("MATCH,PROXY")
     cfg = {
-        "mixed-port": 7890,
+        "mixed-port": mixed_port,
         "allow-lan": False,
         "bind-address": "127.0.0.1",
         "mode": "rule",
@@ -2324,503 +2144,74 @@ def write_subscription(alive_proxies: list[dict], alive_meta: list[dict], dest: 
         "tcp-concurrent": True,
         "proxies": alive_proxies,
         "proxy-groups": groups,
-        "rules": [
-            "DOMAIN-SUFFIX,cn,DIRECT",
-            "GEOIP,CN,DIRECT",
-            "MATCH,PROXY",
-        ],
+        "rules": rules,
     }
+    return cfg, region_codes
+
+
+def write_subscription(alive_proxies: list[dict], alive_meta: list[dict], dest: Path, generated_at: str, title: str = "NodePulse 自动收集订阅") -> None:
+    cfg, region_codes = _clash_config(alive_proxies, alive_meta)
     header = (
         f"# {title}\n"
         f"# 生成时间: {generated_at}\n"
-        f"# 节点: {len(names)} 个，覆盖 {len(region_codes)} 个地区\n"
+        f"# 节点: {len(cfg['proxies'])} 个，覆盖 {len(region_codes)} 个地区\n"
         "# 策略组: PROXY(手动) / AUTO(自动测速) / 各地区分组\n"
         "# 来源: 公开订阅源（GitHub + 非 GitHub 网站/每日文章）；公共节点不要登录敏感账号、不要输入密码/验证码/绑卡。\n"
     )
     dest.write_text(header + dump_yaml(cfg), encoding="utf-8")
 
 
-SINGBOX_TYPES = {"vless", "vmess", "trojan", "ss", "hysteria2", "tuic", "http", "socks5", "anytls"}
-
-
-def _sb_tls(p: dict, force_tls: bool = False) -> dict | None:
-    reality = p.get("reality-opts") if isinstance(p.get("reality-opts"), dict) else None
-    if not (force_tls or reality or p.get("tls")):
-        return None
-    tls: dict = {
-        "enabled": True,
-        "server_name": _sni(p),
-        "insecure": bool(p.get("skip-cert-verify")),
+def _empty_singbox_config() -> dict:
+    return {
+        "log": {"level": "warn"},
+        "inbounds": [{"type": "mixed", "tag": "mixed-in", "listen": "127.0.0.1", "listen_port": 2080}],
+        "outbounds": [
+            {"type": "selector", "tag": "PROXY", "outbounds": ["DIRECT"], "default": "DIRECT"},
+            {"type": "direct", "tag": "DIRECT"},
+        ],
+        "route": {"final": "PROXY", "auto_detect_interface": True},
     }
-    alpn = p.get("alpn")
-    if isinstance(alpn, list) and alpn:
-        tls["alpn"] = [str(x) for x in alpn]
-    fp = _fp(p)
-    if fp:
-        tls["utls"] = {"enabled": True, "fingerprint": fp}
-    if reality:
-        tls["reality"] = {
-            "enabled": True,
-            "public_key": str(reality.get("public-key") or ""),
-            "short_id": str(reality.get("short-id") or ""),
-        }
-    return tls
-
-
-def _sb_transport(p: dict) -> dict | None:
-    net = str(p.get("network") or "tcp").lower()
-    if net == "ws":
-        opts = p.get("ws-opts") if isinstance(p.get("ws-opts"), dict) else {}
-        tr: dict = {"type": "ws", "path": str(opts.get("path") or "/")}
-        headers = opts.get("headers") if isinstance(opts.get("headers"), dict) else {}
-        host = str(headers.get("Host") or headers.get("host") or "")
-        if host:
-            tr["headers"] = {"Host": host}
-        return tr
-    if net == "grpc":
-        opts = p.get("grpc-opts") if isinstance(p.get("grpc-opts"), dict) else {}
-        return {"type": "grpc", "service_name": str(opts.get("grpc-service-name") or "")}
-    if net in ("http", "h2"):
-        opts = {}
-        if net == "h2" and isinstance(p.get("h2-opts"), dict):
-            opts = p["h2-opts"]
-        elif isinstance(p.get("http-opts"), dict):
-            opts = p["http-opts"]
-        path = opts.get("path")
-        if isinstance(path, list):
-            path = path[0] if path else "/"
-        tr = {"type": "http", "path": str(path or "/")}
-        host = opts.get("host")
-        if isinstance(host, list):
-            host = host[0] if host else ""
-        if host:
-            tr["host"] = [str(host)]
-        return tr
-    return None
-
-
-def singbox_outbound(p: dict) -> dict | None:
-    """Convert a sanitized Mihomo proxy dict into a sing-box outbound (None if unsupported)."""
-    typ = str(p.get("type") or "").lower()
-    if typ not in SINGBOX_TYPES:
-        return None
-    tag = str(p.get("name") or "")
-    server = str(p.get("server") or "")
-    try:
-        port = int(p.get("port") or 0)
-    except (TypeError, ValueError):
-        return None
-    if not tag or not server or not port:
-        return None
-    sb_type = "socks" if typ == "socks5" else ("shadowsocks" if typ == "ss" else typ)
-    out: dict = {"type": sb_type, "tag": tag, "server": server, "server_port": port}
-    tls = _sb_tls(p, typ in ("trojan", "hysteria2", "tuic", "anytls"))
-    transport = _sb_transport(p)
-    if typ == "vless":
-        out["uuid"] = str(p.get("uuid") or "")
-        if not out["uuid"]:
-            return None
-        if p.get("flow"):
-            out["flow"] = str(p["flow"])
-        if tls:
-            out["tls"] = tls
-        if transport:
-            out["transport"] = transport
-    elif typ == "vmess":
-        out["uuid"] = str(p.get("uuid") or "")
-        if not out["uuid"]:
-            return None
-        out["security"] = str(p.get("cipher") or "auto")
-        try:
-            out["alter_id"] = int(p.get("alterId") or 0)
-        except (TypeError, ValueError):
-            out["alter_id"] = 0
-        if tls:
-            out["tls"] = tls
-        if transport:
-            out["transport"] = transport
-    elif typ == "trojan":
-        out["password"] = str(p.get("password") or "")
-        if not out["password"]:
-            return None
-        if tls:
-            out["tls"] = tls
-        if transport:
-            out["transport"] = transport
-    elif typ == "ss":
-        out["method"] = str(p.get("cipher") or "")
-        out["password"] = str(p.get("password") or "")
-        if not out["method"] or not out["password"]:
-            return None
-        plugin = str(p.get("plugin") or "")
-        if plugin:
-            po = p.get("plugin-opts") if isinstance(p.get("plugin-opts"), dict) else {}
-            if plugin == "obfs":
-                out["plugin"] = "obfs-local"
-                out["plugin_opts"] = "obfs=" + str(po.get("mode") or "http") + (
-                    ";obfs-host=" + str(po["host"]) if po.get("host") else ""
-                )
-            elif plugin == "v2ray-plugin":
-                out["plugin"] = "v2ray-plugin"
-                parts = []
-                if po.get("mode"):
-                    parts.append("mode=" + str(po["mode"]))
-                if po.get("tls"):
-                    parts.append("tls")
-                if po.get("host"):
-                    parts.append("host=" + str(po["host"]))
-                if po.get("path"):
-                    parts.append("path=" + str(po["path"]))
-                out["plugin_opts"] = ";".join(parts)
-            else:
-                parts = [
-                    f"{k}={v}" for k, v in po.items()
-                    if v is not None and v != ""
-                ]
-                out["plugin"] = plugin
-                if parts:
-                    out["plugin_opts"] = ";".join(parts)
-    elif typ == "hysteria2":
-        out["password"] = str(p.get("password") or p.get("auth-str") or "")
-        if not out["password"]:
-            return None
-        if p.get("obfs"):
-            out["obfs"] = {"type": str(p["obfs"]), "password": str(p.get("obfs-password") or "")}
-        if tls:
-            out["tls"] = tls
-    elif typ == "tuic":
-        out["uuid"] = str(p.get("uuid") or "")
-        out["password"] = str(p.get("password") or "")
-        if not out["uuid"] or not out["password"]:
-            return None
-        if p.get("congestion-controller"):
-            out["congestion_control"] = str(p["congestion-controller"])
-        if p.get("udp-relay-mode"):
-            out["udp_relay_mode"] = str(p["udp-relay-mode"])
-        if tls:
-            out["tls"] = tls
-    elif typ == "http":
-        if p.get("username"):
-            out["username"] = str(p["username"])
-        if p.get("password"):
-            out["password"] = str(p["password"])
-        if tls:
-            out["tls"] = tls
-    elif typ == "socks5":
-        out["version"] = "5"
-        if p.get("username"):
-            out["username"] = str(p["username"])
-        if p.get("password"):
-            out["password"] = str(p["password"])
-        if tls:
-            out["tls"] = tls
-    elif typ == "anytls":
-        out["password"] = str(p.get("password") or "")
-        if not out["password"]:
-            return None
-        if tls:
-            out["tls"] = tls
-    return out
 
 
 def write_singbox_config(alive_proxies: list[dict], alive_meta: list[dict], dest: Path) -> tuple[int, int, int]:
-    """Write a fixed sing-box JSON config for the current alive list; returns (nodes, skipped, regions)."""
-    meta_by_name = {m["name"]: m for m in alive_meta}
-    chosen: list[tuple[dict, dict]] = []
-    for p in alive_proxies:
-        out = singbox_outbound(p)
-        if out:
-            m = meta_by_name.get(p.get("name"), {})
-            chosen.append((out, m))
-    if not chosen:
-        cfg = {
-            "log": {"level": "warn"},
-            "inbounds": [{"type": "mixed", "tag": "mixed-in", "listen": "127.0.0.1", "listen_port": 2080}],
-            "outbounds": [
-                {"type": "selector", "tag": "PROXY", "outbounds": ["DIRECT"], "default": "DIRECT"},
-                {"type": "direct", "tag": "DIRECT"},
-            ],
-            "route": {"final": "PROXY", "auto_detect_interface": True},
-        }
-        dest.write_text(json.dumps(cfg, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-        return 0, len(alive_proxies), 0
-    by_region: dict[str, dict] = {}
-    for out, m in chosen:
-        code = str(m.get("region_code") or "XX")
-        slot = by_region.setdefault(code, {
-            "zh": str(m.get("region") or "其他"),
-            "flag": str(m.get("flag") or "🌐"),
-            "names": [],
-        })
-        slot["names"].append(out["tag"])
-    codes = sorted(
-        by_region,
-        key=lambda c: (0, REGION_ORDER.index(c), 0, c) if c in REGION_ORDER
-        else (1, 0, -len(by_region[c]["names"]), c),
-    )
-    region_groups = [f"{by_region[c]['flag']} {by_region[c]['zh']}" for c in codes]
-    names = [out["tag"] for out, _m in chosen]
-    outbounds: list[dict] = [
-        {"type": "selector", "tag": "PROXY", "outbounds": ["AUTO", *region_groups, "DIRECT"], "default": "AUTO"},
-        {
-            "type": "urltest", "tag": "AUTO", "outbounds": names,
-            "url": STRICT_LATENCY_URL, "interval": "3m", "tolerance": 80,
-        },
-    ]
-    for c in codes:
-        outbounds.append({
-            "type": "urltest", "tag": f"{by_region[c]['flag']} {by_region[c]['zh']}",
-            "outbounds": by_region[c]["names"], "url": STRICT_LATENCY_URL, "interval": "3m", "tolerance": 80,
-        })
-    outbounds.extend(out for out, _m in chosen)
-    outbounds.append({"type": "direct", "tag": "DIRECT"})
-    cfg = {
-        "log": {"level": "warn"},
-        "inbounds": [{"type": "mixed", "tag": "mixed-in", "listen": "127.0.0.1", "listen_port": 2080}],
-        "outbounds": outbounds,
-        "route": {
-            "rules": [{"domain_suffix": ["cn"], "outbound": "DIRECT"}],
-            "final": "PROXY",
-            "auto_detect_interface": True,
-        },
-    }
-    dest.write_text(json.dumps(cfg, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    return len(chosen), len(alive_proxies) - len(chosen), len(codes)
-
-
-def _q(**kw) -> str:
-    """Query string helper that drops empty values and URL-encodes."""
-    return urllib.parse.urlencode({k: v for k, v in kw.items() if v not in (None, "")})
-
-
-def _host_header(p: dict) -> str:
-    net = str(p.get("network") or "tcp").lower()
-    if net == "ws":
-        opts = p.get("ws-opts") if isinstance(p.get("ws-opts"), dict) else {}
-        headers = opts.get("headers") if isinstance(opts.get("headers"), dict) else {}
-        return str(headers.get("Host") or headers.get("host") or "")
-    if net in ("http", "h2"):
-        opts = p.get("h2-opts") if net == "h2" and isinstance(p.get("h2-opts"), dict) else {}
-        if not opts and isinstance(p.get("http-opts"), dict):
-            opts = p["http-opts"]
-        host = opts.get("host")
-        if isinstance(host, list):
-            return str(host[0] if host else "")
-        return str(host or "")
-    return ""
-
-
-def _path_of(p: dict) -> tuple[str, str]:
-    """Return (network, path/serviceName) for ws/grpc/h2 proxies."""
-    net = str(p.get("network") or "tcp").lower()
-    if net == "ws":
-        opts = p.get("ws-opts") if isinstance(p.get("ws-opts"), dict) else {}
-        return "ws", str(opts.get("path") or "/")
-    if net == "grpc":
-        opts = p.get("grpc-opts") if isinstance(p.get("grpc-opts"), dict) else {}
-        return "grpc", str(opts.get("grpc-service-name") or "")
-    if net in ("http", "h2"):
-        opts = p.get("h2-opts") if net == "h2" and isinstance(p.get("h2-opts"), dict) else {}
-        if not opts and isinstance(p.get("http-opts"), dict):
-            opts = p["http-opts"]
-        path = opts.get("path")
-        if isinstance(path, list):
-            path = path[0] if path else "/"
-        return "h2", str(path or "/")
-    return "tcp", ""
-
-
-def _sni(p: dict) -> str:
-    return str(p.get("servername") or p.get("sni") or p.get("server") or "")
-
-
-def _fp(p: dict) -> str:
-    return str(p.get("client-fingerprint") or "")
-
-
-def _security(p: dict) -> str:
-    if isinstance(p.get("reality-opts"), dict):
-        return "reality"
-    return "tls" if p.get("tls") else "none"
-
-
-def ss_plugin_uri(p: dict) -> str:
-    """Encode Mihomo ss plugin/plugin-opts as a SIP003 `plugin` query value (obfs-local / v2ray-plugin)."""
-    plugin = str(p.get("plugin") or "").strip()
-    if not plugin:
-        return ""
-    opts = p.get("plugin-opts") if isinstance(p.get("plugin-opts"), dict) else {}
-    parts: list[str] = []
-    if plugin == "obfs":
-        parts.append("obfs-local")
-        mode = opts.get("mode") or "http"
-        parts.append(f"obfs={mode}")
-        if opts.get("host"):
-            parts.append(f"obfs-host={opts['host']}")
-    elif plugin == "v2ray-plugin":
-        parts.append("v2ray-plugin")
-        if opts.get("mode"):
-            parts.append(f"mode={opts['mode']}")
-        if opts.get("tls"):
-            parts.append("tls")
-        for key in ("host", "path"):
-            if opts.get(key):
-                parts.append(f"{key}={opts[key]}")
-        if opts.get("mux"):
-            parts.append("mux=1")
-    else:
-        parts.append(plugin)
-        for k, v in opts.items():
-            if v in (None, ""):
-                continue
-            if isinstance(v, bool):
-                if v:
-                    parts.append(str(k))
-            else:
-                parts.append(f"{k}={v}")
-    return ";".join(parts)
-
-
-def proxy_to_share_link(p: dict) -> str | None:
-    """Convert a sanitized Mihomo proxy dict into a standard share link (for v2ray.txt).
-
-    Supports the protocols that common clients (v2rayN, Shadowrocket, NekoBox, v2rayNG) can import:
-    vless / vmess / trojan / ss / hysteria2 / tuic. Unknown types are skipped by the caller.
-    """
-    typ = str(p.get("type") or "").lower()
-    name = str(p.get("name") or "")
-    server = str(p.get("server") or "")
+    """Render the fixed sing-box config via the vendored submorph engine; returns (nodes, skipped, regions)."""
+    if not alive_proxies:
+        dest.write_text(json.dumps(_empty_singbox_config(), ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        return 0, 0, 0
+    # include_geoip=False keeps the single-box config self-contained: only DOMAIN-SUFFIX,cn direct + final PROXY.
+    cfg, _ = _clash_config(alive_proxies, alive_meta, mixed_port=2080, include_geoip=False)
     try:
-        port = int(p.get("port") or 0)
-    except (TypeError, ValueError):
-        return None
-    if not server or not port:
-        return None
-    sec = _security(p)
-    net, path = _path_of(p)
-    host = _host_header(p)
-    sni = _sni(p)
-    fp = _fp(p)
-    frag = urllib.parse.quote(name, safe="")
-
-    if typ == "vless":
-        uuid = str(p.get("uuid") or "")
-        if not uuid:
-            return None
-        q = {
-            "encryption": str(p.get("encryption") or "none"),
-            "security": sec,
-            "type": net,
-            "sni": sni if sec != "none" else "",
-            "flow": str(p.get("flow") or ""),
-            "fp": fp if sec != "none" else "",
-            "host": host,
-            "path": path if net != "tcp" else "",
-            "serviceName": path if net == "grpc" else "",
-        }
-        alpn = p.get("alpn")
-        if isinstance(alpn, list) and alpn:
-            q["alpn"] = ",".join(str(x) for x in alpn)
-        if p.get("skip-cert-verify"):
-            q["allowInsecure"] = "1"
-        ro = p.get("reality-opts") if isinstance(p.get("reality-opts"), dict) else {}
-        if sec == "reality":
-            q["pbk"] = str(ro.get("public-key") or "")
-            q["sid"] = str(ro.get("short-id") or "")
-        return f"vless://{urllib.parse.quote(uuid, safe='')}@{server}:{port}?{_q(**q)}#{frag}"
-
-    if typ == "vmess":
-        uuid = str(p.get("uuid") or "")
-        if not uuid:
-            return None
-        obj = {
-            "v": "2", "ps": name, "add": server, "port": str(port), "id": uuid,
-            "aid": str(p.get("alterId") or 0), "scy": str(p.get("cipher") or "auto"),
-            "net": net, "type": "none", "host": host, "path": path,
-            "tls": "tls" if sec != "none" else "", "sni": sni if sec != "none" else "",
-            "alpn": ",".join(str(x) for x in p.get("alpn") or []) if isinstance(p.get("alpn"), list) else "",
-            "fp": fp if sec != "none" else "",
-        }
-        if sec == "reality":
-            ro = p.get("reality-opts") if isinstance(p.get("reality-opts"), dict) else {}
-            obj["tls"] = "reality"
-            obj["pbk"] = str(ro.get("public-key") or "")
-            obj["sid"] = str(ro.get("short-id") or "")
-        raw = json.dumps(obj, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
-        return "vmess://" + base64.b64encode(raw).decode("ascii")
-
-    if typ == "trojan":
-        password = str(p.get("password") or "")
-        if not password:
-            return None
-        q = {
-            "security": "tls", "type": net, "sni": sni or server,
-            "host": host, "path": path if net != "tcp" else "",
-            "serviceName": path if net == "grpc" else "",
-        }
-        if p.get("skip-cert-verify"):
-            q["allowInsecure"] = "1"
-        if fp:
-            q["fp"] = fp
-        if isinstance(p.get("alpn"), list) and p.get("alpn"):
-            q["alpn"] = ",".join(str(x) for x in p["alpn"])
-        return f"trojan://{urllib.parse.quote(password, safe='')}@{server}:{port}?{_q(**q)}#{frag}"
-
-    if typ == "ss":
-        cipher = str(p.get("cipher") or "")
-        password = str(p.get("password") or "")
-        if not cipher or not password:
-            return None
-        userinfo = base64.urlsafe_b64encode(f"{cipher}:{password}".encode("utf-8")).decode("ascii").rstrip("=")
-        link = f"ss://{userinfo}@{server}:{port}"
-        plugin_uri = ss_plugin_uri(p)
-        if plugin_uri:
-            link += "/?plugin=" + urllib.parse.quote(plugin_uri, safe="")
-        return f"{link}#{frag}"
-
-    if typ == "hysteria2":
-        password = str(p.get("password") or p.get("auth-str") or "")
-        if not password:
-            return None
-        q = {"sni": sni or server}
-        if p.get("skip-cert-verify"):
-            q["insecure"] = "1"
-        obfs = str(p.get("obfs") or "")
-        if obfs:
-            q["obfs"] = obfs
-            q["obfs-password"] = str(p.get("obfs-password") or "")
-        if p.get("up"):
-            q["up"] = str(p["up"])
-        if p.get("down"):
-            q["down"] = str(p["down"])
-        if isinstance(p.get("alpn"), list) and p["alpn"]:
-            q["alpn"] = ",".join(str(x) for x in p["alpn"])
-        return f"hysteria2://{urllib.parse.quote(password, safe='')}@{server}:{port}?{_q(**q)}#{frag}"
-
-    if typ == "tuic":
-        uuid = str(p.get("uuid") or "")
-        password = str(p.get("password") or "")
-        if not uuid or not password:
-            return None
-        q = {
-            "congestion_control": str(p.get("congestion-controller") or ""),
-            "udp_relay_mode": str(p.get("udp-relay-mode") or ""),
-            "sni": sni or server,
-            "alpn": ",".join(str(x) for x in p.get("alpn") or []) if isinstance(p.get("alpn"), list) else "",
-        }
-        if p.get("skip-cert-verify"):
-            q["allow_insecure"] = "1"
-        return f"tuic://{urllib.parse.quote(uuid, safe='')}:{urllib.parse.quote(password, safe='')}@{server}:{port}?{_q(**q)}#{frag}"
-
-    return None
+        resp = submorph_convert(json.dumps(cfg, ensure_ascii=False), "sing-box", {"singBoxVersion": "1.14"})
+    except SubmorphError:
+        dest.write_text(json.dumps(_empty_singbox_config(), ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        return 0, len(alive_proxies), 0
+    sb = json.loads(resp["output"])
+    for ib in sb.get("inbounds") or []:
+        if isinstance(ib, dict) and ib.get("type") == "mixed":
+            ib["listen"] = "127.0.0.1"
+            ib["listen_port"] = 2080
+    route = sb.setdefault("route", {})
+    route["auto_detect_interface"] = True
+    dest.write_text(json.dumps(sb, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    kept_names = {str(n.get("name")) for n in (resp.get("nodes") or []) if n.get("keptByTarget")}
+    meta_by_name = {m["name"]: m for m in alive_meta}
+    kept_regions = {str(meta_by_name.get(name, {}).get("region_code") or "XX") for name in kept_names}
+    return len(kept_names), max(0, len(alive_proxies) - len(kept_names)), len(kept_regions)
 
 
-def write_v2ray_subscription(alive_proxies: list[dict], dest: Path, generated_at: str) -> int:
-    """Write a base64 subscription of share links (for v2rayN / Shadowrocket / NekoBox and friends)."""
-    links = [x for x in (proxy_to_share_link(p) for p in alive_proxies) if x]
-    body = base64.b64encode(("\n".join(links) + ("\n" if links else "")).encode("utf-8")).decode("ascii")
-    dest.write_text(body, encoding="utf-8")
-    return len(links)
+def write_v2ray_subscription(alive_proxies: list[dict], dest: Path) -> int:
+    """Write the Base64 share-link subscription via the vendored submorph engine; returns link count."""
+    chosen = [p for p in alive_proxies if str(p.get("type") or "").lower() in SHARE_TYPES]
+    if not chosen:
+        dest.write_text("", encoding="utf-8")
+        return 0
+    try:
+        resp = submorph_convert(json.dumps({"proxies": chosen}, ensure_ascii=False), "v2ray", {"addDefaults": False})
+    except SubmorphError:
+        dest.write_text("", encoding="utf-8")
+        return 0
+    dest.write_text(resp.get("output") or "", encoding="utf-8")
+    return sum(1 for n in (resp.get("nodes") or []) if n.get("keptByTarget"))
 
 
 def write_subset_subscription(
@@ -2921,6 +2312,11 @@ def main() -> int:
     )
     if not Path(mihomo_bin).exists():
         print(f"mihomo not found: {mihomo_bin}", file=sys.stderr)
+        return 2
+    try:
+        ensure_submorph()
+    except Exception as exc:
+        print(f"submorph engine unavailable: {exc}", file=sys.stderr)
         return 2
 
     started = time.time()
@@ -3078,7 +2474,7 @@ def main() -> int:
         title="NodePulse 纯净优先订阅（纯净度 B 级及以上，≥ 60 分）",
         keep=lambda m: m.get("purity") is not None and int(m.get("purity") or 0) >= 60,
     )
-    v2ray_n = write_v2ray_subscription(alive_proxies, site / "v2ray.txt", generated_at)
+    v2ray_n = write_v2ray_subscription(alive_proxies, site / "v2ray.txt")
     write_proxies_json(alive_proxies, site / "proxies.json", generated_at)
     sb_n, sb_skip, sb_regions = write_singbox_config(alive_proxies, alive_meta, site / "singbox.json")
     snapshot = build_snapshot(

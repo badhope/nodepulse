@@ -12,7 +12,7 @@ NodePulse 是一个自动刷新的免费节点站：每 30 分钟从 300+ 个公
 - 通用链接订阅（Base64，v2rayN / Shadowrocket / NekoBox 等）：https://nodepulse.badhope.top/v2ray.txt
 - sing-box 固定配置：https://nodepulse.badhope.top/singbox.json
 - 安卓客户端 APK：https://github.com/badhope/nodepulse/releases/latest/download/nodepulse-android.apk （v0.11.0，说明见页面「安卓端」）
-- 版本：v0.11.0
+- 版本：v0.12.0
 
 ## 它做什么
 
@@ -38,7 +38,7 @@ NodePulse 是一个自动刷新的免费节点站：每 30 分钟从 300+ 个公
    - `clash-stable.yaml`：只保留连续存活 ≥ 2 轮的节点；
    - `clash-pure.yaml`：只保留纯净度 B 级及以上（≥60 分）的节点；
    - `v2ray.txt`：Base64 编码的通用分享链接（vless / vmess / trojan / ss / hysteria2 / tuic，跳过 wireguard 与裸 http/socks）；
-   - `singbox.json`：固定地址的 sing-box JSON 配置（PROXY selector / AUTO 与各地区 urltest / mixed 入站 127.0.0.1:2080 / 国内域名直连 + final PROXY；支持 vless / vmess / trojan / ss / hysteria2 / tuic / http / socks / anytls，自动跳过 wireguard / snell）；
+   - `singbox.json`：固定地址的 sing-box JSON 配置（PROXY selector / AUTO 与各地区 urltest / mixed 入站 127.0.0.1:2080 / 国内域名直连 + final PROXY；由仓库内置的开源 submorph 引擎生成，支持 vless / vmess / trojan / ss / hysteria2 / tuic / http / socks / anytls / wireguard / snell 等，无法转换的节点自动跳过）；
    - `proxies.json`：仅页面「定制订阅」按需读取的原始节点配置（不在首页内嵌）。
 10. 写入 `site/data.json`（含源状态、节点明细、连续存活轮数、节点级 `hist` 48 轮存活与 `lat` 48 轮延迟历史、体检汇总和最近 48 次 / 24 小时存活历史），同时把快照嵌入 `site/index.html`，页面即使不能 `fetch` 也能先显示上一轮结果。
 11. 刷新时钟：只用 GitHub Actions 自带的 `schedule`（cron `7,37 * * * *`，每 30 分钟一轮），把运行摘要写进 Actions 页面并把 `site/` 发布到 GitHub Pages；不占用任何外部服务器。GitHub 免费调度在高峰期可能延迟或跳过，页面顶部会如实显示上次刷新时间；每次刷新提交后 workflow 会用仓库 Secrets 把 `main` 自动镜像到 Gitee / GitCode。
@@ -49,14 +49,14 @@ NodePulse 是一个自动刷新的免费节点站：每 30 分钟从 300+ 个公
 
 ## 页面
 
-- 纸色与墨绿、衬线标题的单文件静态页面，不依赖任何前端框架（仅「定制订阅」导出 Clash YAML 时按需加载 `js-yaml@4.1.0`，失败回退 cdnjs）；整理成「平台」布局：吸顶顶栏 + 八个视图（`#overview` 总览 / `#nodes` 节点 / `#regions` 地区 / `#check` 体检 / `#subscribe` 订阅 / `#ipcheck` IP 自检 / `#download` 安卓端 / `#faq` 问答），用 hash 路由切换，移动端页签横向滚动，安卓手机访问时顶部会提示下载安卓客户端。
+- 纸色与墨绿、衬线标题的单文件页面，不依赖前端框架（「定制订阅」导出 Clash YAML 时按需加载 `js-yaml@4.1.0`，失败回退 cdnjs；分享链接 / sing-box 导出按需加载仓库自带的 `submorph` WASM 引擎，离线可用）；整理成「平台」布局：吸顶顶栏 + 八个视图（`#overview` 总览 / `#nodes` 节点 / `#regions` 地区 / `#check` 体检 / `#subscribe` 订阅 / `#ipcheck` IP 自检 / `#download` 安卓端 / `#faq` 问答），用 hash 路由切换，移动端页签横向滚动，安卓手机访问时顶部会提示下载安卓客户端。
 - 顶栏常驻品牌、页签、自动采集状态（上次刷新相对时间，超过 2 小时标红）与「↻ 刷新」按钮；每 5 分钟自动重新读取 `data.json`。
 - 总览：五张 KPI（当前存活 + 存活率/累计收集/本轮新增与掉线、连存 2 轮+、平均纯净分、覆盖地区、平均延迟）、源健康（正常/失败源数量）、常用操作（一键导入 Clash / 复制订阅 / 下载 clash.yaml / 复制轻量订阅 / 查看体检）、存活趋势条（最近 24 小时 / 48 次采集，悬停看时间与数量）、地区分布胶囊（点一下直接跳到节点视图并带上该地区筛选，右上角「按地区看 →」进地区视图）、纯净度分布（A/B/C/D 横条，点击按等级筛选）、服务连通胶囊（点一下按服务筛选）、最干净的 6 个节点、快照概况。
 - 节点：地区与协议筛选改为多选菜单（勾选多个地区/协议、显示计数、可一键清空，菜单内即选即筛，hash 用逗号拼接如 `region=美国,日本&type=vless,vmess`）；顶部「按场景直接选」（AI 助手 / 看流媒体 / 社交通 / 高纯净 / 稳字优先 / 低延迟 / 本轮新增，点一下筛出对应节点并给出 Top 3 推荐卡，可复制节点名或打开体检）；搜索（名称 / 地区 / IP / ASN / 协议 / 服务）、地区 / 协议 / 纯净度 / 稳定度 / 国内估算上限筛选与排序、单节点本地收藏（☆/★，仅 localStorage）与「只看收藏」；当前筛选汇总条可一键清空；卡片显示「连存 N 轮」/「本轮新增」、纯净度徽章、近 24 小时 48 格存活小竖条（悬停看存活轮数/百分比）、「可通 8/12 · Google / YouTube …」摘要，点击卡片或「体检详情」弹出体检弹窗（出口 IP、出口地区、IP 类型、ISP / ASN、欺诈分、纯净度、延迟、连存轮数、近 24 小时存活条、近 24 小时延迟趋势、协议与服务器、单节点「复制分享链接 / 复制 Clash 单节点配置 / 复制 sing-box 单节点配置」、12 项服务连通明细，地区不一致时单独提示）。
 - 地区：四张概况卡（覆盖地区 / 节点最多 / 国内估算最低 / 纯净分最高），地区卡片额外显示本轮新增数，可按节点数、平均延迟、平均纯净分、名称排序；每张地区卡片展示节点数、平均延迟、最低延迟、平均纯净分、平均可通服务数、A 级与地区不一致数量，点卡片直接跳到节点视图并带上该地区筛选。
 - 体检：已测出口 / 平均纯净分 / A 级纯净 / 地区不一致四项指标，12 项服务连通进度条（点击按服务筛选排行），纯净度排行（可按纯净度从高到低 / 从低到高 / 延迟从低到高 / 可通服务从多到少排序，可按等级、服务、只看地区不一致筛选，分页 50 条），以及「节点名与出口地区对不上」清单（点胶囊看体检）。
 - 视图筛选状态写入 hash 查询串，可分享、可收藏、可前进后退：`#nodes?region=美国,日本&type=vless,vmess&grade=A&service=chatgpt&streak=2&sort=purity&q=…`、`#check?grade=A&service=netflix&sort=delay&mismatch=1`、`#regions?sort=delay`；点页签本身会回到默认筛选。
-- 订阅：固定订阅地址与「一键导入 Clash」（`clash://install-config?url=…`，支持 Clash Verge Rev / Clash Meta for Android / FlClash 等）及复制 / 下载按钮、轻量订阅（同样可一键导入）、三步导入说明、分组说明；新增更多订阅格式（stable / pure / v2ray.txt / singbox.json 的复制与下载）、浏览器端「定制订阅」（按地区/协议/连存/纯净度/数量筛选后，可选导出 Clash / Mihomo YAML 或 sing-box JSON：sing-box 版自动生成 selector（PROXY）、urltest（AUTO + 各地区）、mixed 入站 127.0.0.1:2080 与国内域名直连规则，跳过 wireguard / snell 等暂不支持协议并提示数量，下载对应文件或复制全文，不经过服务器）、按客户端分组的导入教程（安卓优先：FlClash / Clash Meta / 安卓客户端，其次桌面、iOS 与常见故障）。
+- 订阅：固定订阅地址与「一键导入 Clash」（`clash://install-config?url=…`，支持 Clash Verge Rev / Clash Meta for Android / FlClash 等）及复制 / 下载按钮、轻量订阅（同样可一键导入）、三步导入说明、分组说明；新增更多订阅格式（stable / pure / v2ray.txt / singbox.json 的复制与下载）、浏览器端「定制订阅」（按地区/协议/连存/纯净度/数量筛选后，可选导出 Clash / Mihomo YAML 或 sing-box JSON：sing-box 版自动生成 selector（PROXY）、urltest（AUTO + 各地区）、mixed 入站 127.0.0.1:2080 与国内域名直连规则，支持 vless / vmess / trojan / ss / hysteria2 / tuic / http / socks / anytls / wireguard / snell 等，无法转换的节点提示跳过数量，下载对应文件或复制全文，不经过服务器；转换由内置的开源 submorph 引擎离线完成（WASM 首次按需加载））、按客户端分组的导入教程（安卓优先：FlClash / Clash Meta / 安卓客户端，其次桌面、iOS 与常见故障）。
 - IP 自检：浏览器直连 `ipwho.is`（限流/失败时回退 `ipapi.is`），显示当前出口 IP、国家/地区（含中文名和国旗）、城市、ISP/ASN、IP 类型与检测来源；可选一个页面节点做对照，判断代理是否生效、出口地区是否一致；附带 WebRTC 出口泄露提示；说明本站不中转、不保存。
 - 安卓端：独立的下载页（不是下载订阅文件），提供固定下载地址 `https://github.com/badhope/nodepulse/releases/latest/download/nodepulse-android.apk`、版本/大小/兼容说明、三步安装教程、客户端做什么/不做什么与更新方式；壳内（v0.11.0 起固定发布签名）通过 `appVersion()` 桥与 UA 版本号检测新壳版本，发现过期时在页面底部弹出更新提示条（可跳外部浏览器下载 APK / 稍后；v0.8.0 及更早版本会提示先卸载旧版再安装），并支持保存 `.json` 定制订阅；与「一键导入 Clash」「定制订阅保存」「IP 自检」串联。
 - 问答：20 条常见问题（新增多选筛选与 Clash/sing-box 导出、自动发现与每日文章源新鲜度保护、收藏与本轮新增、24 小时存活条与单节点分享、IP 自检、安卓客户端、自动抓取频率与门槛、延迟口径与本地差异）。
@@ -64,7 +64,7 @@ NodePulse 是一个自动刷新的免费节点站：每 30 分钟从 300+ 个公
 
 ## 本地运行
 
-需要 Python 3.11+ 与可执行的 Mihomo。
+需要 Python 3.11+、Node.js 18+（运行仓库内置的开源 submorph WebAssembly 转换引擎）与可执行的 Mihomo。首次安装 Python 依赖后即可运行；`site/vendor/submorph/` 已随仓库提供，无需 `npm install` 或联网下载转换组件。
 
 ```bash
 python3 -m pip install -r collector/requirements.txt
@@ -87,6 +87,7 @@ python3 collector/collect.py --mihomo /path/to/mihomo --max-alive 200
 
 ```
 collector/collect.py          采集、去重、Mihomo 探测与写出
+collector/submorph_bridge.mjs 常驻 Node 桥：调用内置 submorph 引擎做分享链接解析/导出与 sing-box 转换
 collector/discover.py         自动发现 GitHub 新订阅源并抽样探测（写入 sources_auto.json）
 collector/discover_web.py     自动发现非 GitHub 网页源：搜索/种子/外链 → 自动识别模式 → 抽样探测（写入 sources_web_auto.json）
 collector/web_candidates.json 非 GitHub 候选站点种子（搜索与现有源外链之外的补充入口）
@@ -95,6 +96,7 @@ collector/sources_web.json    手工维护的非 GitHub 网页源：direct 固�
 collector/sources_web_auto.json 自动发现通过门槛的非 GitHub 网页源（采集时自动并入）
 collector/requirements.txt    Python 依赖
 site/index.html               静态页面（内联样式与脚本）
+site/vendor/submorph/          内置的开源 submorph 0.1.2（MIT，WASM + 浏览器 bundle，离线转换引擎）
 site/data.json                最近一次采集快照（自动生成，含历史）
 site/clash.yaml               Clash / Mihomo 订阅（自动生成）
 site/clash-lite.yaml          轻量订阅：前 30 个最低延迟节点（自动生成）
@@ -455,7 +457,7 @@ python3 collector/discover_web.py --mihomo /path/to/mihomo --max-candidates 30 -
 ### v0.8.0 · 2026-12-27
 
 - **多选筛选**：节点页的地区与协议筛选由单选下拉改为多选菜单：菜单项带计数、复选框即选即筛、支持一键清空；地区胶囊可逐个加入/移除；筛选摘要与地址栏 hash 支持逗号分隔多值（`region=美国,日本&type=vless,vmess`），刷新/分享链接可恢复多选状态；`applyHashState` 改为原地清空/填充 Set，避免哈希切换后菜单闭包指向旧集合。
-- **sing-box 自定义订阅导出**：订阅页「定制订阅」新增导出格式选择：Clash / Mihomo YAML（原有）与 sing-box JSON。sing-box 配置生成 `log`、`mixed` 入站（127.0.0.1:2080）、`selector` 策略组 PROXY、`urltest` AUTO 与各地区分组、`direct` 直连，以及 `domain_suffix: ["cn"]` 直连 + final `PROXY` 规则；支持 vless / vmess / trojan / ss / hysteria2 / tuic / http / socks / anytls，自动跳过 wireguard / snell 等并提示跳过数量；JSON 校验全部 9 类协议合成配置与当前线上节点导出均通过 `sing-box check`（v1.14.11），Clash 配置继续通过 `mihomo -t`。
+- **sing-box 自定义订阅导出**：订阅页「定制订阅」新增导出格式选择：Clash / Mihomo YAML（原有）与 sing-box JSON。sing-box 配置生成 `log`、`mixed` 入站（127.0.0.1:2080）、`selector` 策略组 PROXY、`urltest` AUTO 与各地区分组、`direct` 直连，以及 `domain_suffix: ["cn"]` 直连 + final `PROXY` 规则；由仓库内置的开源 submorph 引擎生成，支持 vless / vmess / trojan / ss / hysteria2 / tuic / http / socks / anytls / wireguard / snell 等，无法转换的节点自动跳过 等并提示跳过数量；JSON 校验全部 9 类协议合成配置与当前线上节点导出均通过 `sing-box check`（v1.14.11），Clash 配置继续通过 `mihomo -t`。
 - **安卓客户端壳 v0.8.0**：`MainActivity` 新增 `appVersion()` 与 `openExternal()` JS 桥（保存文件支持 `.json` MIME）；`build.gradle` versionCode 800 / versionName 0.8.0，UA 为 `NodePulseAndroid/0.8.0`。站内新增底部壳更新提示条：通过 UA 或桥读取当前壳版本，低于 `ANDROID_SHELL_VERSION` 时提示下载新版 APK（可外部浏览器打开或稍后关闭），旧版 v0.5.0 也能靠 UA 命中；安卓下载页版本标签同步为 v0.8.0。
 - **非 GitHub 新站自动发现**：新增 `collector/discover_web.py`、`collector/web_candidates.json`、`collector/sources_web_auto.json`，并在 `discover.yml` 接入定时执行：Bing 公开搜索（如 `"free clash nodes"`）、候选站点种子和现有网页源外链共同提供候选域名；自动识别固定订阅直链或每日带日期文章并反推 `article_pattern` / `sub_pattern`，经同一套 `resolve_web_source` + 解析去重 + Mihomo 抽样探活（有效 ≥ 15、抽样存活 ≥ 2 且达标率）后写入自动网页源；自动清理停更/失效/404 的自动网页源，过滤指向 GitHub Raw 的平台直链。首轮实测从搜索发现并收录 `nodetoolbox.net/free-nodes/`（39 有效 / 30 抽样存活 16）与 `clashsuburl.com/free-nodes/`（23 有效 / 23 抽样存活 10），`collect.py` 自动合并手工 8 个 + 自动 2 个网页源，总源数 338（291 内置 + 37 GitHub 自动 + 10 网页：8 手工 + 2 自动）。
 - **验证**：本地 Playwright 验证多选地区（美国+日本 34/191）与叠加协议（vmess 11/191）、菜单标题/摘要/hash、地区胶囊移除、清空按钮；验证 sing-box 实时导出 `95.0 KB` 与 `sing-box check` 通过、合成 9 协议配置通过；Android 更新提示按 UA 0.5.0 触发、0.8.0 不触发；`discover_web.py --dry-run` 与落盘实测通过；ruff / py_compile / node --check 通过；待 Actions 刷新与 Android tag 构建发布线上验收。

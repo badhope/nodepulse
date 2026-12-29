@@ -918,7 +918,7 @@
         <div class="fmt-row">
           <div class="fmt-info">
             <b>通用分享链接 · v2ray.txt</b>
-            <span>Base64 订阅，适用于 v2rayN、v2rayNG、Shadowrocket、NekoBox 等支持分享链接的客户端（含 vless / vmess / trojan / ss / hysteria2；暂不含 wireguard 与裸 http/socks 代理）。地址：https://nodepulse.badhope.top/v2ray.txt</span>
+            <span>Base64 订阅，适用于 v2rayN、v2rayNG、Shadowrocket、NekoBox 等支持分享链接的客户端（含 vless / vmess / trojan / ss / hysteria2 / tuic；跳过 wireguard 与裸 http/socks 代理）。地址：https://nodepulse.badhope.top/v2ray.txt</span>
           </div>
           <div class="fmt-actions">
             <button class="btn btn-plain btn-sm" id="fmt-copy-v2ray" type="button">复制地址</button>
@@ -928,7 +928,7 @@
         <div class="fmt-row">
           <div class="fmt-info">
             <b>sing-box 配置 · singbox.json</b>
-            <span>由当轮存活节点生成的 sing-box JSON（<span id="fmt-singbox-count">—</span> 个可用协议节点，PROXY / AUTO / 地区分组 + 国内域名直连），适合 sing-box、Karing、NekoBox 等导入配置；不支持的 wireguard / snell 会自动跳过。地址：https://nodepulse.badhope.top/singbox.json</span>
+            <span>由当轮存活节点生成的 sing-box JSON（<span id="fmt-singbox-count">—</span> 个可用协议节点，PROXY / AUTO / 地区分组 + 国内域名直连），适合 sing-box、Karing、NekoBox 等导入配置；支持 wireguard、snell 等，少数无法转换的节点会自动跳过。地址：https://nodepulse.badhope.top/singbox.json</span>
           </div>
           <div class="fmt-actions">
             <button class="btn btn-plain btn-sm" id="fmt-copy-singbox" type="button">复制地址</button>
@@ -1115,7 +1115,7 @@
       </details>
       <details>
         <summary>节点下方的 24h 小竖条是什么？怎么分享单个节点？</summary>
-        <p>小竖条是节点自己的近 24 小时可用记录：每 30 分钟一轮、共 48 格，亮起代表当轮存活，比「连存轮数」更直观。打开「体检详情」还能看到近 24 小时延迟趋势（从 v0.9.0 起逐轮记录，48 轮后完整），并可复制标准分享链接（支持 vless / vmess / trojan / ss / hysteria2 / tuic）、单节点 Clash 配置（所有协议）或单节点 sing-box 配置（sing-box 支持协议）；http / socks5 / wireguard 等协议不提供标准分享链接。</p>
+        <p>小竖条是节点自己的近 24 小时可用记录：每 30 分钟一轮、共 48 格，亮起代表当轮存活，比「连存轮数」更直观。打开「体检详情」还能看到近 24 小时延迟趋势（从 v0.9.0 起逐轮记录，48 轮后完整），并可复制标准分享链接（支持 vless / vmess / trojan / ss / hysteria2 / tuic）、单节点 Clash 配置（所有协议）或单节点 sing-box 配置（sing-box 支持协议）；http / socks5 / wireguard / snell 等协议不提供标准分享链接。</p>
       </details>
       <details>
         <summary>「只看收藏」和「本轮新增」是什么意思？</summary>
@@ -1127,7 +1127,7 @@
       </details>
       <details>
         <summary>怎么同时筛选多个地区/协议？定制订阅能导出什么格式？</summary>
-        <p>节点页的地区与协议筛选都是多选菜单：点开勾选多个地区或协议（也可直接点地区胶囊切换选中），菜单内可一键清空；当前筛选会写进地址栏 hash（如 <code>region=美国,日本&amp;type=vless,vmess</code>），复制链接即可分享同一组条件。订阅页的「定制订阅」支持导出 Clash / Mihomo YAML 和 sing-box JSON；另外每轮还会固定生成一份全量 <code>singbox.json</code>（地址 <code>https://nodepulse.badhope.top/singbox.json</code>，可直接下载或复制地址），同样包含 selector（PROXY）、urltest（AUTO 与各地区分组）、mixed 入站 127.0.0.1:2080 和国内域名直连规则，暂不支持 wireguard / snell 等节点并会在生成提示里显示跳过数量。</p>
+        <p>节点页的地区与协议筛选都是多选菜单：点开勾选多个地区或协议（也可直接点地区胶囊切换选中），菜单内可一键清空；当前筛选会写进地址栏 hash（如 <code>region=美国,日本&amp;type=vless,vmess</code>），复制链接即可分享同一组条件。订阅页的「定制订阅」支持导出 Clash / Mihomo YAML 和 sing-box JSON；另外每轮还会固定生成一份全量 <code>singbox.json</code>（地址 <code>https://nodepulse.badhope.top/singbox.json</code>，可直接下载或复制地址），同样包含 selector（PROXY）、urltest（AUTO 与各地区分组）、mixed 入站 127.0.0.1:2080 和国内域名直连规则；支持 vless / vmess / trojan / ss / hysteria2 / tuic / http / socks / anytls / wireguard / snell 等，少数无法转换的节点会自动跳过并显示数量。分享链接与 sing-box 转换由页面内置的开源 submorph 引擎离线完成（WASM，首次使用按需加载，不经过服务器）。</p>
       </details>
       <details>
         <summary>安卓客户端是什么？怎么更新？</summary>
@@ -1285,7 +1285,7 @@
       <div class="sources" id="sources"></div>
     </div>
     <div class="footer-right">
-      <strong>NodePulse · v0.11.0</strong><br>
+      <strong>NodePulse · v0.12.0</strong><br>
       定时刷新 · 不做登录 · 不保存访客数据<br>
       免费公共节点有风险，请自行判断。
     </div>
@@ -1624,7 +1624,10 @@ function renderRegionChips() {
     const b = document.createElement("button");
     b.type = "button";
     b.className = "chip" + (activeRegions.has(r.region) ? " active" : "");
-    b.innerHTML = `${r.flag || "🌐"} ${r.region} <b>${r.count}</b> <small>均 ${r.avg_delay == null ? "—" : r.avg_delay + "ms"}</small>`;
+    const label = document.createTextNode(`${r.flag || "🌐"} ${r.region} `);
+    const count = document.createElement("b"); count.textContent = String(r.count);
+    const avg = document.createElement("small"); avg.textContent = `均 ${r.avg_delay == null ? "—" : r.avg_delay + "ms"}`;
+    b.append(label, count, document.createTextNode(" "), avg);
     b.addEventListener("click", () => {
       showNodes({ toggleRegion: r.region });
     });
@@ -2285,140 +2288,52 @@ function latBar(n) {
   }
   return wrap;
 }
-function b64Text(s) {
-  const bytes = new TextEncoder().encode(s);
-  let bin = "";
-  for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
-  return btoa(bin);
+/* ===== 单节点分享 / 配置导出（vendored submorph WASM 引擎，按需加载） ===== */
+const SUBMORPH_VENDOR = {
+  js: "vendor/submorph/submorph.browser.js",
+  wasm: "vendor/submorph/wasm/submorph_wasm_bg.wasm",
+};
+let submorphPromise = null;
+function loadSubmorph() {
+  if (window.Submorph && window.__submorphReady) return Promise.resolve(window.Submorph);
+  if (submorphPromise) return submorphPromise;
+  submorphPromise = new Promise((resolve, reject) => {
+    const fail = (err) => {
+      submorphPromise = null;
+      try { delete window.Submorph; delete window.__submorphReady; } catch (_) {}
+      reject(err);
+    };
+    const boot = async () => {
+      try {
+        if (!window.Submorph) {
+          await new Promise((res, rej) => {
+            const s = document.createElement("script");
+            s.src = new URL(SUBMORPH_VENDOR.js, document.baseURI).href;
+            s.async = true;
+            s.onload = res;
+            s.onerror = () => rej(new Error("submorph 引擎加载失败"));
+            document.head.appendChild(s);
+          });
+        }
+        if (!window.Submorph || typeof window.Submorph.init !== "function") throw new Error("submorph 引擎不可用");
+        await window.Submorph.init(new URL(SUBMORPH_VENDOR.wasm, document.baseURI).href);
+        window.__submorphReady = true;
+        resolve(window.Submorph);
+      } catch (err) { fail(err); }
+    };
+    boot();
+  });
+  return submorphPromise;
 }
-function b64Url(s) { return b64Text(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); }
-function shareQuery(obj) {
-  const p = new URLSearchParams();
-  for (const [k, v] of Object.entries(obj)) if (v !== null && v !== undefined && v !== "") p.set(k, String(v));
-  return p.toString();
+async function submorphConvert(input, target, options) {
+  const mod = await loadSubmorph();
+  return mod.convert(typeof input === "string" ? input : JSON.stringify(input), target, options || {});
 }
-function isObj(v) { return v !== null && typeof v === "object" && !Array.isArray(v); }
-function proxyHost(p) {
-  const net = String(p.network || "tcp").toLowerCase();
-  if (net === "ws") {
-    const o = isObj(p["ws-opts"]) ? p["ws-opts"] : {}, h = isObj(o.headers) ? o.headers : {};
-    return String(h.Host || h.host || "");
-  }
-  if (net === "http" || net === "h2") {
-    let o = {};
-    if (net === "h2" && isObj(p["h2-opts"])) o = p["h2-opts"];
-    else if (isObj(p["http-opts"])) o = p["http-opts"];
-    const host = o.host;
-    return Array.isArray(host) ? String(host[0] || "") : String(host || "");
-  }
-  return "";
-}
-function proxyPath(p) {
-  const net = String(p.network || "tcp").toLowerCase();
-  if (net === "ws") { const o = isObj(p["ws-opts"]) ? p["ws-opts"] : {}; return ["ws", String(o.path || "/")]; }
-  if (net === "grpc") { const o = isObj(p["grpc-opts"]) ? p["grpc-opts"] : {}; return ["grpc", String(o["grpc-service-name"] || "")]; }
-  if (net === "http" || net === "h2") {
-    let o = {};
-    if (net === "h2" && isObj(p["h2-opts"])) o = p["h2-opts"];
-    else if (isObj(p["http-opts"])) o = p["http-opts"];
-    let path = o.path;
-    if (Array.isArray(path)) path = path[0] || "/";
-    return ["h2", String(path || "/")];
-  }
-  return ["tcp", ""];
-}
-function ssPluginUri(p) {
-  const plugin = String(p.plugin || "").trim();
-  if (!plugin) return "";
-  const o = isObj(p["plugin-opts"]) ? p["plugin-opts"] : {};
-  const parts = [];
-  if (plugin === "obfs") {
-    parts.push("obfs-local", "obfs=" + String(o.mode || "http"));
-    if (o.host) parts.push("obfs-host=" + o.host);
-  } else if (plugin === "v2ray-plugin") {
-    parts.push("v2ray-plugin");
-    if (o.mode) parts.push("mode=" + o.mode);
-    if (o.tls) parts.push("tls");
-    if (o.host) parts.push("host=" + o.host);
-    if (o.path) parts.push("path=" + o.path);
-    if (o.mux) parts.push("mux=1");
-  } else {
-    parts.push(plugin);
-    for (const [k, v] of Object.entries(o)) {
-      if (v === null || v === undefined || v === "") continue;
-      if (typeof v === "boolean") { if (v) parts.push(k); }
-      else parts.push(`${k}=${v}`);
-    }
-  }
-  return parts.join(";");
-}
-function proxyToShareLink(p) {
+async function proxyToShareLink(p) {
   const typ = String(p.type || "").toLowerCase();
   if (!SHARE_TYPES.has(typ)) return "";
-  const name = String(p.name || ""), server = String(p.server || ""), port = Number(p.port || 0);
-  if (!server || !port) return "";
-  const reality = isObj(p["reality-opts"]);
-  const sec = reality ? "reality" : (p.tls ? "tls" : "none");
-  const [net, path] = proxyPath(p), host = proxyHost(p);
-  const sni = String(p.servername || p.sni || server), fp = String(p["client-fingerprint"] || "");
-  const frag = encodeURIComponent(name), alpn = Array.isArray(p.alpn) ? p.alpn.join(",") : "";
-  if (typ === "vless") {
-    const uuid = String(p.uuid || ""); if (!uuid) return "";
-    const ro = reality ? p["reality-opts"] : {};
-    const q = shareQuery({
-      encryption: String(p.encryption || "none"), security: sec, type: net,
-      sni: sec !== "none" ? sni : "", flow: String(p.flow || ""), fp: sec !== "none" ? fp : "",
-      host, path: net !== "tcp" ? path : "", serviceName: net === "grpc" ? path : "",
-      alpn, allowInsecure: p["skip-cert-verify"] ? "1" : "",
-      pbk: sec === "reality" ? String(ro["public-key"] || "") : "", sid: sec === "reality" ? String(ro["short-id"] || "") : "",
-    });
-    return `vless://${encodeURIComponent(uuid)}@${server}:${port}?${q}#${frag}`;
-  }
-  if (typ === "vmess") {
-    const uuid = String(p.uuid || ""); if (!uuid) return "";
-    const obj = {
-      v: "2", ps: name, add: server, port: String(port), id: uuid,
-      aid: String(p.alterId || 0), scy: String(p.cipher || "auto"), net, type: "none", host, path,
-      tls: sec !== "none" ? "tls" : "", sni: sec !== "none" ? sni : "", alpn: sec !== "none" ? alpn : "", fp: sec !== "none" ? fp : "",
-    };
-    if (reality) {
-      const ro = p["reality-opts"]; obj.tls = "reality"; obj.pbk = String(ro["public-key"] || ""); obj.sid = String(ro["short-id"] || "");
-    }
-    return "vmess://" + b64Text(JSON.stringify(obj));
-  }
-  if (typ === "trojan") {
-    const password = String(p.password || ""); if (!password) return "";
-    const q = shareQuery({
-      security: "tls", type: net, sni: sni || server, host, path: net !== "tcp" ? path : "",
-      serviceName: net === "grpc" ? path : "", allowInsecure: p["skip-cert-verify"] ? "1" : "", fp, alpn,
-    });
-    return `trojan://${encodeURIComponent(password)}@${server}:${port}?${q}#${frag}`;
-  }
-  if (typ === "ss") {
-    const cipher = String(p.cipher || ""), password = String(p.password || ""); if (!cipher || !password) return "";
-    let link = `ss://${b64Url(`${cipher}:${password}`)}@${server}:${port}`;
-    const pluginUri = ssPluginUri(p);
-    if (pluginUri) link += "/?plugin=" + encodeURIComponent(pluginUri);
-    return `${link}#${frag}`;
-  }
-  if (typ === "hysteria2") {
-    const password = String(p.password || p["auth-str"] || ""); if (!password) return "";
-    const q = shareQuery({
-      sni: sni || server, insecure: p["skip-cert-verify"] ? "1" : "", obfs: String(p.obfs || ""),
-      "obfs-password": p.obfs ? String(p["obfs-password"] || "") : "", up: p.up ? String(p.up) : "", down: p.down ? String(p.down) : "",
-      alpn,
-    });
-    return `hysteria2://${encodeURIComponent(password)}@${server}:${port}?${q}#${frag}`;
-  }
-  if (typ === "tuic") {
-    const uuid = String(p.uuid || ""), password = String(p.password || ""); if (!uuid || !password) return "";
-    const q = shareQuery({
-      congestion_control: String(p["congestion-controller"] || ""), udp_relay_mode: String(p["udp-relay-mode"] || ""),
-      sni: sni || server, alpn, allow_insecure: p["skip-cert-verify"] ? "1" : "",
-    });
-    return `tuic://${encodeURIComponent(uuid)}:${encodeURIComponent(password)}@${server}:${port}?${q}#${frag}`;
-  }
-  return "";
+  const res = await submorphConvert({ proxies: [p] }, "uri", { addDefaults: false });
+  return String(res.output || "").trim().split("\n")[0] || "";
 }
 
 /* ===== 体检详情弹窗 ===== */
@@ -2433,16 +2348,23 @@ async function nodeClashConfig(p) {
   const stamp = new Date().toLocaleString("zh-CN", { hour12: false });
   return `# NodePulse 单节点 Clash 配置 · ${name}\n# 生成时间: ${stamp}\n# 来源: ${BASE_URL}/ · 公共节点仅供临时使用，不要登录敏感账号\n` + await yamlDump(cfg) + "\n";
 }
-function nodeSingboxConfig(p) {
-  const out = sbOutbound(p);
-  if (!out) return "";
-  const cfg = {
-    log: { level: "warn" },
-    inbounds: [{ type: "mixed", tag: "mixed-in", listen: "127.0.0.1", listen_port: 2080 }],
-    outbounds: [out, { type: "direct", tag: "DIRECT" }],
-    route: { final: out.tag, auto_detect_interface: true },
-  };
-  return JSON.stringify(cfg, null, 2) + "\n";
+function normalizeSingboxConfig(cfg) {
+  if (!cfg || typeof cfg !== "object") return cfg;
+  for (const ib of (Array.isArray(cfg.inbounds) ? cfg.inbounds : [])) {
+    if (ib && ib.type === "mixed") { ib.listen = "127.0.0.1"; ib.listen_port = 2080; }
+  }
+  if (!cfg.route || typeof cfg.route !== "object") cfg.route = {};
+  cfg.route.auto_detect_interface = true;
+  return cfg;
+}
+async function nodeSingboxConfig(p) {
+  if (!SINGBOX_TYPES.has(String(p.type || "").toLowerCase())) return "";
+  try {
+    const res = await submorphConvert({ proxies: [p] }, "sing-box", { singBoxVersion: "1.14" });
+    return JSON.stringify(normalizeSingboxConfig(JSON.parse(res.output)), null, 2) + "\n";
+  } catch (_) {
+    return "";
+  }
 }
 function openNodeDialog(n) {
   const dlg = el("node-dialog");
@@ -2654,17 +2576,29 @@ function ipVerdictHtml() {
   const now = r.countryZh || r.countryEn || r.countryCode || "未知";
   return { cls: "warn", text: `当前出口在「${now}」，和所选节点 ${node.name} 的预期地区「${nodeRegion}」不一致：可能没走这个节点、节点换了出口，或者规则把部分流量直连了。` };
 }
-function webrtcSummaryHtml() {
-  if (!lastWebrtc) return "WebRTC：检测中…";
-  if (!lastWebrtc.supported) return "WebRTC：当前浏览器不支持，跳过。";
+function renderWebrtcSummary() {
+  const box = el("ip-leak");
+  if (!box) return;
+  box.textContent = "";
+  if (!lastWebrtc) { box.textContent = "WebRTC：检测中…"; return; }
+  if (!lastWebrtc.supported) { box.textContent = "WebRTC：当前浏览器不支持，跳过。"; return; }
   const ips = lastWebrtc.ips || [];
   const publicIps = ips.filter(ip => !ipState || ip !== ipState.ip);
-  if (publicIps.length) {
-    const esc = publicIps.map(x => `<code>${x}</code>`).join("、");
-    return `WebRTC：⚠ 可能绕过代理暴露了额外公网 IP：${esc}（当前出口 IP 是 <code>${ipState ? ipState.ip : "—"}</code>），建议检查客户端 TUN / 浏览器设置。`;
+  if (!publicIps.length) {
+    box.textContent = ips.length
+      ? "WebRTC：只收集到与当前出口相同的公网候选地址，没有发现额外泄露。"
+      : "WebRTC：没有收集到公网候选地址（可能被浏览器或当前网络屏蔽 STUN，属常见情况）。";
+    return;
   }
-  if (ips.length) return "WebRTC：只收集到与当前出口相同的公网候选地址，没有发现额外泄露。";
-  return "WebRTC：没有收集到公网候选地址（可能被浏览器或当前网络屏蔽 STUN，属常见情况）。";
+  const code = (value) => { const c = document.createElement("code"); c.textContent = String(value); return c; };
+  box.append("WebRTC：⚠ 可能绕过代理暴露了额外公网 IP：");
+  publicIps.forEach((ip, i) => {
+    if (i) box.append("、");
+    box.appendChild(code(ip));
+  });
+  box.append("（当前出口 IP 是 ");
+  box.appendChild(code(ipState ? ipState.ip : "—"));
+  box.append("），建议检查客户端 TUN / 浏览器设置。");
 }
 function renderIpResult() {
   const r = ipState;
@@ -2699,7 +2633,7 @@ function renderIpResult() {
   const v = ipVerdictHtml(), verdict = el("ip-verdict");
   verdict.hidden = false; verdict.className = "ip-verdict" + (v.cls ? " " + v.cls : "");
   verdict.textContent = v.text;
-  el("ip-leak").innerHTML = webrtcSummaryHtml();
+  renderWebrtcSummary();
 }
 function parseCandidateIps(pc, set) {
   const reV4 = /\b(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(?:25[0-5]|2[0-4]\d|1?\d?\d)\b/g;
@@ -2754,7 +2688,7 @@ async function runIpCheck() {
     status.textContent = `检测完成 · ${new Date().toLocaleTimeString("zh-CN", { hour12: false })} · 数据来自 ${ipState.provider}`;
     renderIpResult();
     el("ip-leak").textContent = "WebRTC：检测中…";
-    runWebrtcCheck().then(() => { if (ipState) el("ip-leak").innerHTML = webrtcSummaryHtml(); });
+    runWebrtcCheck().then(() => { if (ipState) renderWebrtcSummary(); });
   } catch (e) {
     ipState = null;
     el("ip-result").hidden = true; el("ip-empty").hidden = false;
@@ -2923,7 +2857,7 @@ async function loadProxies() {
   proxyCache = d.proxies;
   return proxyCache;
 }
-async function buildCustomClash(proxies, metas) {
+function buildCustomBase(proxies, metas, withGeoip) {
   const byName = {};
   proxies.forEach(p => { if (p && p.name) byName[p.name] = p; });
   const chosenMeta = metas.filter(m => byName[m.name]);
@@ -2955,12 +2889,18 @@ async function buildCustomClash(proxies, metas) {
       interval: 300, timeout: 5000, tolerance: 80, proxies: byRegion[c].names,
     });
   });
+  const rules = ["DOMAIN-SUFFIX,cn,DIRECT"];
+  if (withGeoip) rules.push("GEOIP,CN,DIRECT");
+  rules.push("MATCH,PROXY");
   const cfg = {
-    "mixed-port": 7890, "allow-lan": false, "bind-address": "127.0.0.1", "mode": "rule",
+    "mixed-port": withGeoip ? 7890 : 2080, "allow-lan": false, "bind-address": "127.0.0.1", "mode": "rule",
     "log-level": "warning", "ipv6": false, "unified-delay": true, "tcp-concurrent": true,
-    "proxies": chosenProxies, "proxy-groups": groups,
-    "rules": ["DOMAIN-SUFFIX,cn,DIRECT", "GEOIP,CN,DIRECT", "MATCH,PROXY"],
+    "proxies": chosenProxies, "proxy-groups": groups, "rules": rules,
   };
+  return { cfg, names, codes, chosenMeta };
+}
+async function buildCustomClash(proxies, metas) {
+  const { cfg, names, codes } = buildCustomBase(proxies, metas, true);
   const stamp = new Date().toLocaleString("zh-CN", { hour12: false });
   const header = `# NodePulse 定制订阅\n# 生成时间: ${stamp}\n# 节点: ${names.length} 个，覆盖 ${codes.length} 个地区\n# 策略组: PROXY(手动) / AUTO(自动测速) / 各地区分组\n# 来源: ${BASE_URL}/ · 公共节点仅供临时使用，不要登录敏感账号\n`;
   const body = await yamlDump(cfg);
@@ -2969,160 +2909,18 @@ async function buildCustomClash(proxies, metas) {
     filename: "nodepulse-custom.yaml", label: "Clash YAML", ext: "yaml", mime: "text/yaml;charset=utf-8",
   };
 }
-const SINGBOX_TYPES = new Set(["vless", "vmess", "trojan", "ss", "hysteria2", "tuic", "http", "socks5", "anytls"]);
-function sbTls(p, forceTls) {
-  const reality = isObj(p["reality-opts"]);
-  if (!(forceTls || reality || p.tls)) return null;
-  const tls = { enabled: true, server_name: String(p.servername || p.sni || p.server || ""), insecure: !!p["skip-cert-verify"] };
-  if (Array.isArray(p.alpn) && p.alpn.length) tls.alpn = p.alpn.map(String);
-  const fp = String(p["client-fingerprint"] || "");
-  if (fp) tls.utls = { enabled: true, fingerprint: fp };
-  if (reality) tls.reality = { enabled: true, public_key: String(p["reality-opts"]["public-key"] || ""), short_id: String(p["reality-opts"]["short-id"] || "") };
-  return tls;
-}
-function sbTransport(p) {
-  const net = String(p.network || "tcp").toLowerCase();
-  if (net === "ws") {
-    const o = isObj(p["ws-opts"]) ? p["ws-opts"] : {};
-    const t = { type: "ws", path: String(o.path || "/") };
-    const h = isObj(o.headers) ? o.headers : {};
-    const host = String(h.Host || h.host || "");
-    if (host) t.headers = { Host: host };
-    return t;
-  }
-  if (net === "grpc") {
-    const o = isObj(p["grpc-opts"]) ? p["grpc-opts"] : {};
-    return { type: "grpc", service_name: String(o["grpc-service-name"] || "") };
-  }
-  if (net === "http" || net === "h2") {
-    let o = {};
-    if (net === "h2" && isObj(p["h2-opts"])) o = p["h2-opts"];
-    else if (isObj(p["http-opts"])) o = p["http-opts"];
-    let path = o.path;
-    if (Array.isArray(path)) path = path[0] || "/";
-    const t = { type: "http", path: String(path || "/") };
-    let host = o.host;
-    if (Array.isArray(host)) host = host[0] || "";
-    if (host) t.host = [String(host)];
-    return t;
-  }
-  return null;
-}
-function sbOutbound(p) {
-  const typ = String(p.type || "").toLowerCase();
-  if (!SINGBOX_TYPES.has(typ)) return null;
-  const tag = String(p.name || ""), server = String(p.server || ""), port = Number(p.port || 0);
-  if (!tag || !server || !port) return null;
-  const sbType = typ === "socks5" ? "socks" : (typ === "ss" ? "shadowsocks" : typ);
-  const o = { type: sbType, tag, server, server_port: port };
-  const tls = sbTls(p, typ === "trojan" || typ === "hysteria2" || typ === "tuic" || typ === "anytls");
-  const transport = sbTransport(p);
-  if (typ === "vless") {
-    o.uuid = String(p.uuid || ""); if (!o.uuid) return null;
-    if (p.flow) o.flow = String(p.flow);
-    if (tls) o.tls = tls;
-    if (transport) o.transport = transport;
-  } else if (typ === "vmess") {
-    o.uuid = String(p.uuid || ""); if (!o.uuid) return null;
-    o.security = String(p.cipher || "auto"); o.alter_id = Number(p.alterId || 0);
-    if (tls) o.tls = tls;
-    if (transport) o.transport = transport;
-  } else if (typ === "trojan") {
-    o.password = String(p.password || ""); if (!o.password) return null;
-    if (tls) o.tls = tls;
-    if (transport) o.transport = transport;
-  } else if (typ === "ss") {
-    o.method = String(p.cipher || ""); o.password = String(p.password || "");
-    if (!o.method || !o.password) return null;
-    const plugin = String(p.plugin || "");
-    if (plugin) {
-      const po = isObj(p["plugin-opts"]) ? p["plugin-opts"] : {};
-      if (plugin === "obfs") {
-        o.plugin = "obfs-local";
-        o.plugin_opts = "obfs=" + String(po.mode || "http") + (po.host ? ";obfs-host=" + po.host : "");
-      } else if (plugin === "v2ray-plugin") {
-        const parts = [];
-        if (po.mode) parts.push("mode=" + po.mode);
-        if (po.tls) parts.push("tls");
-        if (po.host) parts.push("host=" + po.host);
-        if (po.path) parts.push("path=" + po.path);
-        if (po.mux) parts.push("mux=1");
-        o.plugin = "v2ray-plugin";
-        if (parts.length) o.plugin_opts = parts.join(";");
-      } else {
-        const parts = Object.entries(po).filter(([, v]) => v !== null && v !== undefined && v !== "").map(([k, v]) => `${k}=${v}`);
-        o.plugin = plugin;
-        if (parts.length) o.plugin_opts = parts.join(";");
-      }
-    }
-  } else if (typ === "hysteria2") {
-    o.password = String(p.password || p["auth-str"] || ""); if (!o.password) return null;
-    if (p.obfs) o.obfs = { type: String(p.obfs), password: String(p["obfs-password"] || "") };
-    if (tls) o.tls = tls;
-  } else if (typ === "tuic") {
-    o.uuid = String(p.uuid || ""); o.password = String(p.password || ""); if (!o.uuid || !o.password) return null;
-    if (p["congestion-controller"]) o.congestion_control = String(p["congestion-controller"]);
-    if (p["udp-relay-mode"]) o.udp_relay_mode = String(p["udp-relay-mode"]);
-    if (tls) o.tls = tls;
-  } else if (typ === "http") {
-    if (p.username) o.username = String(p.username);
-    if (p.password) o.password = String(p.password);
-    if (tls) o.tls = tls;
-  } else if (typ === "socks5") {
-    o.version = "5";
-    if (p.username) o.username = String(p.username);
-    if (p.password) o.password = String(p.password);
-    if (tls) o.tls = tls;
-  } else if (typ === "anytls") {
-    o.password = String(p.password || ""); if (!o.password) return null;
-    if (tls) o.tls = tls;
-  }
-  return o;
-}
-function buildCustomSingbox(proxies, metas) {
-  const byName = {};
-  proxies.forEach(p => { if (p && p.name) byName[p.name] = p; });
-  const chosen = [];
-  metas.forEach(m => {
-    const p = byName[m.name];
-    const out = p ? sbOutbound(p) : null;
-    if (out) chosen.push({ m, out });
-  });
-  if (!chosen.length) throw new Error("符合筛选条件的节点没有可导出的 sing-box 配置（wireguard / snell 等协议暂不支持）");
-  const names = chosen.map(x => x.out.tag);
-  const byRegion = {};
-  chosen.forEach(({ m, out }) => {
-    const code = m.region_code || "XX";
-    const slot = byRegion[code] || (byRegion[code] = { zh: m.region || "其他", flag: m.flag || "🌐", names: [] });
-    slot.names.push(out.tag);
-  });
-  const codes = Object.keys(byRegion).sort((a, b) => {
-    const ia = REGION_ORDER_JS.indexOf(a), ib = REGION_ORDER_JS.indexOf(b);
-    if (ia >= 0 && ib >= 0) return ia - ib;
-    if (ia >= 0) return -1;
-    if (ib >= 0) return 1;
-    return byRegion[b].names.length - byRegion[a].names.length || a.localeCompare(b);
-  });
-  const regionGroups = codes.map(c => `${byRegion[c].flag} ${byRegion[c].zh}`);
-  const probeUrl = "https://www.gstatic.com/generate_204";
-  const outbounds = [
-    { type: "selector", tag: "PROXY", outbounds: ["AUTO", ...regionGroups, "DIRECT"], default: "AUTO" },
-    { type: "urltest", tag: "AUTO", outbounds: names, url: probeUrl, interval: "3m", tolerance: 80 },
-  ];
-  codes.forEach(c => outbounds.push({
-    type: "urltest", tag: `${byRegion[c].flag} ${byRegion[c].zh}`, outbounds: byRegion[c].names, url: probeUrl, interval: "3m", tolerance: 80,
-  }));
-  chosen.forEach(({ out }) => outbounds.push(out));
-  outbounds.push({ type: "direct", tag: "DIRECT" });
-  const cfg = {
-    log: { level: "warn" },
-    inbounds: [{ type: "mixed", tag: "mixed-in", listen: "127.0.0.1", listen_port: 2080 }],
-    outbounds,
-    route: { rules: [{ domain_suffix: ["cn"], outbound: "DIRECT" }], final: "PROXY", auto_detect_interface: true },
-  };
+const SINGBOX_TYPES = new Set(["vless", "vmess", "trojan", "ss", "hysteria2", "tuic", "http", "socks5", "anytls", "wireguard", "snell"]);
+async function buildCustomSingbox(proxies, metas) {
+  const { cfg, names, chosenMeta } = buildCustomBase(proxies, metas, false);
+  const res = await submorphConvert(cfg, "sing-box", { singBoxVersion: "1.14" });
+  const out = normalizeSingboxConfig(JSON.parse(res.output));
+  const kept = new Set((res.nodes || []).filter(n => n.keptByTarget).map(n => n.name));
+  if (!kept.size) throw new Error("符合筛选条件的节点没有可导出的 sing-box 配置");
+  const regions = new Set(chosenMeta.filter(m => kept.has(m.name)).map(m => m.region_code || "XX")).size;
   return {
-    text: JSON.stringify(cfg, null, 2) + "\n", count: chosen.length, regions: codes.length, skipped: metas.length - chosen.length,
-    filename: "nodepulse-custom-singbox.json", label: "sing-box JSON", ext: "json", mime: "application/json;charset=utf-8",
+    text: JSON.stringify(out, null, 2) + "\n", count: kept.size, regions,
+    skipped: names.length - kept.size, filename: "nodepulse-custom-singbox.json",
+    label: "sing-box JSON", ext: "json", mime: "application/json;charset=utf-8",
   };
 }
 async function generateCustomSubscription() {
@@ -3146,7 +2944,7 @@ async function generateCustomSubscription() {
   btn.disabled = true; status.textContent = "正在读取节点配置并拼接 " + (format === "singbox" ? "sing-box JSON" : "Clash YAML") + "…";
   try {
     const proxies = await loadProxies();
-    const out = format === "singbox" ? buildCustomSingbox(proxies, nodes) : await buildCustomClash(proxies, nodes);
+    const out = format === "singbox" ? await buildCustomSingbox(proxies, nodes) : await buildCustomClash(proxies, nodes);
     customOutput = out.text; customFilename = out.filename; customLabel = out.label; customExt = out.ext;
     el("cf-preview").value = out.text;
     const skipped = out.skipped ? ` · 跳过 ${out.skipped} 个不支持协议` : "";

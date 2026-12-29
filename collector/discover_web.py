@@ -398,8 +398,8 @@ def collect_search_candidates(known_roots: set[str], limit: int = 15) -> list[tu
             text = r.text or ""
         except Exception:
             continue
-        for m in re.finditer(r'<h2[^>]*>\s*<a[^>]+href="([^"]+)"', text, re.I):
-            u = html_lib.unescape(m.group(1)).strip()
+        for a in BeautifulSoup(text, "html.parser").select("li.b_algo h2 a[href]"):
+            u = html_lib.unescape(str(a.get("href") or "")).strip()
             if not u.startswith(("http://", "https://")):
                 continue
             p = urllib.parse.urlparse(u)
@@ -479,6 +479,11 @@ def main() -> int:
     mihomo_bin = args.mihomo or "mihomo"
     if not os.path.exists(mihomo_bin) and not shutil.which(mihomo_bin):
         print(f"mihomo not found: {mihomo_bin}", file=sys.stderr)
+        return 2
+    try:
+        C.ensure_submorph()
+    except Exception as exc:
+        print(f"submorph engine unavailable: {exc}", file=sys.stderr)
         return 2
 
     existing_auto = load_json_list(WEB_AUTO_FILE)
