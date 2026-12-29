@@ -3,12 +3,13 @@
 ### v0.13.0 · 2026-12-30
 
 - **开源参考项目对标第一批**：浅克隆审计 `beck-8/subs-check`、`faceair/clash-speedtest`、`AirportR/fulltclash`、`sub-store-org/Sub-Store`、`realchendahuang/sub-store-cloudflare`、`lemonnova/free-clash-nodes`、`MetaCubeX/metacubexd`，审计记录在 `docs/references/`；GPL/AGPL 项目只学习功能与接口行为，不复制源码。
-- **平台解锁检测**：新增 `collector/unlock.py`，通过每个节点的本地 mixed 监听口实际访问 10 个平台：ChatGPT（cookies + iOS 客户端双探测区分全解锁/仅 Web，接口变化时回退 trace + 首页）、Netflix（title 非跟随重定向区分全解锁/仅自制剧/封禁）、Disney+、YouTube Premium、Claude、Gemini、Spotify、TikTok、Wikipedia（可编辑/只读）、Bilibili（台湾/港澳台）。每个节点写入 `unlock` 字段，记录 level 与 region；质量汇总新增 `quality.unlock`（ok / full / partial），全部失败静默降级，不影响存活与严格延迟判定。
+- **平台解锁检测**：新增 `collector/unlock.py`，通过每个节点的本地 mixed 监听口实际访问 10 个平台：ChatGPT（cookies 端点 + 首页可用性 + trace 封锁区判定，区分全解锁/仅 Web）、Netflix（title 非跟随重定向区分全解锁/仅自制剧/封禁）、Disney+、YouTube Premium、Claude、Gemini、Spotify、TikTok、Wikipedia（可编辑/只读）、Bilibili（台湾/港澳台）。每个节点写入 `unlock` 字段，记录 level 与 region；质量汇总新增 `quality.unlock`（ok / full / partial），全部失败静默降级，不影响存活与严格延迟判定。
 - **下载速度探测**：每个存活节点用单连接下载 1.5MB（Google Chrome 安装包 Range 请求为主、Cloudflare speed 兜底，6 秒超时）写入 `speed_kbps`，质量汇总新增 `speed_checked` / `avg_speed_kbps` / `max_speed_kbps`；仅作相对参考，不参与存活淘汰。
 - **订阅格式覆盖**：复用仓库内置 submorph 0.1.2 引擎新增 `surge.conf`、`surfboard.conf`、`quantumultx.conf`、`loon.conf`、`shadowrocket.conf`、`stash.yaml`、`egern.yaml`、`xray.json`、`uri.txt`，另提供 `shadowrocket.txt`（Base64 别名）、AI 全通 `clash-ai.yaml`、流媒体全通 `clash-media.yaml`；现输出 19 个订阅/数据文件，全部纳入 refresh workflow 提交、`_headers` 与 Cloudflare 边缘缓存路径。
 - **页面升级**：节点卡片显示速度徽章与平台解锁标签；体检页新增「平台解锁检测」面板（10 项进度条，点击筛选）；节点页新增平台解锁/速度筛选与速度排序、场景升级为按解锁判定并新增「高速优先」；节点弹窗新增下载速度行与平台解锁网格；定制订阅新增平台解锁与名称包含/排除关键词过滤；订阅页新增 AI/流媒体/Shadowrocket 与 9 种额外客户端格式卡片；FAQ 与 README 同步更新。
 - **测试**：新增解锁解析、ChatGPT 分级、Netflix 回退、质量汇总、下载速度与未知字段兼容等单测，collector 单测 22 个全过；ruff、`node --check` 通过；本地 Playwright 用模拟解锁/速度数据验证桌面与 390px 无报错、无横向溢出；9 种 submorph 目标格式用当轮 192 个节点全量转换验证（JSON/YAML 可解析，其余非空）。
-- **线上验收**：待下一轮 Refresh 完成后补记快照与 Pages 部署结果。
+- **解锁探测修复**：首轮线上发现 ChatGPT full=0、Gemini=0、YouTube=0。查实 YouTube 2026 页面已没有旧购买按钮标记，改为 200 + INNERTUBE 地区 + 无不可用文案即通过；Gemini 改为从页面 `vXmutd` 配置提取两位地区码（旧 `,2,1,200,"USA"` 正则只作兜底）；ChatGPT 改用 cookies 端点 + 首页 + trace 组合，移除从机房返回 403 的 ios 接口、不再把首页通用 `vpn` 子串误判为失败；`UNLOCK_TIMEOUT` 调为 5 秒并补单测。
+- **线上验收（2026-12-30 02:55）**：refresh run `52584273761` success（36m34s，含 CF Pages 自动部署），代码 `c734312`，刷新 bot 提交 `3182df2`。快照 v0.13.0 / `2026-12-30T02:55:55+08:00`：371 源中 370 个正常（354 GitHub + 17 网页），累计收集 197,611，alive=191、stable=60；体检 190 个、平均纯净分 58、速度检测 184 个（平均 1505 KB/s，峰值 5896 KB/s）。解锁：ChatGPT 181（full 177）、Claude 178、Gemini 166、YouTube 120、Netflix 167、Disney+ 166、Spotify 98、TikTok 35、Wikipedia 12、Bilibili 1；页面场景计数：AI 全通 163、看流媒体 7、高速优先 167。`clash-ai.yaml` 164 节点（52,302 B）、`clash-media.yaml` 8 节点（4,405 B），`shadowrocket.txt` / `surge.conf` / `surfboard.conf` / `quantumultx.conf` / `loon.conf` / `shadowrocket.conf` / `stash.yaml` / `egern.yaml` / `xray.json` / `uri.txt` 全部 200 且非空；线上 Playwright 确认 footer v0.13.0、10 项解锁条、9 个额外格式面板、0 console 报错、390px 无横向溢出。
 
 ### v0.12.1 · 2026-12-29
 
