@@ -15,6 +15,7 @@ import yaml
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
 import collect as C  # noqa: E402
+import unlock as U  # noqa: E402
 
 
 def _ss_link(userinfo: str, host: str = "198.51.100.10:443", query: str = "", frag: str = "node") -> str:
@@ -276,3 +277,118 @@ class OutputTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+class _FakeResp:
+    def __init__(self, status=200, text="", headers=None, url="https://example.test/", cookies=None):
+        self.status_code = status
+        self._body = text.encode("utf-8") if isinstance(text, str) else text
+        self.headers = headers or {}
+        self.url = url
+        self.cookies = cookies or {}
+
+    def iter_content(self, chunk_size=16384):
+        for i in range(0, len(self._body), chunk_size):
+            yield self._body[i:i + chunk_size]
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *args):
+        return False
+
+
+class _FakeSession:
+    def __init__(self, routes):
+        self.routes = {k: list(v) for k, v in routes.items()}
+        self.calls = []
+
+    def get(self, url, **kwargs):
+        self.calls.append((url, kwargs))
+        queue = self.routes.get(url)
+        if not queue:
+            raise OSError("no route for " + url)
+        item = queue.pop(0) if len(queue) > 1 else queue[0]
+        if isinstance(item, Exception):
+            raise item
+        return item
+
+
+class UnlockTests(unittest.TestCase):
+    def test_parsers(self):
+        self.assertEqual(U.parse_trace_region("fl=1\nloc=us\n"), "US")
+        self.assertEqual(U.parse_youtube_region('{"INNERTUBE_CONTEXT_GL":"JP"}'), "JP")
+        self.assertEqual(U.parse_gemini_region(',2,1,200,"USA"'), "US")
+        self.assertEqual(U.parse_gemini_region(',2,1,200,"CHN"'), "")
+        self.assertEqual(U.parse_netflix_region("https://www.netflix.com/jp/title/80018499"), "JP")
+        self.assertEqual(U.parse_netflix_region("https://www.netflix.com/title/1"), "")
+        self.assertEqual(U.parse_netflix_region("https://evil.example/jp/title/1"), "")
+        self.assertEqual(U.parse_spotify_region("https://www.spotify.com/us/", ""), "US")
+        self.assertEqual(U.parse_spotify_region("https://www.spotify.com/int/why-not-available/", "not available in your country"), "")
+        self.assertEqual(U.parse_tiktok_region('{"region":"kr-extra"}'), "KR")
+
+    def test_chatgpt_levels(self):
+        cookie_url = "https://api.openai.com/compliance/cookie_requirements"
+        ios_url = "https://ios.chat.openai.com"
+        trace_url = "https://chatgpt.com/cdn-cgi/trace"
+        sess = _FakeSession({
+            cookie_url: [_FakeResp(200, "{}")],
+            ios_url: [_FakeResp(200, "{}")],
+            trace_url: [_FakeResp(200, "loc=US\n")],
+        })
+        self.assertEqual(U.check_chatgpt(sess, 4.0), {"level": "full", "region": "US"})
+        sess = _FakeSession({
+            cookie_url: [_FakeResp(200, "unsupported_country")],
+            ios_url: [_FakeResp(200, "{}")],
+            trace_url: [_FakeResp(200, "loc=JP\n")],
+        })
+        self.assertEqual(U.check_chatgpt(sess, 4.0), {"level": "web", "region": "JP"})
+        sess = _FakeSession({
+            cookie_url: [_FakeResp(200, "unsupported_country")],
+            ios_url: [_FakeResp(200, "vpn is not allowed")],
+            trace_url: [_FakeResp(200, "loc=US\n")],
+        })
+        self.assertIsNone(U.check_chatgpt(sess, 4.0))
+
+    def test_netflix_originals_fallback(self):
+        non = "https://www.netflix.com/title/81280792"
+        orig = "https://www.netflix.com/title/80018499"
+        sess = _FakeSession({
+            non: [_FakeResp(404)],
+            orig: [_FakeResp(200)],
+        })
+        self.assertEqual(U.check_netflix(sess, 4.0), {"level": "originals", "region": "US"})
+        sess = _FakeSession({
+            non: [_FakeResp(302, headers={"Location": "https://www.netflix.com/jp/title/81280792"})],
+        })
+        self.assertEqual(U.check_netflix(sess, 4.0), {"level": "full", "region": "JP"})
+        sess = _FakeSession({non: [_FakeResp(403)]})
+        self.assertIsNone(U.check_netflix(sess, 4.0))
+
+    def test_quality_summary_includes_unlock_and_speed(self):
+        nodes = [
+            {"purity": 90, "grade": "A", "exit_ip": "1.1.1.1", "svc": ["google"],
+             "unlock": {"chatgpt": {"level": "full", "region": "US"}, "netflix": {"level": "originals", "region": "US"}},
+             "speed_kbps": 2048},
+            {"purity": 70, "grade": "B", "exit_ip": "1.0.0.1", "svc": [],
+             "unlock": {"chatgpt": {"level": "web", "region": "JP"}, "netflix": {"level": "full", "region": "JP"}},
+             "speed_kbps": 1024},
+        ]
+        q = C.summarize_quality(nodes)
+        by_id = {x["id"]: x for x in q["unlock"]}
+        self.assertEqual(by_id["chatgpt"]["ok"], 2)
+        self.assertEqual(by_id["chatgpt"]["full"], 1)
+        self.assertEqual(by_id["chatgpt"]["partial"], 1)
+        self.assertEqual(by_id["netflix"]["ok"], 2)
+        self.assertEqual(by_id["netflix"]["full"], 1)
+        self.assertEqual(by_id["netflix"]["partial"], 1)
+        self.assertEqual(q["speed_checked"], 2)
+        self.assertEqual(q["avg_speed_kbps"], 1536)
+        self.assertEqual(q["max_speed_kbps"], 2048)
+
+    def test_measure_download_speed(self):
+        payload = b"x" * (80 * 1024)
+        sess = _FakeSession({U.SPEED_TEST_URLS[0]: [_FakeResp(206, payload)]})
+        kbps = U.measure_download(sess, timeout=2.0, max_bytes=len(payload))
+        self.assertIsInstance(kbps, int)
+        self.assertGreater(kbps, 0)
+

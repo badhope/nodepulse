@@ -32,6 +32,8 @@ from bs4 import BeautifulSoup
 from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 
+import unlock as U
+
 CST = timezone(timedelta(hours=8))
 
 # PyYAML 会把 "09" 这类全数字字符串裸写成 09，Mihomo 的 YAML 解析器再把它当数字读，
@@ -683,7 +685,7 @@ REGION_ORDER = [
     "RU", "IN", "TR", "BR", "UA", "ES", "IT", "PL", "MX", "SE", "CH", "FI",
     "AR", "VN", "TH", "MY", "PH", "ID", "AE", "CN", "XX",
 ]
-VERSION = "v0.12.1"
+VERSION = "v0.13.0"
 LITE_COUNT = 30
 NODE_HISTORY_LEN = 48  # 每 30 分钟一轮，48 轮 = 24 小时
 GEO_LOOKUP_LIMIT = 300
@@ -694,6 +696,10 @@ EXIT_CHECK_BATCH = 100
 STRICT_LATENCY_SAMPLES = 3
 STRICT_LATENCY_MIN_OK = 2
 STRICT_LATENCY_URL = "https://www.gstatic.com/generate_204"
+# 深度体检：平台解锁（ChatGPT / Netflix / Disney+ / YouTube / Claude / Gemini / Spotify / TikTok / Wikipedia / Bilibili）
+# 与单连接下载速度探测（1.5MB 截断，仅作相对参考，不参与存活判定）。
+UNLOCK_TIMEOUT = 4.0
+SPEED_TEST_TIMEOUT = 6.0
 
 # 体检：每批交给同一个 Mihomo 实例的存活节点数（每个节点开一个本地 mixed 监听口用于取出口 IP）
 QUALITY_BATCH = 50
@@ -1815,6 +1821,35 @@ def summarize_quality(alive_meta: list[dict]) -> dict:
         {"id": s["id"], "name": s["name"], "ok": sum(1 for n in alive_meta if s["id"] in (n.get("svc") or []))}
         for s in SERVICES
     ]
+    unlock = []
+    for spec in U.PLATFORMS:
+        pid = spec["id"]
+        ok = full = partial = 0
+        for n in alive_meta:
+            res = (n.get("unlock") or {}).get(pid)
+            if not res:
+                continue
+            ok += 1
+            lvl = res.get("level") or ""
+            if pid == "chatgpt":
+                if lvl == "full":
+                    full += 1
+                elif lvl == "web":
+                    partial += 1
+            elif pid == "netflix":
+                if lvl == "full":
+                    full += 1
+                elif lvl == "originals":
+                    partial += 1
+            elif pid == "wikipedia":
+                if lvl == "edit":
+                    full += 1
+                else:
+                    partial += 1
+            else:
+                full += 1
+        unlock.append({"id": pid, "name": spec["name"], "ok": ok, "full": full, "partial": partial})
+    speeds = [int(n["speed_kbps"]) for n in alive_meta if isinstance(n.get("speed_kbps"), (int, float))]
     return {
         "checked": sum(1 for n in alive_meta if n.get("exit_ip")),
         "graded": len(graded),
@@ -1822,6 +1857,10 @@ def summarize_quality(alive_meta: list[dict]) -> dict:
         "grades": grades,
         "mismatch": sum(1 for n in alive_meta if n.get("mismatch")),
         "services": services,
+        "unlock": unlock,
+        "speed_checked": len(speeds),
+        "avg_speed_kbps": int(round(sum(speeds) / len(speeds))) if speeds else None,
+        "max_speed_kbps": max(speeds) if speeds else None,
     }
 
 
@@ -1849,6 +1888,8 @@ def collect_quality(
     traces: dict[str, dict] = {}
     svc_ok: dict[str, set[str]] = {}
     latency_samples: dict[str, list[int]] = {}
+    unlocks: dict[str, dict] = {}
+    speeds: dict[str, int | None] = {}
 
     def run_pass(pool: list[dict], trace_timeout: float = 10.0) -> None:
         for start in range(0, len(pool), QUALITY_BATCH):
@@ -1874,7 +1915,7 @@ def collect_quality(
                     print(f"quality: mihomo failed to start for batch {start}", file=sys.stderr)
                     continue
 
-                def check_one(p: dict, port: int) -> tuple[str, dict | None, set[str], list[int]]:
+                def check_one(p: dict, port: int) -> tuple[str, dict | None, set[str], list[int], dict, int | None]:
                     name = p["name"]
                     tr = trace_exit(port, timeout=trace_timeout)
                     ok: set[str] = set()
@@ -1906,17 +1947,34 @@ def collect_quality(
                                 ok.add(svc["id"])
                         except Exception:
                             pass
-                    return name, tr, ok, samples
+                    unlock_res: dict = {}
+                    speed_kbps: int | None = None
+                    usess = None
+                    try:
+                        usess = U.make_session(port)
+                        unlock_res = U.check_all(usess, timeout=UNLOCK_TIMEOUT)
+                        speed_kbps = U.measure_download(usess, timeout=SPEED_TEST_TIMEOUT)
+                    except Exception:
+                        pass
+                    finally:
+                        if usess is not None:
+                            try:
+                                usess.close()
+                            except Exception:
+                                pass
+                    return name, tr, ok, samples, unlock_res, speed_kbps
 
                 with concurrent.futures.ThreadPoolExecutor(max_workers=min(workers, len(batch))) as ex:
                     futs = [ex.submit(check_one, p, port) for p, port in zip(batch, ports)]
                     for fut in concurrent.futures.as_completed(futs):
                         try:
-                            name, tr, ok, samples = fut.result()
+                            name, tr, ok, samples, unlock_res, speed_kbps = fut.result()
                         except Exception:
                             continue
                         svc_ok[name] = ok
                         latency_samples[name] = samples
+                        unlocks[name] = unlock_res
+                        speeds[name] = speed_kbps
                         if tr:
                             traces[name] = tr
             finally:
@@ -1970,6 +2028,8 @@ def collect_quality(
         m["purity"] = purity
         m["grade"] = purity_grade(purity)
         m["svc"] = [sid for sid in SERVICE_IDS if sid in svc_ok.get(name, set())]
+        m["unlock"] = unlocks.get(name, {})
+        m["speed_kbps"] = speeds.get(name)
         # 地区以实测出口为准：若这轮出口和当前地区不一致，把地区改成出口国家；节点名里的地区留在 claimed_* 里做「地区不一致」判断。
         if exit_code and exit_code != m.get("region_code"):
             real = region_from_code(exit_code)
@@ -2281,6 +2341,25 @@ def write_singbox_config(alive_proxies: list[dict], alive_meta: list[dict], dest
     return len(kept_names), max(0, len(alive_proxies) - len(kept_names)), len(kept_regions)
 
 
+def write_submorph_subscription(alive_proxies: list[dict], dest: Path, target: str) -> tuple[int, int]:
+    """Convert via the vendored submorph engine for third-party client formats; returns (kept, skipped)."""
+    if not alive_proxies:
+        dest.write_text("", encoding="utf-8")
+        return 0, 0
+    try:
+        resp = submorph_convert(json.dumps({"proxies": alive_proxies}, ensure_ascii=False), target, {"addDefaults": False})
+    except SubmorphError:
+        dest.write_text("", encoding="utf-8")
+        return 0, len(alive_proxies)
+    nodes = resp.get("nodes") or []
+    kept = sum(1 for n in nodes if n.get("keptByTarget"))
+    if not nodes:
+        # Some targets report node metadata differently; fall back to a non-empty output check.
+        kept = len(alive_proxies) if (resp.get("output") or "").strip() else 0
+    dest.write_text(resp.get("output") or "", encoding="utf-8")
+    return kept, max(0, len(alive_proxies) - kept)
+
+
 def write_v2ray_subscription(alive_proxies: list[dict], dest: Path) -> int:
     """Write the Base64 share-link subscription via the vendored submorph engine; returns link count."""
     chosen = [p for p in alive_proxies if str(p.get("type") or "").lower() in SHARE_TYPES]
@@ -2325,6 +2404,28 @@ def write_subset_subscription(
         return 0
     write_subscription(sub_proxies, sub_meta, dest, generated_at, title=title)
     return len(sub_proxies)
+
+
+def ai_unlock_ok(meta: dict) -> bool:
+    unlock = meta.get("unlock") or {}
+    if unlock:
+        chatgpt = unlock.get("chatgpt") or {}
+        return chatgpt.get("level") == "full" and "claude" in unlock and "gemini" in unlock
+    return {"chatgpt", "claude", "gemini"}.issubset(set(meta.get("svc") or []))
+
+
+def media_unlock_ok(meta: dict) -> bool:
+    unlock = meta.get("unlock") or {}
+    if unlock:
+        netflix = unlock.get("netflix") or {}
+        disney = unlock.get("disney") or {}
+        return (
+            netflix.get("level") == "full"
+            and disney.get("level") == "full"
+            and "youtube" in unlock
+            and "tiktok" in unlock
+        )
+    return {"youtube", "netflix", "disney", "tiktok"}.issubset(set(meta.get("svc") or []))
 
 
 def write_proxies_json(alive_proxies: list[dict], dest: Path, generated_at: str) -> None:
@@ -2507,6 +2608,8 @@ def main() -> int:
     print(
         f"quality: checked={quality.get('checked')} graded={quality.get('graded')} "
         f"avg_purity={quality.get('avg_purity')} mismatch={quality.get('mismatch')} "
+        f"unlock={sum(1 for n in alive_meta if n.get('unlock'))}/{len(alive_meta)} "
+        f"speed={quality.get('speed_checked', 0)}/{len(alive_meta)} "
         f"in {time.time() - started:.0f}s"
     )
     # 严格延迟：3 次里成功少于 2 次直接淘汰；全部节点都不达标时才保留上一批数据，避免发布空订阅。
@@ -2556,7 +2659,33 @@ def main() -> int:
         title="NodePulse 纯净优先订阅（纯净度 B 级及以上，≥ 60 分）",
         keep=lambda m: m.get("purity") is not None and int(m.get("purity") or 0) >= 60,
     )
+    ai_n = write_subset_subscription(
+        alive_proxies, alive_meta, site / "clash-ai.yaml", generated_at,
+        title="NodePulse AI 全通订阅（ChatGPT 全解锁 + Claude + Gemini 可用）",
+        keep=ai_unlock_ok,
+    )
+    media_n = write_subset_subscription(
+        alive_proxies, alive_meta, site / "clash-media.yaml", generated_at,
+        title="NodePulse 流媒体全通订阅（Netflix + Disney+ 全解锁 + YouTube + TikTok 可用）",
+        keep=media_unlock_ok,
+    )
     v2ray_n = write_v2ray_subscription(alive_proxies, site / "v2ray.txt")
+    shutil.copyfile(site / "v2ray.txt", site / "shadowrocket.txt")
+    extra_outputs: dict[str, int] = {}
+    for target, filename in (
+        ("surge", "surge.conf"),
+        ("surfboard", "surfboard.conf"),
+        ("quantumultx", "quantumultx.conf"),
+        ("loon", "loon.conf"),
+        ("shadowrocket", "shadowrocket.conf"),
+        ("stash", "stash.yaml"),
+        ("egern", "egern.yaml"),
+        ("xray", "xray.json"),
+        ("uri", "uri.txt"),
+    ):
+        kept, skipped = write_submorph_subscription(alive_proxies, site / filename, target)
+        extra_outputs[filename] = kept
+        print(f"{filename}: kept={kept} skipped={skipped} ({target})")
     write_proxies_json(alive_proxies, site / "proxies.json", generated_at)
     sb_n, sb_skip, sb_regions = write_singbox_config(alive_proxies, alive_meta, site / "singbox.json")
     snapshot = build_snapshot(
@@ -2570,7 +2699,12 @@ def main() -> int:
         return 1
     print(
         f"wrote {site / 'data.json'}, {site / 'clash.yaml'}, {site / 'clash-lite.yaml'}, "
-        f"clash-stable.yaml ({stable_n}), clash-pure.yaml ({pure_n}), v2ray.txt ({v2ray_n}), "
+        f"clash-stable.yaml ({stable_n}), clash-pure.yaml ({pure_n}), clash-ai.yaml ({ai_n}), clash-media.yaml ({media_n}), "
+        f"v2ray.txt ({v2ray_n}), shadowrocket.txt ({v2ray_n}), "
+        f"extra formats: surge={extra_outputs.get('surge.conf')} surfboard={extra_outputs.get('surfboard.conf')} "
+        f"qx={extra_outputs.get('quantumultx.conf')} loon={extra_outputs.get('loon.conf')} "
+        f"shadowrocket={extra_outputs.get('shadowrocket.conf')} stash={extra_outputs.get('stash.yaml')} "
+        f"egern={extra_outputs.get('egern.yaml')} xray={extra_outputs.get('xray.json')} uri={extra_outputs.get('uri.txt')}, "
         f"singbox.json ({sb_n} nodes / {sb_regions} regions / skipped {sb_skip}) and proxies.json (stable={stable})"
     )
     return 0

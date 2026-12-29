@@ -1,0 +1,19 @@
+# 开源参考项目审计
+
+这里记录 NodePulse 对标学习过的开源项目：克隆的 commit、许可证、核心设计、吸收进 NodePulse 的内容，以及明确不采用的部分。
+
+原则：
+
+- 参考仓只浅克隆到仓库外的 `nodepulse-refs/`，不提交进公开仓库；
+- GPL / AGPL 项目只学习功能设计、接口行为与交互，不复制源码到 MIT 的 NodePulse；
+- 每轮改动以 NodePulse 的定位为准：纯 GitHub Actions + Cloudflare Pages/Worker，轻量、无账户系统、国内访问优先。
+
+| 项目 | Commit | 许可证 | 审计状态 | 文档 |
+| --- | --- | --- | --- | --- |
+| `beck-8/subs-check` | `910c90d` | GPL-3.0 | 已完成（v0.13.0） | [subs-check.md](subs-check.md) |
+| `faceair/clash-speedtest` | `f42a907` | GPL-3.0 | 已完成（v0.13.0） | [clash-speedtest.md](clash-speedtest.md) |
+| `AirportR/fulltclash` | `7917069` | BSD-2-Clause | 已完成（v0.13.0） | [fulltclash.md](fulltclash.md) |
+| `sub-store-org/Sub-Store` | `ab7afad` | AGPL-3.0 | 已完成（v0.13.0，部分） | [Sub-Store.md](Sub-Store.md) |
+| `realchendahuang/sub-store-cloudflare` | `3ca370f` | AGPL-3.0 | 已完成（v0.13.0，部分） | [sub-store-cloudflare.md](sub-store-cloudflare.md) |
+| `lemonnova/free-clash-nodes` | `9b30aa6` | 无 LICENSE 文件 | 已完成（v0.13.0） | [free-clash-nodes.md](free-clash-nodes.md) |
+| `MetaCubeX/metacubexd` | `6239a89` | MIT | 待 UI 批次细审 | [metacubexd.md](metacubexd.md) |

@@ -333,6 +333,12 @@
   .svc-item.ok i { background: #d9eee1; color: #1c5a45; }
   .svc-item.no { color: var(--muted); }
   .svc-item.no i { background: rgba(23, 53, 45, .08); color: var(--muted); }
+  .unlock-line { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 7px; }
+  .unlock-tag { font-size: 10px; font-weight: 700; padding: 1px 6px; border-radius: 999px; background: rgba(196, 90, 56, .12); color: #9d4227; border: 1px solid rgba(196, 90, 56, .22); line-height: 1.55; }
+  .unlock-tag.wiki { background: rgba(23, 53, 45, .08); color: var(--ink-soft); border-color: var(--line); }
+  .speed-badge { background: rgba(42, 107, 88, .12); color: var(--green); border-color: rgba(42, 107, 88, .25); }
+  .svc-item small { display: block; font-size: 10px; color: var(--muted); margin-top: 1px; }
+  .svc-item.ok small { color: #3f6f5c; }
   .dlg-note { font-size: 11px; color: var(--muted); line-height: 1.8; margin: 14px 0 0; border-top: 1px dashed var(--line); padding-top: 10px; }
   .toast { position: fixed; left: 50%; bottom: 26px; transform: translate(-50%, 18px); background: var(--ink); color: #f8f2e6; border-radius: 999px; padding: 10px 17px; font-size: 12px; opacity: 0; pointer-events: none; transition: opacity .2s ease, transform .2s ease; z-index: 50; box-shadow: var(--shadow); max-width: calc(100% - 30px); }
   .toast.show { opacity: 1; transform: translate(-50%, 0); }
@@ -704,12 +710,24 @@
         <option value="200">国内估算 ≤ 200ms</option>
         <option value="300">国内估算 ≤ 300ms</option>
       </select>
+      <select class="select" id="filter-unlock" aria-label="按平台解锁筛选">
+        <option value="">全部解锁</option>
+      </select>
+      <select class="select" id="filter-speed" aria-label="按下载速度筛选">
+        <option value="0">测速不限</option>
+        <option value="300">速度 ≥ 0.3 MB/s</option>
+        <option value="500">速度 ≥ 0.5 MB/s</option>
+        <option value="1024">速度 ≥ 1 MB/s</option>
+        <option value="2048">速度 ≥ 2 MB/s</option>
+        <option value="5120">速度 ≥ 5 MB/s</option>
+      </select>
       <label class="fav-toggle" for="filter-fav"><input type="checkbox" id="filter-fav"><span>只看收藏 <b id="fav-count">0</b></span></label>
       <select class="select" id="sort" aria-label="排序方式">
         <option value="est">国内估算延迟从低到高（推荐）</option>
         <option value="delay">3 次中位延迟从低到高</option>
         <option value="delay-desc">3 次中位延迟从高到低</option>
         <option value="purity">纯净优先（分数从高）</option>
+        <option value="speed">下载速度从高到低</option>
         <option value="streak">稳定优先（连存轮数）</option>
         <option value="region">按地区</option>
         <option value="type">按协议</option>
@@ -751,7 +769,7 @@
       <div>
         <div class="eyebrow">QUALITY CHECK</div>
         <h1>节点体检</h1>
-        <p class="page-sub">每轮采集都会让节点真实访问 Cloudflare trace 取出口 IP，查 Scamalytics 欺诈分换算纯净度，并实测 12 项服务连通。只代表当轮结果。</p>
+        <p class="page-sub">每轮采集都会让节点真实访问 Cloudflare trace 取出口 IP，查 Scamalytics 欺诈分换算纯净度，并实测 12 项服务连通、10 项平台解锁与 1.5MB 下载速度。只代表当轮结果。</p>
       </div>
       <div class="head-meta">纯净度 = 100 − 欺诈分<br>A ≥ 80 · B ≥ 60 · C ≥ 40 · D</div>
     </div>
@@ -785,6 +803,15 @@
         <span class="panel-meta">点一项只看能连上的节点</span>
       </div>
       <div class="svc-bars" id="svc-bars"></div>
+    </div>
+
+    <div class="panel" style="margin-bottom:12px">
+      <div class="panel-head">
+        <span class="panel-title">平台解锁检测</span>
+        <span class="panel-meta">实际访问判定 · 点一项只看已解锁节点</span>
+      </div>
+      <div class="svc-bars" id="unlock-bars"></div>
+      <p class="panel-desc" style="margin:8px 0 0">ChatGPT 的「全解锁」表示网页与 App 探测都通过；Netflix 的「仅自制剧」单独标注；Wikipedia 检测是否可以编辑（只读不算解锁）。平台政策与页面结构会变化，结果仅作当轮参考。</p>
     </div>
 
     <div class="panel">
@@ -904,6 +931,26 @@
         </div>
         <div class="fmt-row">
           <div class="fmt-info">
+            <b>AI 全通 · clash-ai.yaml</b>
+            <span>只保留 ChatGPT 全解锁且 Claude / Gemini 可用的节点，适合 AI 办公与开发。地址：https://nodepulse.badhope.top/clash-ai.yaml</span>
+          </div>
+          <div class="fmt-actions">
+            <button class="btn btn-plain btn-sm" id="fmt-copy-ai" type="button">复制地址</button>
+            <a class="btn btn-plain btn-sm" href="clash-ai.yaml" download>下载</a>
+          </div>
+        </div>
+        <div class="fmt-row">
+          <div class="fmt-info">
+            <b>流媒体全通 · clash-media.yaml</b>
+            <span>只保留 Netflix 全解锁、Disney+ 全解锁且 YouTube / TikTok 可用的节点。地址：https://nodepulse.badhope.top/clash-media.yaml</span>
+          </div>
+          <div class="fmt-actions">
+            <button class="btn btn-plain btn-sm" id="fmt-copy-media" type="button">复制地址</button>
+            <a class="btn btn-plain btn-sm" href="clash-media.yaml" download>下载</a>
+          </div>
+        </div>
+        <div class="fmt-row">
+          <div class="fmt-info">
             <b>轻量订阅 · clash-lite.yaml</b>
             <span>延迟最低的前 30 个（<span id="fmt-lite-count">30</span> 个），适合手机或不想节点太多。地址：https://nodepulse.badhope.top/clash-lite.yaml</span>
           </div>
@@ -924,6 +971,16 @@
         </div>
         <div class="fmt-row">
           <div class="fmt-info">
+            <b>Shadowrocket 专用 · shadowrocket.txt</b>
+            <span>Base64 分享链接列表，和 v2ray.txt 内容一致，单独给 Shadowrocket 留一个固定地址。地址：https://nodepulse.badhope.top/shadowrocket.txt</span>
+          </div>
+          <div class="fmt-actions">
+            <button class="btn btn-plain btn-sm" id="fmt-copy-shadowrocket" type="button">复制地址</button>
+            <a class="btn btn-plain btn-sm" href="shadowrocket.txt" download>下载</a>
+          </div>
+        </div>
+        <div class="fmt-row">
+          <div class="fmt-info">
             <b>sing-box 配置 · singbox.json</b>
             <span>由当轮存活节点生成的 sing-box JSON（<span id="fmt-singbox-count">—</span> 个可用协议节点，PROXY / AUTO / 地区分组 + 国内域名直连），适合 sing-box、Karing、NekoBox 等导入配置；支持 wireguard、snell 等，少数无法转换的节点会自动跳过。地址：https://nodepulse.badhope.top/singbox.json</span>
           </div>
@@ -933,6 +990,14 @@
           </div>
         </div>
       </div>
+    </div>
+
+    <div class="panel" style="margin-top:12px">
+      <div class="panel-head">
+        <span class="panel-title">更多客户端格式</span>
+        <span class="panel-meta">统一由仓库内置的 submorph 引擎转换，固定地址、每轮更新</span>
+      </div>
+      <div class="fmt-list" id="extra-formats"></div>
     </div>
 
     <div class="panel" id="customizer" style="margin-top:12px">
@@ -973,6 +1038,11 @@
               <option value="clash">Clash / Mihomo YAML</option>
               <option value="singbox">sing-box JSON（常用协议）</option>
             </select>
+            <select class="select" id="cf-unlock" aria-label="平台解锁筛选" style="grid-column: 1 / -1;">
+              <option value="">平台解锁不限</option>
+            </select>
+            <input class="select" id="cf-include" type="text" placeholder="节点名必须包含（逗号分隔，任一命中）" style="grid-column: 1 / -1; width: 100%;">
+            <input class="select" id="cf-exclude" type="text" placeholder="节点名排除关键词（逗号分隔）" style="grid-column: 1 / -1; width: 100%;">
           </div>
         </div>
       </div>
@@ -1062,7 +1132,7 @@
     <div class="faq">
       <details open>
         <summary>多久刷新一次？节点从哪来？</summary>
-        <p>GitHub Actions 自带定时每 30 分钟（cron 7,37）跑一次采集脚本，不依赖任何外部服务器；GitHub 免费调度在高峰期可能延迟，页面顶部会如实显示上次刷新时间：并发拉取 <span class="src-count">300+</span> 个公开订阅源（GitHub 订阅源 + 非 GitHub 的每日节点站/文章），既支持 Clash YAML，也支持 <code>vless://</code>、<code>vmess://</code>、<code>trojan://</code>、<code>ss://</code>、<code>hysteria2://</code> 等分享链接；清洗去重后用 Mihomo 逐个测延迟，只把当次存活的节点写进页面和订阅；随后给每个存活节点再做一次体检（出口 IP、纯净度、服务连通）。所有节点都不属于本站，页脚列出了每个源这一轮的贡献。</p>
+        <p>由 Cloudflare Worker 定时器每 30 分钟触发 GitHub Actions 跑一次采集（上一轮没跑完会自动跳过，避免排队），不依赖任何外部服务器；页面顶部会如实显示上次刷新时间：并发拉取 <span class="src-count">300+</span> 个公开订阅源（GitHub 订阅源 + 非 GitHub 的每日节点站/文章），既支持 Clash YAML，也支持 <code>vless://</code>、<code>vmess://</code>、<code>trojan://</code>、<code>ss://</code>、<code>hysteria2://</code> 等分享链接；清洗去重后用 Mihomo 逐个测延迟，只把当次存活的节点写进页面和订阅；随后给每个存活节点再做体检（出口 IP、纯净度、12 项服务连通、10 项平台解锁与下载速度）。所有节点都不属于本站，页脚列出了每个源这一轮的贡献。</p>
       </details>
       <details>
         <summary>为什么每次来看节点都不一样？</summary>
@@ -1098,7 +1168,7 @@
       </details>
       <details>
         <summary>「服务连通」测的是什么？</summary>
-        <p>体检时会通过每个节点实际请求 Google、YouTube、GitHub、ChatGPT、Claude、Gemini、Netflix、Disney+、TikTok、Spotify、Telegram、X，返回 200 / 204 就记为可通。它只能说明「这个站能打开」，不代表会员解锁或全区可用；节点出口地区不同，结果会差很多。卡片上的「可通 8/12」就是这 12 项里通的个数，点开节点能看见每一项的明细。</p>
+        <p>体检时会通过每个节点实际请求 Google、YouTube、GitHub、ChatGPT、Claude、Gemini、Netflix、Disney+、TikTok、Spotify、Telegram、X，返回 200 / 204 就记为可通（「可通 8/12」）。它只说明「这个站能打开」，不代表会员解锁或全区可用。另有一组「平台解锁检测」会实际访问 ChatGPT（区分全解锁 / 仅 Web）、Netflix（区分全解锁 / 仅自制剧）、Disney+、YouTube、Claude、Gemini、Spotify、TikTok、Wikipedia（可编辑 / 只读）、Bilibili（台湾 / 港澳台），在体检页有单独面板、节点卡片有标签、弹窗有逐项详情；节点页可按平台解锁筛选。每轮还会用单连接下载 1.5MB 做一次速度探测，显示为「↓ x MB/s」，只作相对参考。平台接口和地区政策会变，结果只代表当轮。</p>
       </details>
       <details>
         <summary>节点名写的地区，为什么和出口 IP 地区不一样？</summary>
@@ -1124,7 +1194,7 @@
       </details>
       <details>
         <summary>怎么同时筛选多个地区/协议？定制订阅能导出什么格式？</summary>
-        <p>节点页的地区与协议筛选都是多选菜单：点开勾选多个地区或协议（也可直接点地区胶囊切换选中），菜单内可一键清空；当前筛选会写进地址栏 hash（如 <code>region=美国,日本&amp;type=vless,vmess</code>），复制链接即可分享同一组条件。订阅页的「定制订阅」支持导出 Clash / Mihomo YAML 和 sing-box JSON；另外每轮还会固定生成一份全量 <code>singbox.json</code>（地址 <code>https://nodepulse.badhope.top/singbox.json</code>，可直接下载或复制地址），同样包含 selector（PROXY）、urltest（AUTO 与各地区分组）、mixed 入站 127.0.0.1:2080 和国内域名直连规则；支持 vless / vmess / trojan / ss / hysteria2 / tuic / http / socks / anytls / wireguard / snell 等，少数无法转换的节点会自动跳过并显示数量。分享链接与 sing-box 转换由页面内置的开源 submorph 引擎离线完成（WASM，首次使用按需加载，不经过服务器）。</p>
+        <p>节点页的地区与协议筛选都是多选菜单，此外还能按平台解锁（如只看已解锁 ChatGPT 的节点）和下载速度筛选；当前筛选会写进地址栏 hash，复制链接即可分享同一组条件。订阅页的「定制订阅」支持地区、协议、连存、纯净度、平台解锁、名称包含/排除关键词、数量筛选，并导出 Clash / Mihomo YAML 或 sing-box JSON。固定订阅除了 Clash 系列，还提供 <code>v2ray.txt</code>、<code>shadowrocket.txt</code>、<code>singbox.json</code>、<code>clash-ai.yaml</code>、<code>clash-media.yaml</code>，以及由内置 submorph 引擎转换的 <code>surge.conf</code>、<code>surfboard.conf</code>、<code>quantumultx.conf</code>、<code>loon.conf</code>、<code>shadowrocket.conf</code>、<code>stash.yaml</code>、<code>egern.yaml</code>、<code>xray.json</code>、<code>uri.txt</code>；不支持的协议会自动跳过。所有转换都在本地或仓库内完成，不经过第三方转换服务。</p>
       </details>
       <details>
         <summary>安卓客户端是什么？怎么更新？</summary>
@@ -1282,7 +1352,7 @@
       <div class="sources" id="sources"></div>
     </div>
     <div class="footer-right">
-      <strong>NodePulse · v0.12.0</strong><br>
+      <strong>NodePulse · v0.13.0</strong><br>
       定时刷新 · 不做登录 · 不保存访客数据<br>
       免费公共节点有风险，请自行判断。
     </div>
@@ -1308,8 +1378,22 @@ const SUB_URL = BASE_URL + "/clash.yaml";
 const LITE_URL = BASE_URL + "/clash-lite.yaml";
 const STABLE_URL = BASE_URL + "/clash-stable.yaml";
 const PURE_URL = BASE_URL + "/clash-pure.yaml";
+const AI_URL = BASE_URL + "/clash-ai.yaml";
+const MEDIA_URL = BASE_URL + "/clash-media.yaml";
 const V2RAY_URL = BASE_URL + "/v2ray.txt";
+const SHADOWROCKET_URL = BASE_URL + "/shadowrocket.txt";
 const SINGBOX_URL = BASE_URL + "/singbox.json";
+const EXTRA_FORMATS = [
+  { file: "surge.conf", name: "Surge", desc: "Surge / Surge Mac 配置（含支持的协议节点，不支持的自动跳过）。" },
+  { file: "surfboard.conf", name: "Surfboard", desc: "Surfboard 配置，安卓 Surfboard 可直接导入。" },
+  { file: "quantumultx.conf", name: "Quantumult X", desc: "Quantumult X 配置文件（支持协议自动转换）。" },
+  { file: "loon.conf", name: "Loon", desc: "Loon 配置文件，支持常见协议节点。" },
+  { file: "shadowrocket.conf", name: "Shadowrocket 配置", desc: "Shadowrocket 完整配置文件；纯 Base64 列表可用上面的 shadowrocket.txt。" },
+  { file: "stash.yaml", name: "Stash", desc: "Stash YAML 配置，兼容 iOS Stash。" },
+  { file: "egern.yaml", name: "Egern", desc: "Egern YAML 配置，适合 iOS Egern 用户。" },
+  { file: "xray.json", name: "Xray JSON", desc: "Xray 配置（mixed 入站 127.0.0.1:7890），供支持 Xray JSON 的客户端导入。" },
+  { file: "uri.txt", name: "URI 明文链接", desc: "逐行明文分享链接（vless / vmess / trojan / ss / hysteria2 / tuic），便于复制单个节点或脚本处理。" },
+];
 const PAGE_SIZE = 60;
 const CHECK_PAGE_SIZE = 50;
 const SERVICES = [
@@ -1318,21 +1402,37 @@ const SERVICES = [
   { id: "netflix", name: "Netflix" }, { id: "disney", name: "Disney+" }, { id: "tiktok", name: "TikTok" },
   { id: "spotify", name: "Spotify" }, { id: "telegram", name: "Telegram" }, { id: "x", name: "X" },
 ];
+const UNLOCK_PLATFORMS = [
+  { id: "chatgpt", name: "ChatGPT", short: "GPT" },
+  { id: "claude", name: "Claude", short: "CL" },
+  { id: "gemini", name: "Gemini", short: "GM" },
+  { id: "youtube", name: "YouTube", short: "YT" },
+  { id: "netflix", name: "Netflix", short: "NF" },
+  { id: "disney", name: "Disney+", short: "D+" },
+  { id: "spotify", name: "Spotify", short: "SP" },
+  { id: "tiktok", name: "TikTok", short: "TT" },
+  { id: "wikipedia", name: "Wikipedia", short: "WK" },
+  { id: "bilibili", name: "Bilibili", short: "BL" },
+];
 const SHARE_TYPES = new Set(["vless", "vmess", "trojan", "ss", "hysteria2", "tuic"]);
 const GRADE_RANK = { A: 4, B: 3, C: 2, D: 1 };
 const GRADE_LABEL = { A: "A 级 · 纯净", B: "B 级 · 良好", C: "C 级 · 一般", D: "D 级 · 较差" };
 const VIEWS = ["overview", "nodes", "regions", "check", "subscribe", "ipcheck", "download", "faq"];
-const SORT_MODES = ["est", "delay", "delay-desc", "purity", "streak", "region", "type", "name"];
+const SORT_MODES = ["est", "delay", "delay-desc", "purity", "speed", "streak", "region", "type", "name"];
 const SCENES = [
   {
-    id: "ai", name: "AI 助手", need: "ChatGPT / Claude / Gemini 全通",
-    match: n => ["chatgpt", "claude", "gemini"].every(id => Array.isArray(n.svc) && n.svc.includes(id)),
-    cmp: (a, b) => (b.purity == null ? -1 : b.purity) - (a.purity == null ? -1 : a.purity) || Number(b.streak || 1) - Number(a.streak || 1) || (a.delay_ms || 99999) - (b.delay_ms || 99999),
+    id: "ai", name: "AI 全通", need: "ChatGPT 全解锁 / Claude / Gemini 均可用",
+    match: n => unlockDataReady()
+      ? (unlockFull(n, "chatgpt") && unlockAny(n, "claude") && unlockAny(n, "gemini"))
+      : ["chatgpt", "claude", "gemini"].every(id => Array.isArray(n.svc) && n.svc.includes(id)),
+    cmp: (a, b) => (b.purity == null ? -1 : b.purity) - (a.purity == null ? -1 : a.purity) || Number(b.speed_kbps || 0) - Number(a.speed_kbps || 0) || Number(b.streak || 1) - Number(a.streak || 1) || (a.delay_ms || 99999) - (b.delay_ms || 99999),
   },
   {
-    id: "media", name: "看流媒体", need: "YouTube / Netflix / Disney+ / TikTok 全通",
-    match: n => ["youtube", "netflix", "disney", "tiktok"].every(id => Array.isArray(n.svc) && n.svc.includes(id)),
-    cmp: (a, b) => (b.purity == null ? -1 : b.purity) - (a.purity == null ? -1 : a.purity) || Number(b.streak || 1) - Number(a.streak || 1) || (a.delay_ms || 99999) - (b.delay_ms || 99999),
+    id: "media", name: "看流媒体", need: "Netflix 全解锁 / Disney+ 全解锁 / YouTube / TikTok 可用",
+    match: n => unlockDataReady()
+      ? (unlockFull(n, "netflix") && unlockFull(n, "disney") && unlockAny(n, "youtube") && unlockAny(n, "tiktok"))
+      : ["youtube", "netflix", "disney", "tiktok"].every(id => Array.isArray(n.svc) && n.svc.includes(id)),
+    cmp: (a, b) => (b.purity == null ? -1 : b.purity) - (a.purity == null ? -1 : a.purity) || Number(b.speed_kbps || 0) - Number(a.speed_kbps || 0) || Number(b.streak || 1) - Number(a.streak || 1) || (a.delay_ms || 99999) - (b.delay_ms || 99999),
   },
   {
     id: "social", name: "社交通", need: "Telegram / X 可通",
@@ -1355,6 +1455,11 @@ const SCENES = [
     cmp: (a, b) => cnEstMs(a) - cnEstMs(b) || (a.delay_ms || 99999) - (b.delay_ms || 99999) || (b.purity == null ? -1 : b.purity) - (a.purity == null ? -1 : a.purity),
   },
   {
+    id: "fast", name: "高速优先", need: "已测下载速度 ≥ 0.5 MB/s",
+    match: n => Number(n.speed_kbps || 0) >= 500,
+    cmp: (a, b) => Number(b.speed_kbps || 0) - Number(a.speed_kbps || 0) || (a.delay_ms || 99999) - (b.delay_ms || 99999) || (b.purity == null ? -1 : b.purity) - (a.purity == null ? -1 : a.purity),
+  },
+  {
     id: "fresh", name: "本轮新增", need: "连续存活第 1 轮（本轮新入选）",
     match: n => Number(n.streak || 1) === 1,
     cmp: (a, b) => cnEstMs(a) - cnEstMs(b) || (a.delay_ms || 99999) - (b.delay_ms || 99999) || (b.purity == null ? -1 : b.purity) - (a.purity == null ? -1 : a.purity),
@@ -1365,7 +1470,7 @@ const CHECK_SORTS = ["purity-desc", "purity-asc", "delay", "svc"];
 const REGION_SORTS = ["count", "est", "delay", "purity", "name"];
 let data = JSON.parse(document.getElementById("snapshot-data").textContent);
 let activeRegions = new Set(), activeTypes = new Set(), queryText = "", sortMode = "est", minStreak = 0, minGrade = "", activeService = "", activeScene = "";
-let minEst = 0, favOnly = false;
+let minEst = 0, favOnly = false, activeUnlock = "", minSpeed = 0;
 let pageLimit = PAGE_SIZE;
 let checkGrade = "", checkService = "", checkMismatch = false, checkLimit = CHECK_PAGE_SIZE, checkSort = "purity-desc";
 let regionSort = "count";
@@ -1444,6 +1549,43 @@ function serviceName(id) {
   const s = SERVICES.find(x => x.id === id);
   return s ? s.name : id;
 }
+function unlockName(id) {
+  const s = UNLOCK_PLATFORMS.find(x => x.id === id);
+  return s ? s.name : id;
+}
+function fmtSpeed(kbps) {
+  if (kbps == null || !Number.isFinite(Number(kbps))) return "—";
+  const n = Number(kbps);
+  return n >= 1024 ? (n / 1024).toFixed(n >= 10240 ? 0 : 1) + " MB/s" : Math.round(n) + " KB/s";
+}
+function unlockDataReady() { return Array.isArray(data.nodes) && data.nodes.some(n => n && n.unlock && typeof n.unlock === "object"); }
+function nodeUnlock(n, id) { return n && n.unlock && typeof n.unlock === "object" ? n.unlock[id] : null; }
+function unlockAny(n, id) { return !!nodeUnlock(n, id); }
+function unlockFull(n, id) {
+  const r = nodeUnlock(n, id);
+  if (!r) return false;
+  if (id === "chatgpt" || id === "netflix") return r.level === "full";
+  if (id === "wikipedia") return r.level === "edit";
+  return true;
+}
+function unlockShort(id, r) {
+  if (!r) return "";
+  if (id === "chatgpt") return r.level === "full" ? "GPT⁺" : "GPT";
+  if (id === "netflix") return r.level === "full" ? "NF" : "NF*";
+  if (id === "wikipedia") return r.level === "edit" ? "WK" : "WK只读";
+  if (id === "bilibili") return r.level === "taiwan" ? "BL·台湾" : "BL·港澳台";
+  const p = UNLOCK_PLATFORMS.find(x => x.id === id);
+  return p ? p.short : id;
+}
+function unlockDetail(id, r) {
+  if (!r) return "不可用 / 未解锁";
+  if (id === "chatgpt") return (r.level === "full" ? "全解锁" : "仅 Web") + (r.region ? " · " + r.region : "");
+  if (id === "netflix") return (r.level === "full" ? "全解锁" : "仅自制剧") + (r.region ? " · " + r.region : "");
+  if (id === "disney") return "已解锁" + (r.region ? " · " + r.region : "");
+  if (id === "wikipedia") return r.level === "edit" ? "可编辑" : "只读";
+  if (id === "bilibili") return r.level === "taiwan" ? "解锁 · 台湾" : "解锁 · 港澳台";
+  return "可用" + (r.region ? " · " + r.region : "");
+}
 /* ===== 视图切换（hash 路由 + 可分享筛选） ===== */
 function parseHash() {
   const raw = (location.hash || "").replace(/^#/, "");
@@ -1461,6 +1603,8 @@ function nodesHash() {
   if (minStreak) p.set("streak", String(minStreak));
   if (activeService) p.set("service", activeService);
   if (minEst) p.set("estmax", String(minEst));
+  if (activeUnlock) p.set("unlock", activeUnlock);
+  if (minSpeed) p.set("speed", String(minSpeed));
   if (favOnly) p.set("fav", "1");
   if (sortMode && sortMode !== "est") p.set("sort", sortMode);
   if (queryText.trim()) p.set("q", queryText.trim());
@@ -1504,6 +1648,8 @@ function applyHashState(view, params) {
     minStreak = Math.max(0, Math.min(9, Number(params.get("streak")) || 0));
     activeService = SERVICES.some(s => s.id === params.get("service")) ? params.get("service") : "";
     minEst = [100, 150, 200, 300].includes(Number(params.get("estmax"))) ? Number(params.get("estmax")) : 0;
+    activeUnlock = UNLOCK_PLATFORMS.some(s => s.id === params.get("unlock")) ? params.get("unlock") : "";
+    minSpeed = [300, 500, 1024, 2048, 5120].includes(Number(params.get("speed"))) ? Number(params.get("speed")) : 0;
     favOnly = params.get("fav") === "1";
     sortMode = SORT_MODES.includes(params.get("sort")) ? params.get("sort") : "est";
     queryText = params.get("q") || "";
@@ -1697,6 +1843,31 @@ function renderQuality() {
     });
     svcBox.appendChild(b);
   });
+  const unlockBox = el("unlock-bars");
+  if (unlockBox) {
+    unlockBox.innerHTML = "";
+    if (Array.isArray(q.unlock) && q.unlock.length) {
+      q.unlock.forEach(u => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "svc-bar" + (activeUnlock === u.id ? " is-active" : "");
+        b.title = `${u.name}：${u.ok || 0}/${total} 可用` + (u.partial ? `（其中部分解锁 ${u.partial}）` : "") + `，全解锁 ${u.full || 0}`;
+        const nm = document.createElement("span"); nm.className = "svc-name"; nm.textContent = u.name;
+        const track = document.createElement("span"); track.className = "svc-track";
+        const fill = document.createElement("i"); fill.style.width = `${Math.round((u.ok || 0) / Math.max(1, total) * 100)}%`; track.appendChild(fill);
+        const num = document.createElement("span"); num.className = "svc-num";
+        const bnum = document.createElement("b"); bnum.textContent = u.ok || 0;
+        num.append(bnum, ` · 全解锁 ${u.full || 0}`);
+        b.append(nm, track, num);
+        b.addEventListener("click", () => showNodes({ unlock: activeUnlock === u.id ? "" : u.id }));
+        unlockBox.appendChild(b);
+      });
+    } else {
+      const empty = document.createElement("div"); empty.className = "empty";
+      empty.textContent = "当前快照还没有平台解锁检测数据；下一轮采集完成后会自动出现（不阻塞当前页面）。";
+      unlockBox.appendChild(empty);
+    }
+  }
 }
 
 /* ===== 地区视图 ===== */
@@ -1874,6 +2045,13 @@ function renderSceneTop(list) {
     if (Array.isArray(n.svc)) {
       const s = document.createElement("span"); s.className = "badge"; s.textContent = `可通 ${n.svc.length}/12`; line.appendChild(s);
     }
+    if (n.unlock && typeof n.unlock === "object") {
+      const nU = Object.keys(n.unlock).length;
+      if (nU) { const u = document.createElement("span"); u.className = "badge"; u.textContent = `解锁 ${nU}/10`; line.appendChild(u); }
+    }
+    if (typeof n.speed_kbps === "number") {
+      const sp = document.createElement("span"); sp.className = "badge speed-badge"; sp.textContent = `↓ ${fmtSpeed(n.speed_kbps)}`; line.appendChild(sp);
+    }
     const cp = document.createElement("button"); cp.type = "button"; cp.className = "sc-copy"; cp.textContent = "复制节点名";
     cp.addEventListener("click", async (e) => {
       e.stopPropagation();
@@ -1921,6 +2099,11 @@ function populateFilters() {
   cs.innerHTML = '<option value="">全部服务</option>';
   SERVICES.forEach(s => { const o = document.createElement("option"); o.value = s.id; o.textContent = s.name; cs.appendChild(o); });
   cs.value = checkService;
+  const fu = el("filter-unlock");
+  if (fu) {
+    fu.innerHTML = '<option value="">全部解锁</option>';
+    UNLOCK_PLATFORMS.forEach(s => { const o = document.createElement("option"); o.value = s.id; o.textContent = "解锁 · " + s.name; fu.appendChild(o); });
+  }
   syncFilterControls();
 }
 function syncFilterControls() {
@@ -1934,12 +2117,14 @@ function syncFilterControls() {
   el("filter-grade").value = minGrade;
   el("filter-streak").value = String(minStreak);
   el("filter-estmax").value = String(minEst);
+  if (el("filter-unlock")) el("filter-unlock").value = activeUnlock;
+  if (el("filter-speed")) el("filter-speed").value = String(minSpeed);
   el("filter-fav").checked = favOnly;
   el("sort").value = sortMode;
 }
 function resetNodeFilters() {
   activeScene = ""; activeRegions.clear(); activeTypes.clear(); minGrade = ""; minStreak = 0; activeService = ""; queryText = "";
-  minEst = 0; favOnly = false;
+  minEst = 0; activeUnlock = ""; minSpeed = 0; favOnly = false;
   pageLimit = PAGE_SIZE;
   syncFilterControls();
   renderSceneBar(); renderRegionChips(); renderQuality(); renderFilterSummary(); renderNodes();
@@ -1955,6 +2140,8 @@ function showNodes(patch) {
   if (patch && "type" in patch) { activeTypes.clear(); if (patch.type) activeTypes.add(patch.type); }
   if (patch && "grade" in patch) minGrade = patch.grade;
   if (patch && "service" in patch) activeService = patch.service;
+  if (patch && "unlock" in patch) activeUnlock = patch.unlock;
+  if (patch && "speed" in patch) minSpeed = patch.speed;
   pageLimit = PAGE_SIZE;
   syncFilterControls();
   renderSceneBar();
@@ -1977,6 +2164,8 @@ function renderFilterSummary() {
   if (minEst) parts.push(`国内估算 ≤ ${minEst} ms`);
   if (favOnly) parts.push(`只看收藏（${favKeys.size}）`);
   if (activeService) parts.push(`可通 ${serviceName(activeService)}`);
+  if (activeUnlock) parts.push(`已解锁 ${unlockName(activeUnlock)}`);
+  if (minSpeed) parts.push(`速度 ≥ ${fmtSpeed(minSpeed)}`);
   if (queryText.trim()) parts.push(`搜索「${queryText.trim()}」`);
   if (!parts.length) { box.hidden = true; return; }
   box.hidden = false;
@@ -2002,10 +2191,13 @@ function renderNodes() {
     if (minEst && cnEstMs(n) > minEst) return false;
     if (favOnly && !favKeys.has(nodeKey(n))) return false;
     if (activeService && !(Array.isArray(n.svc) && n.svc.includes(activeService))) return false;
+    if (activeUnlock && !unlockAny(n, activeUnlock)) return false;
+    if (minSpeed && !(Number(n.speed_kbps || 0) >= minSpeed)) return false;
     if (!q) return true;
+    const unlockText = n.unlock && typeof n.unlock === "object" ? UNLOCK_PLATFORMS.filter(p => n.unlock[p.id]).map(p => p.name + " " + unlockShort(p.id, n.unlock[p.id])).join(" ") : "";
     return [n.name, n.region, n.region_code, n.type, n.server, n.port, n.delay_ms,
       n.exit_ip, n.exit_isp, n.exit_asn, n.exit_country, n.exit_country_zh, n.ip_kind,
-      ...(n.svc || [])].join(" ").toLowerCase().includes(q);
+      ...(n.svc || []), unlockText, n.speed_kbps == null ? "" : fmtSpeed(n.speed_kbps)].join(" ").toLowerCase().includes(q);
   });
   const cmp = {
     "est": (a, b) => cnEstMs(a) - cnEstMs(b) || (a.delay_ms || 99999) - (b.delay_ms || 99999) || (b.purity == null ? -1 : b.purity) - (a.purity == null ? -1 : a.purity),
@@ -2016,6 +2208,7 @@ function renderNodes() {
     "name": (a, b) => (a.name || "").localeCompare(b.name || ""),
     "streak": (a, b) => (Number(b.streak || 1) - Number(a.streak || 1)) || (a.delay_ms || 99999) - (b.delay_ms || 99999),
     "purity": (a, b) => (b.purity == null ? -1 : b.purity) - (a.purity == null ? -1 : a.purity) || (a.delay_ms || 99999) - (b.delay_ms || 99999),
+    "speed": (a, b) => Number(b.speed_kbps || 0) - Number(a.speed_kbps || 0) || (a.delay_ms || 99999) - (b.delay_ms || 99999) || (b.purity == null ? -1 : b.purity) - (a.purity == null ? -1 : a.purity),
   }[sortMode];
   filtered.sort(cmp);
   renderSceneTop(filtered);
@@ -2078,6 +2271,12 @@ function renderNodes() {
       grade.title = "本轮没有测到这个节点的出口信息（可能已失效或只允许部分站点）";
       tags.appendChild(grade);
     }
+    if (typeof n.speed_kbps === "number") {
+      const sp = document.createElement("span"); sp.className = "badge speed-badge";
+      sp.textContent = `↓ ${fmtSpeed(n.speed_kbps)}`;
+      sp.title = "单连接下载速度（1.5MB 截断测速，仅作相对参考；不代表本地实测带宽）";
+      tags.appendChild(sp);
+    }
     tags.appendChild(favButton(n));
     const server = document.createElement("span"); server.className = "server";
     server.textContent = `${n.server}:${n.port}`;
@@ -2107,6 +2306,21 @@ function renderNodes() {
       link.addEventListener("click", (e) => { e.stopPropagation(); openNodeDialog(n); });
       line.appendChild(link);
       card.appendChild(line);
+    }
+    if (n.unlock && typeof n.unlock === "object") {
+      const positive = UNLOCK_PLATFORMS.filter(p => n.unlock[p.id]);
+      if (positive.length) {
+        const uline = document.createElement("div"); uline.className = "unlock-line";
+        positive.slice(0, 7).forEach(p => {
+          const t = document.createElement("span");
+          t.className = "unlock-tag" + (p.id === "wikipedia" ? " wiki" : "");
+          t.textContent = unlockShort(p.id, n.unlock[p.id]);
+          t.title = `${p.name}：${unlockDetail(p.id, n.unlock[p.id])}`;
+          uline.appendChild(t);
+        });
+        if (positive.length > 7) { const more = document.createElement("span"); more.className = "unlock-tag wiki"; more.textContent = `+${positive.length - 7}`; uline.appendChild(more); }
+        card.appendChild(uline);
+      }
     }
     card.addEventListener("click", (e) => {
       if (e.target.closest(".node-name")) return;
@@ -2399,6 +2613,7 @@ function openNodeDialog(n) {
   row("ASN", [n.exit_asn, n.exit_asname ? `（${n.exit_asname}）` : ""].filter(Boolean).join(" ") || "—");
   row("欺诈分", n.fraud == null ? "未取到（纯净分按机房 / 代理标记估算）" : `${n.fraud} / 100`, n.fraud == null ? "" : "Scamalytics · 越低越干净");
   row("纯净度", n.purity == null ? "—" : `${n.purity} / 100`, n.grade ? GRADE_LABEL[n.grade] || n.grade : "");
+  row("下载速度", n.speed_kbps == null ? "未测到" : fmtSpeed(n.speed_kbps), n.speed_kbps == null ? "" : "单连接 · 1.5MB 截断测速，仅作相对参考");
   row("延迟（3 次中位）", `${n.delay_ms} ms`, `样本 ${n.delay_samples.join(" / ")} ms · 波动 ${n.delay_jitter} ms · ${n.delay_ok}/${n.delay_tries} 次成功`);
   row("国内估算延迟", `≈ ${n.delay_est_cn_ms} ms`, `区间 ${n.delay_est_cn_range[0]}–${n.delay_est_cn_range[1]} ms · 按出口地区经验值 + 复测波动/失败次数修正，非本地实测`);
   row("连续存活", `${n.streak || 1} 轮`);
@@ -2464,8 +2679,26 @@ function openNodeDialog(n) {
     grid.appendChild(item);
   });
   body.appendChild(grid);
+  if (n.unlock && typeof n.unlock === "object") {
+    const usub = document.createElement("div"); usub.className = "dlg-sub";
+    usub.textContent = `平台解锁 ${Object.keys(n.unlock).length} / ${UNLOCK_PLATFORMS.length}（实际访问判定）`;
+    body.appendChild(usub);
+    const ugrid = document.createElement("div"); ugrid.className = "svc-grid";
+    UNLOCK_PLATFORMS.forEach(p => {
+      const res = n.unlock[p.id];
+      const item = document.createElement("div"); item.className = "svc-item " + (res ? "ok" : "no");
+      item.title = `${p.name}：${unlockDetail(p.id, res)}`;
+      const ic = document.createElement("i"); ic.textContent = res ? "✓" : "×";
+      const wrap = document.createElement("div");
+      const nm = document.createElement("span"); nm.textContent = p.name;
+      const small = document.createElement("small"); small.textContent = res ? unlockDetail(p.id, res) : "未解锁";
+      wrap.append(nm, small); item.append(ic, wrap);
+      ugrid.appendChild(item);
+    });
+    body.appendChild(ugrid);
+  }
   const note = document.createElement("p"); note.className = "dlg-note";
-  note.textContent = "体检在每轮采集时通过该节点实际请求完成，只代表当轮结果；服务「可通」仅说明这个站能打开，不代表会员解锁或全区可用。延迟由 GitHub Actions 海外采集机连续测 3 次取中位数，只用于横向比较，不等于你本地的连接延迟。";
+  note.textContent = "体检在每轮采集时通过该节点实际请求完成，只代表当轮结果；服务「可通」仅说明这个站能打开；平台解锁是实际访问对应站点判断的可用状态，但平台政策、账号与地区限制会变化，不保证会员权益。下载速度是单连接 1.5MB 截断测速，只作相对参考。延迟由 GitHub Actions 海外采集机连续测 3 次取中位数，只用于横向比较，不等于你本地的连接延迟。";
   body.appendChild(note);
   dlg.showModal();
 }
@@ -2846,6 +3079,17 @@ function populateCustomizer() {
     });
     tyBox.appendChild(b);
   });
+  const cfUnlock = el("cf-unlock");
+  if (cfUnlock) {
+    const cur = cfUnlock.value;
+    cfUnlock.innerHTML = '<option value="">平台解锁不限</option>';
+    UNLOCK_PLATFORMS.forEach(p => {
+      const cnt = nodes.filter(n => unlockAny(n, p.id)).length;
+      const o = document.createElement("option"); o.value = p.id; o.textContent = `${p.name} 可用（${cnt}）`;
+      cfUnlock.appendChild(o);
+    });
+    cfUnlock.value = cur;
+  }
 }
 async function loadProxies() {
   if (proxyCache) return proxyCache;
@@ -2928,11 +3172,19 @@ async function generateCustomSubscription() {
   const grade = el("cf-grade").value || "";
   const limit = Number(el("cf-limit").value || 60);
   const format = el("cf-format").value || "clash";
+  const unlockId = el("cf-unlock") ? el("cf-unlock").value : "";
+  const splitTerms = (v) => String(v || "").split(/[,，\s]+/).map(x => x.trim().toLowerCase()).filter(Boolean);
+  const includeTerms = splitTerms(el("cf-include") ? el("cf-include").value : "");
+  const excludeTerms = splitTerms(el("cf-exclude") ? el("cf-exclude").value : "");
   const nodes = data.nodes.filter(n => {
     if (cfRegionSel.size && !cfRegionSel.has(n.region)) return false;
     if (cfTypeSel.size && !cfTypeSel.has(n.type)) return false;
     if (streak && Number(n.streak || 1) < streak) return false;
     if (grade && (GRADE_RANK[n.grade] || 0) < GRADE_RANK[grade]) return false;
+    if (unlockId && !unlockAny(n, unlockId)) return false;
+    const lname = String(n.name || "").toLowerCase();
+    if (includeTerms.length && !includeTerms.some(t => lname.includes(t))) return false;
+    if (excludeTerms.some(t => lname.includes(t))) return false;
     return true;
   }).sort((a, b) => (a.delay_ms || 99999) - (b.delay_ms || 99999)).slice(0, limit);
   if (!nodes.length) {
@@ -2976,6 +3228,24 @@ function downloadCustomSubscription() {
   } catch (_) { showToast("下载失败，请用「复制」"); }
 }
 
+function renderExtraFormats() {
+  const box = el("extra-formats");
+  if (!box) return;
+  box.innerHTML = "";
+  EXTRA_FORMATS.forEach(f => {
+    const row = document.createElement("div"); row.className = "fmt-row";
+    const info = document.createElement("div"); info.className = "fmt-info";
+    const b = document.createElement("b"); b.textContent = `${f.name} · ${f.file}`;
+    const sp = document.createElement("span"); sp.textContent = `${f.desc} 地址：${BASE_URL}/${f.file}`;
+    info.append(b, sp);
+    const actions = document.createElement("div"); actions.className = "fmt-actions";
+    const copy = document.createElement("button"); copy.type = "button"; copy.className = "btn btn-plain btn-sm"; copy.textContent = "复制地址";
+    copy.addEventListener("click", () => copyText(`${BASE_URL}/${f.file}`, `${f.name} 订阅地址已复制`, `${f.name}：${BASE_URL}/${f.file}`));
+    const dl = document.createElement("a"); dl.className = "btn btn-plain btn-sm"; dl.href = f.file; dl.download = f.file; dl.textContent = "下载";
+    actions.append(copy, dl); row.append(info, actions); box.appendChild(row);
+  });
+}
+
 /* ===== 复制 ===== */
 async function copyText(text, okMsg, fallback) {
   if (window.NodePulseAndroid && typeof window.NodePulseAndroid.copyText === "function") {
@@ -2993,6 +3263,8 @@ document.addEventListener("click", e => {
 el("filter-grade").addEventListener("change", e => { minGrade = e.target.value || ""; pageLimit = PAGE_SIZE; renderQuality(); renderFilterSummary(); renderNodes(); updateNodesHash(); });
 el("filter-streak").addEventListener("change", e => { minStreak = Number(e.target.value) || 0; pageLimit = PAGE_SIZE; renderFilterSummary(); renderNodes(); updateNodesHash(); });
 el("filter-estmax").addEventListener("change", e => { minEst = Number(e.target.value) || 0; pageLimit = PAGE_SIZE; renderFilterSummary(); renderNodes(); updateNodesHash(); });
+if (el("filter-unlock")) el("filter-unlock").addEventListener("change", e => { activeUnlock = e.target.value || ""; pageLimit = PAGE_SIZE; renderQuality(); renderFilterSummary(); renderNodes(); updateNodesHash(); });
+if (el("filter-speed")) el("filter-speed").addEventListener("change", e => { minSpeed = Number(e.target.value) || 0; pageLimit = PAGE_SIZE; renderFilterSummary(); renderNodes(); updateNodesHash(); });
 el("filter-fav").addEventListener("change", e => { favOnly = e.target.checked; pageLimit = PAGE_SIZE; renderFilterSummary(); renderNodes(); updateNodesHash(); });
 el("sort").addEventListener("change", e => { sortMode = e.target.value; pageLimit = PAGE_SIZE; renderNodes(); updateNodesHash(); });
 el("check-grade").addEventListener("change", e => { checkGrade = e.target.value || ""; checkLimit = CHECK_PAGE_SIZE; renderCheck(); updateCheckHash(); });
@@ -3027,6 +3299,9 @@ el("ip-run").addEventListener("click", runIpCheck);
 el("ip-compare").addEventListener("change", () => { if (ipState) renderIpResult(); });
 el("fmt-copy-stable").addEventListener("click", () => copyText(STABLE_URL, "稳定优先订阅地址已复制", "稳定优先：" + STABLE_URL));
 el("fmt-copy-pure").addEventListener("click", () => copyText(PURE_URL, "纯净优先订阅地址已复制", "纯净优先：" + PURE_URL));
+el("fmt-copy-ai").addEventListener("click", () => copyText(AI_URL, "AI 全通订阅地址已复制", "AI 全通：" + AI_URL));
+el("fmt-copy-media").addEventListener("click", () => copyText(MEDIA_URL, "流媒体全通订阅地址已复制", "流媒体全通：" + MEDIA_URL));
+el("fmt-copy-shadowrocket").addEventListener("click", () => copyText(SHADOWROCKET_URL, "Shadowrocket 订阅地址已复制", "Shadowrocket：" + SHADOWROCKET_URL));
 el("fmt-copy-lite").addEventListener("click", () => copyText(LITE_URL, "轻量订阅地址已复制", "轻量订阅：" + LITE_URL));
 el("fmt-copy-v2ray").addEventListener("click", () => copyText(V2RAY_URL, "通用订阅地址已复制", "通用订阅：" + V2RAY_URL));
 el("fmt-copy-singbox").addEventListener("click", () => copyText(SINGBOX_URL, "sing-box 配置地址已复制", "sing-box 配置：" + SINGBOX_URL));
@@ -3093,6 +3368,7 @@ window.addEventListener("hashchange", applyView);
 
 applyView();
 render();
+renderExtraFormats();
 setInterval(updateFreshness, 30000);
 setInterval(() => { if (!document.hidden) reloadData(false); }, 300000);
 </script>

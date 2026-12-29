@@ -1,0 +1,28 @@
+# beck-8/subs-check 审计
+
+- 仓库：https://github.com/beck-8/subs-check
+- Commit：`910c90d`
+- 许可证：GPL-3.0（只学习设计与行为，不复制代码）
+- 定位：单二进制订阅检测/转换工具，内嵌 Web 控制面板和 Sub-Store。
+
+## 主要能力
+
+- 订阅合并、节点去重、存活检测、下载测速、流媒体解锁、节点重命名、任意格式订阅转换；
+- 支持 `config.yaml` 配置过滤正则、并发数、测速地址、历史节点保留（`keep-days`）、自定义 DNS、IPv6、通知渠道（Apprise）；
+- 平台探测：OpenAI（cookies + iOS client 双通过区分 GPT⁺ / GPT）、Netflix（Fast.com + title 探测区分全解锁/仅自制剧/封禁）、Disney+、YouTube Premium、Gemini、Claude、Spotify、TikTok、IP 风险；
+- 历史节点保存：保留最近 N 天可用节点，下次重新参与检测（过期的历史文件自动清理）。
+
+## NodePulse 已吸收（v0.13.0）
+
+- 平台解锁检测升级为实际访问判定，记录每平台 `level` 与 `region`，区分 ChatGPT 全解锁/仅 Web、Netflix 全解锁/仅自制剧；
+- 新增单连接下载测速（1.5MB 截断，写入 `speed_kbps`），页面展示并支持按速度筛选/排序；
+- 新增 AI 全通 / 流媒体全通子集订阅 `clash-ai.yaml`、`clash-media.yaml`；
+- 质量汇总新增 `quality.unlock` 各平台可用/全解锁/部分解锁计数，页面新增「平台解锁检测」面板与解锁筛选；
+- 节点卡片/弹窗展示解锁标签与详情；场景「AI 全通」「看流媒体」升级为按解锁结果判断（旧快照自动回退服务连通）。
+
+## 不采用 / 暂缓
+
+- Go 单二进制与内嵌 Web 管理后台：NodePulse 坚持无账户系统的静态站 + GitHub Actions；
+- Apprise 100+ 通知渠道、Gist/WebDAV/S3/R2 多种保存后端：当前发布链路是 Cloudflare Pages，不需要额外保存层；
+- `keep-days` 历史候选重新入队：NodePulse 已有 48 轮节点级存活历史，候选池已覆盖 370+ 源，暂缓单独落盘历史候选池；
+- 源码为 GPL-3.0，不复制任何实现代码。
