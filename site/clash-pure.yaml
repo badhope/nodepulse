@@ -1,6 +1,6 @@
 # NodePulse 纯净优先订阅（纯净度 B 级及以上，≥ 60 分）
-# 生成时间: 2026-12-30T05:15:38+08:00
-# 节点: 79 个，覆盖 37 个地区
+# 生成时间: 2026-12-30T06:18:33+08:00
+# 节点: 81 个，覆盖 35 个地区
 # 策略组: PROXY(手动) / AUTO(自动测速) / 各地区分组
 # 来源: 公开订阅源（GitHub + 非 GitHub 网站/每日文章）；公共节点不要登录敏感账号、不要输入密码/验证码/绑卡。
 mixed-port: 7890
@@ -12,38 +12,175 @@ ipv6: false
 unified-delay: true
 tcp-concurrent: true
 proxies:
-- name: US-02
-  type: hysteria2
-  server: 129.153.220.80
-  port: 443
-  password: a1af96a453698e684a4837a5112cb1b2
-  sni: 129.153.220.80
-  skip-cert-verify: true
-- name: US-03
-  network: ws
-  port: 52709
-  server: 129.146.20.52
-  tls: false
-  type: vless
-  uuid: 53f28446-c866-4e3a-ba8e-be9e888d90a8
-  ws-opts:
-    headers:
-      Host: 129.146.20.52
-    path: /
-  udp: true
 - name: US-01
-  type: hysteria2
-  server: 129.153.202.120
   port: 443
-  password: 7afc60e328294e377a62701d4678e4d0
-  sni: maps.google.com
+  server: 172.64.68.89
   skip-cert-verify: true
-- name: US-17
+  tls: true
+  type: http
+  udp: true
+- name: US-02
+  password: ''
+  port: 443
+  server: 172.64.69.89
+  skip-cert-verify: true
+  sub_tag: K001-260618
+  tls: true
+  type: http
+  username: ''
+  udp: true
+- name: US-04
+  cipher: aes-256-gcm
+  password: ZRpgaBeGxtENIXgvhpkZBKz9GnWRS2dYcx9O+a2iwN4=
+  port: 19999
+  server: 23.154.136.86
+  sub_tag: A001-260618
+  type: ss
+  udp: true
+- name: US-08
   type: vless
-  server: 50.3.39.52
+  server: 5.161.18.186
+  port: 443
+  uuid: 3c86ce8d-764e-4268-8271-2b6315919a4c
+  udp: true
+  flow: xtls-rprx-vision
+  tls: true
+  servername: www.ya.ru
+  client-fingerprint: firefox
+  reality-opts:
+    public-key: TIsfOQUxVJdRqqUCH9v_8G2lVHH59z99BjMrjgfFj1M
+    short-id: 82ac653a007b1ae8
+- client-fingerprint: firefox
+  name: US-12
+  network: raw
+  port: 443
+  reality-opts:
+    public-key: LnZaCOjY8aYSxSHKUiXzZ7gOZPbl4QqDFsJ9KELcQC4
+    short-id: bec997b2f7
+  server: 5.161.16.83
+  sub_tag: A004-260618
+  tls: true
+  type: vless
+  udp: true
+  uuid: d2147855-9cea-445e-9e04-16e29f5cdbdb
+  xudp: true
+  packet-encoding: xudp
+  servername: www.oracle.com
+- client-fingerprint: firefox
+  flow: xtls-rprx-vision
+  name: US-13
+  network: raw
+  port: 443
+  reality-opts:
+    public-key: IYPQm99cxRVVB_mrSBDHwfcuuCLBN0VtBmVf7Ad8Gjk
+    short-id: f79125b987dc2e81
+  server: 5.161.29.23
+  sub_tag: A004-260618
+  tls: true
+  type: vless
+  udp: true
+  uuid: cdb5ab76-8610-45d9-b22d-dbb351e2b135
+  xudp: true
+  packet-encoding: xudp
+  servername: www.python.org
+- type: wireguard
+  name: US-20
+  server: 8.6.112.164
+  port: 7103
+  private-key: CB6JGaWCqut63V4Tw8sdGrUu66JsV9j00dtkb+w3vFE=
+  udp: true
+  public-key: bmXOC+F1FxEMF9dyiK2H5/1SUtzH0JuVo51h2wPfgyo=
+  ip: 172.16.0.2/32
+  ipv6: 2606:4700:110:8826:d8de:d9ef:f279:f44b/128
+  mtu: 1280
+- name: CA-08
+  server: 66.70.179.198
+  port: 8445
+  udp: true
+  type: hysteria2
+  password: capadm0121188a:7GwCxrA3X6hhmf5ivbcHqNUl
+  sni: vpn.local
+  skip-cert-verify: true
+  obfs: salamander
+  obfs-password: KCxd7iT2uwrrWvLM
+- client-fingerprint: firefox
+  flow: xtls-rprx-vision
+  name: CA-01
+  network: tcp
+  port: 443
+  reality-opts:
+    public-key: uTmb-ytXsx8p0fkBz7A76SHpWk7_oVutIA4LGTE8BQk
+    short-id: f98843107912e782
+  server: 209.200.246.148
+  sub_tag: A004-260618
+  tls: true
+  type: vless
+  udp: true
+  uuid: ca52e2b6-fb9f-4dac-b6dc-49da9923f251
+  xudp: true
+  packet-encoding: xudp
+  servername: www.cloudflare.com
+- name: CA-02
+  port: 443
+  server: 142.44.210.129
+  skip-cert-verify: true
+  tls: true
+  type: http
+  udp: true
+- name: CA-04
+  obfs: salamander
+  obfs-password: KCxd7iT2uwrrWvLM
+  password: capadm0121188a:7GwCxrA3X6hhmf5ivbcHqNUl
+  port: 8444
+  server: 66.70.179.198
+  skip-cert-verify: true
+  sni: vpn.local
+  sub_tag: R002-260618
+  type: hysteria2
+  x-toolall-mihomo: true
+  udp: true
+- name: CA-07
+  type: hysteria2
+  server: 66.70.179.198
+  port: 8446
+  password: capadm0121188a:7GwCxrA3X6hhmf5ivbcHqNUl
+  sni: vpn.local
+  skip-cert-verify: true
+  obfs: salamander
+  obfs-password: KCxd7iT2uwrrWvLM
+- name: CA-16
+  server: 178.93.212.99
+  type: ss
+  country: "\U0001F1FA\U0001F1E6UA"
+  port: 19999
+  password: ZRpgaBeGxtENIXgvhpkZBKz9GnWRS2dYcx9O+a2iwN4=
+  cipher: aes-256-gcm
+- name: CA-17
+  server: 178.93.212.135
+  type: ss
+  country: "\U0001F1FA\U0001F1E6UA"
+  port: 19999
+  password: ZRpgaBeGxtENIXgvhpkZBKz9GnWRS2dYcx9O+a2iwN4=
+  cipher: aes-256-gcm
+- name: CA-15
+  server: 178.93.212.18
+  type: ss
+  country: "\U0001F1FA\U0001F1E6UA"
+  port: 19999
+  password: ZRpgaBeGxtENIXgvhpkZBKz9GnWRS2dYcx9O+a2iwN4=
+  cipher: aes-256-gcm
+- name: CA-13
+  server: 178.93.212.234
+  type: ss
+  country: "\U0001F1FA\U0001F1E6UA"
+  port: 19999
+  password: ZRpgaBeGxtENIXgvhpkZBKz9GnWRS2dYcx9O+a2iwN4=
+  cipher: aes-256-gcm
+- name: CA-20
+  type: vless
+  server: 178.93.212.52
   port: 52014
   uuid: 652c1a22-1b2a-42f0-8b01-16de5ca99da3
-  udp: true
   flow: xtls-rprx-vision
   tls: true
   servername: cloudflare.com
@@ -51,222 +188,75 @@ proxies:
   reality-opts:
     public-key: JUkCK2CiHZ92Em3r49FEwQ8HXflDOnPXYWnrSmDG22s
     short-id: d4b7e8c1a9f2b3e5
-- ip: 172.16.0.2/32
-  ipv6: 2606:4700:110:8e4e:939b:b987:39aa:c46c/128
-  mtu: 1280
-  name: CN-05
-  port: 928
-  private-key: OEysS/3kryZt7O/RobQFlmPatDWuUl9bwef0IoMX/Uo=
-  public-key: bmXOC+F1FxEMF9dyiK2H5/1SUtzH0JuVo51h2wPfgyo=
-  reserved:
-  - 0
-  - 0
-  - 0
-  server: 8.6.112.23
-  type: wireguard
-  udp: true
-- name: MX-12
-  alterId: 0
-  cipher: auto
-  network: tcp
-  port: 1270
-  server: 151.242.20.17
-  skip-cert-verify: false
-  sub_tag: K001-260618
-  tls: true
-  type: vmess
-  udp: true
-  uuid: 5c040f1d-45db-43bd-8d46-e4950e433735
-  xudp: true
-  packet-encoding: xudp
-  servername: xmfhlpy.com
-- client-fingerprint: random
-  flow: xtls-rprx-vision
-  name: MX-13
-  network: tcp
-  port: 52014
-  reality-opts:
-    public-key: JUkCK2CiHZ92Em3r49FEwQ8HXflDOnPXYWnrSmDG22s
-    short-id: d4b7e8c1a9f2b3e5
-  server: 151.242.20.16
-  sub_tag: M003-260806
-  tls: true
-  type: vless
-  udp: true
-  uuid: 652c1a22-1b2a-42f0-8b01-16de5ca99da3
-  xudp: true
-  packet-encoding: xudp
-  servername: cloudflare.com
-- name: MX-10
-  cipher: aes-256-gcm
-  password: ZRpgaBeGxtENIXgvhpkZBKz9GnWRS2dYcx9O+a2iwN4=
-  port: 19999
-  server: 151.242.20.18
-  sub_tag: A004-260618
-  type: ss
-  udp: true
-- name: CA-03
-  type: vmess
-  server: 178.93.212.233
-  port: 1270
-  uuid: 5c040f1d-45db-43bd-8d46-e4950e433735
-  alterId: 0
-  cipher: none
-  tls: true
-  servername: xmfhlpy.com
-- name: CA-01
-  server: 178.93.212.81
+- name: CA-11
+  server: 178.93.212.198
   type: ss
   country: "\U0001F1FA\U0001F1E6UA"
   port: 19999
   password: ZRpgaBeGxtENIXgvhpkZBKz9GnWRS2dYcx9O+a2iwN4=
   cipher: aes-256-gcm
-- name: CA-07
+- name: CA-05
   type: vless
-  server: 178.93.212.178
+  server: 79.141.167.137
+  port: 443
+  uuid: f04d31ee-b6f8-41e3-9465-d91d5713f68d
+  flow: xtls-rprx-vision
+  tls: true
+  servername: www.ubuntu.com
+  client-fingerprint: chrome
+  reality-opts:
+    public-key: IB0cimaWIrzQla0Lz2jPyQQkoSx7d99kU5TxMroOqVg
+    short-id: 52b943d92ae0740f
+- type: ss
+  name: MX-09
+  server: 151.242.20.18
+  port: 19999
+  password: ZRpgaBeGxtENIXgvhpkZBKz9GnWRS2dYcx9O+a2iwN4=
+  cipher: aes-256-gcm
+  udp: true
+  tls: false
+  skip-cert-verify: false
+- name: MX-20
+  server: 151.242.20.17
+  type: vmess
+  country: "\U0001F1EE\U0001F1F7IR"
+  port: 1270
+  uuid: 5c040f1d-45db-43bd-8d46-e4950e433735
+  alterId: 0
+  cipher: auto
+  network: tcp
+  http-opts: {}
+  h2-opts: {}
+  tls: true
+  skip-cert-verify: true
+- name: MX-18
+  type: vless
+  server: 151.242.20.16
   port: 52014
   uuid: 652c1a22-1b2a-42f0-8b01-16de5ca99da3
-  udp: true
   flow: xtls-rprx-vision
+  packet-encoding: xudp
   tls: true
   servername: cloudflare.com
   client-fingerprint: random
   reality-opts:
     public-key: JUkCK2CiHZ92Em3r49FEwQ8HXflDOnPXYWnrSmDG22s
     short-id: d4b7e8c1a9f2b3e5
-- alterId: 0
+- name: MX-10
+  alterId: 0
   cipher: auto
   network: tcp
-  port: 1270
-  server: 178.93.212.188
-  skip-cert-verify: true
-  tls: true
-  type: vmess
-  uuid: 5c040f1d-45db-43bd-8d46-e4950e433735
-  name: CA-05
-- name: CA-11
-  type: ss
-  server: 178.93.212.198
-  port: 19999
-  skip-cert-verify: true
-  udp: true
-  password: ZRpgaBeGxtENIXgvhpkZBKz9GnWRS2dYcx9O+a2iwN4=
-  cipher: aes-256-gcm
-- name: CA-02
-  server: 178.93.212.180
-  type: ss
-  country: "\U0001F1FA\U0001F1E6UA"
-  port: 19999
-  password: ZRpgaBeGxtENIXgvhpkZBKz9GnWRS2dYcx9O+a2iwN4=
-  cipher: aes-256-gcm
-- name: CA-10
-  type: ss
-  server: 178.93.212.117
-  port: 19999
-  skip-cert-verify: true
-  udp: true
-  password: ZRpgaBeGxtENIXgvhpkZBKz9GnWRS2dYcx9O+a2iwN4=
-  cipher: aes-256-gcm
-- name: CA-12
-  server: 158.173.16.9
-  type: ss
-  country: "\U0001F1E9\U0001F1F0DK"
-  port: 19999
-  password: ZRpgaBeGxtENIXgvhpkZBKz9GnWRS2dYcx9O+a2iwN4=
-  cipher: aes-256-gcm
-- name: JP-13
-  type: vless
-  server: 31.76.91.98
-  port: 443
-  uuid: 7072eeba-94fd-4fb3-92f2-a4506dd84cd8
-  tls: true
-  servername: fuji.etherhub.cc
-  client-fingerprint: chrome
-  flow: xtls-rprx-vision
-  network: tcp
-  reality-opts:
-    public-key: ejx56dFtS4LK_Th6HSLFFdm7v7zqRpv8KfjrWAw4Sjg
-    short-id: bd6f67b6b2152b45
-  udp: true
-- name: JP-16
-  type: vmess
-  server: 82.47.148.33
   port: 11371
-  uuid: 5c040f1d-45db-43bd-8d46-e4950e433735
-  cipher: auto
-  alterId: 0
+  server: 151.242.20.15
+  skip-cert-verify: false
+  sub_tag: A001-260618
   tls: true
-  servername: xmfhlpy.com
-  skip-cert-verify: true
-  network: tcp
-  udp: true
-- name: JP-19
-  server: fuji.etherhub.cc
-  port: 443
-  udp: true
-  type: vless
-  network: tcp
-  uuid: 7072eeba-94fd-4fb3-92f2-a4506dd84cd8
-  flow: xtls-rprx-vision
-  tls: true
-  servername: fuji.etherhub.cc
-  client-fingerprint: qq
-  reality-opts:
-    public-key: ejx56dFtS4LK_Th6HSLFFdm7v7zqRpv8KfjrWAw4Sjg
-    short-id: bd6f67b6b2152b45
-- name: JP-10
   type: vmess
-  server: 82.47.148.8
-  port: 1270
+  udp: true
   uuid: 5c040f1d-45db-43bd-8d46-e4950e433735
-  alterId: 0
-  cipher: auto
-  tls: true
+  xudp: true
+  packet-encoding: xudp
   servername: xmfhlpy.com
-- name: JP-05
-  type: vless
-  server: 82.47.148.34
-  port: 52014
-  uuid: 652c1a22-1b2a-42f0-8b01-16de5ca99da3
-  udp: true
-  flow: xtls-rprx-vision
-  tls: true
-  servername: cloudflare.com
-  client-fingerprint: chrome
-  reality-opts:
-    public-key: JUkCK2CiHZ92Em3r49FEwQ8HXflDOnPXYWnrSmDG22s
-    short-id: d4b7e8c1a9f2b3e5
-- name: JP-04
-  cipher: aes-256-gcm
-  password: ZRpgaBeGxtENIXgvhpkZBKz9GnWRS2dYcx9O+a2iwN4=
-  port: 19999
-  server: 82.47.148.9
-  sub_tag: A004-260618
-  type: ss
-  udp: true
-- name: JP-15
-  type: vmess
-  server: 163.8.44.17
-  port: 1270
-  uuid: 5c040f1d-45db-43bd-8d46-e4950e433735
-  cipher: auto
-  alterId: 0
-  tls: true
-  servername: ''
-  skip-cert-verify: true
-  network: tcp
-  udp: true
-- name: JP-18
-  type: vmess
-  server: 82.47.148.35
-  port: 1270
-  udp: true
-  uuid: 5c040f1d-45db-43bd-8d46-e4950e433735
-  alterId: 0
-  cipher: auto
-  tls: true
-  servername: xmfhlpy.com
-  skip-cert-verify: true
 - name: IE-01
   type: ss
   server: 68.219.212.137
@@ -280,36 +270,13 @@ proxies:
   uuid: 3ef6bee2-dfba-4f2f-8248-885178ac17e4
   tls: true
   servername: aws95-03d6.ir-learn.com
+  skip-cert-verify: false
   alpn:
   - http/1.1
   client-fingerprint: chrome
   network: ws
   ws-opts:
-    path: /Cpanel/Api/Logs/key=5kap2udvc1mknx3k3idr8b2qftfu9tt4yf34tfjwj1ywglwzftk3r3yotu1sstbv
-    headers:
-      Host: aws95-03d6.ir-learn.com
-- name: FR-03
-  type: vless
-  server: 51.158.54.192
-  port: 5510
-  uuid: 859b7d71-a9fc-4234-8e03-42eb876a170a
-  network: tcp
-  flow: xtls-rprx-vision
-  servername: asperioresaz.biz
-  client-fingerprint: chrome
-  udp: true
-  tls: true
-  reality-opts:
-    public-key: jGmjU0vrRXCnIwn0rVatYKf5ihWZhMvqidp2ceY1QAM
-    short-id: 8c01e365
-- name: FR-07
-  type: http
-  server: 103.82.101.43
-  port: 443
-  udp: true
-  tls: true
-  sni: 76d1d3ecadca44efa2339867d7dfc9a1-8e928736d0f8dbdc.apache-iv.com
-  skip-cert-verify: true
+    path: /Cpanel/Api/Logs/key=5kap2udvc1mknx3k3idr8b2qftfu9tt4yf34tfjwj1ywglwzftk3r3yotu1sstbv?ed#Telegram---PLANB_NET---PLANB_NET---PLANB_NET---PLANB_NET
 - name: GB-01
   server: 158.173.134.9
   type: ss
@@ -317,96 +284,120 @@ proxies:
   port: 19999
   password: ZRpgaBeGxtENIXgvhpkZBKz9GnWRS2dYcx9O+a2iwN4=
   cipher: aes-256-gcm
-- name: NL-12
-  cipher: aes-128-cfb
-  password: shadowsocks
-  port: 443
-  server: 109.201.152.181
+- name: GB-04
   type: ss
+  server: 198.244.212.134
+  port: 19999
+  cipher: aes-256-gcm
+  password: ZRpgaBeGxtENIXgvhpkZBKz9GnWRS2dYcx9O+a2iwN4=
   udp: true
-  _source: clashnode.cc
-- name: FR-04
-  type: http
-  server: 103.82.101.44
-  port: 443
-  udp: true
-  tls: true
-  sni: f3a61d8406d537345747f99f8a281007-3f754ed5da1bba09.apache-iv.com
-  skip-cert-verify: true
-- name: NL-03
-  server: 51.158.203.6
-  port: 9149
-  type: vless
-  uuid: 859b7d71-a9fc-4234-8e03-42eb876a170a
-  tls: true
-  flow: xtls-rprx-vision
-  reality-opts:
-    public-key: jGmjU0vrRXCnIwn0rVatYKf5ihWZhMvqidp2ceY1QAM
-    short-id: 8c01e365
-  servername: estwl.nl
-  client-fingerprint: chrome
-  network: tcp
-  udp: true
-- name: NL-09
-  type: http
-  server: 185.246.153.42
-  port: 443
-  udp: true
-  tls: true
-  sni: 482c8436a1f7c908b48a1757abb5dd79-3791fb4df2db250b.apache-iv.com
-  skip-cert-verify: true
-- type: vless
-  name: FR-08
-  server: 51.159.222.34
-  port: 8620
-  uuid: 859b7d71-a9fc-4234-8e03-42eb876a170a
-  udp: true
-  flow: xtls-rprx-vision
-  tls: true
-  skip-cert-verify: false
-  servername: nongm.com
-  client-fingerprint: chrome
-  reality-opts:
-    public-key: jGmjU0vrRXCnIwn0rVatYKf5ihWZhMvqidp2ceY1QAM
-    short-id: 8c01e365
-  network: tcp
 - name: FR-02
-  type: hysteria2
-  server: 62.210.7.139
-  port: 60111
-  password: github.com/Alvin9999-newpac/fanqiang
-  sni: bing.com
+  port: 443
+  server: 103.82.101.43
   skip-cert-verify: true
-- client-fingerprint: chrome
-  flow: xtls-rprx-vision
-  http-opts:
-    headers: {}
-    path:
-    - /
-  name: FR-05
-  network: tcp
-  port: 23576
-  reality-opts:
-    public-key: 1y5h2FGWKXTJ9xLPCqPo6Mw7RxoZzh6fGkEQKNxpZ3s
-    short-id: "01"
-  server: 62.210.91.10
+  sni: 76d1d3ecadca44efa2339867d7dfc9a1-8e928736d0f8dbdc.apache-iv.com
   tls: true
+  type: http
+- name: GB-09
   type: vless
+  server: 57.129.131.200
+  port: 4443
+  skip-cert-verify: true
   udp: true
-  uuid: 48ff2b70-e180-582f-8866-d9a2edeed5f5
-  xudp: true
-  servername: fuck.rkn
-- name: NL-11
+  uuid: d300b913-0df9-47f9-a3eb-fec6bb879872
+  tls: false
+- name: FR-01
+  port: 443
+  server: 103.82.101.44
+  skip-cert-verify: true
+  sni: f3a61d8406d537345747f99f8a281007-3f754ed5da1bba09.apache-iv.com
+  sub_tag: R002-260618
+  tls: true
+  type: http
+  udp: true
+  x-toolall-mihomo: true
+- name: IE-03
+  type: vless
+  server: 149.33.28.231
+  port: 443
+  uuid: c2b8afb8-4421-4dd6-acc4-4000d6a9378d
+  udp: true
+  flow: xtls-rprx-vision
+  tls: true
+  servername: www.ubuntu.com
+  client-fingerprint: chrome
+  reality-opts:
+    public-key: eySQ9gQm-PivYVMlgvYkU46HSN4wBIGlbaEjh9RI9TU
+    short-id: 6a6680c01e3f601a
+- name: NL-07
   type: hysteria2
   server: 147.45.149.88
   port: 8443
-  udp: true
   password: NL2026hy
   sni: nl.nobelchat.ru
   obfs: salamander
   obfs-password: SalamanderNL2026
-- name: FR-01
-  server: 62.210.91.2
+- name: FR-07
+  type: vless
+  server: 15.224.250.59
+  port: 443
+  uuid: 7122b26b-d44f-4013-84c7-be94e324dea7
+  udp: true
+  tls: true
+  servername: aws96-2b5b.ir-learn.com
+  client-fingerprint: chrome
+  alpn:
+  - http/1.1
+  network: ws
+  ws-opts:
+    path: /Cpanel/Api/Logs/key=t3btdn8ivej77va5rf87uvm7zrp8vs5k42tdprssm14wd0qv7uvfanc21pkcc17m
+- name: FR-06
+  type: ss
+  server: 178.92.58.54
+  port: 19999
+  cipher: aes-256-gcm
+  password: ZRpgaBeGxtENIXgvhpkZBKz9GnWRS2dYcx9O+a2iwN4=
+  udp: true
+- name: NL-19
+  server: 50.7.41.78
+  port: 443
+  type: vless
+  uuid: b8268b48-dc57-44b7-9c27-c1baa65329af
+  tls: true
+  reality-opts:
+    public-key: 7eBcYafWQgihIs2N94IwsLESV3GKZvS-ODPduBx5mAM
+    short-id: b89bbfb5ea84da89
+  servername: cloudflarestatus.com
+  client-fingerprint: chrome
+  network: xhttp
+  xhttp-opts:
+    path: /account/verify
+    host: cloudflarestatus.com
+  udp: true
+- name: NL-15
+  server: 109.201.152.181
+  port: 443
+  type: ss
+  cipher: aes-128-cfb
+  password: shadowsocks
+  delay: 2334
+- name: NL-17
+  password: ''
+  port: 443
+  server: 89.150.35.94
+  skip-cert-verify: true
+  tls: true
+  type: http
+  username: ''
+  udp: true
+- cipher: aes-256-gcm
+  name: DE-01
+  password: ZRpgaBeGxtENIXgvhpkZBKz9GnWRS2dYcx9O+a2iwN4=
+  port: 19999
+  server: 158.173.196.73
+  type: ss
+- name: NL-10
+  server: 51.158.206.26
   port: 23576
   type: vless
   uuid: 48ff2b70-e180-582f-8866-d9a2edeed5f5
@@ -417,166 +408,173 @@ proxies:
   reality-opts:
     public-key: 1y5h2FGWKXTJ9xLPCqPo6Mw7RxoZzh6fGkEQKNxpZ3s
     short-id: "01"
-    support-x25519mlkem768: true
   client-fingerprint: chrome
   network: tcp
-- name: FR-06
-  server: 51.159.221.203
-  port: 6105
+- name: NL-01
   type: vless
-  uuid: 859b7d71-a9fc-4234-8e03-42eb876a170a
+  server: germanyhetz.onlineblog.ir
+  port: 443
+  uuid: 05b8bddf-ff28-4504-b12a-33df21f52319
+  udp: true
+  tls: true
+  servername: germanyhetz.onlineblog.ir
+  client-fingerprint: chrome
+  network: ws
+  ws-opts:
+    path: /
+    v2ray-http-upgrade: true
+- down: ''
+  name: NL-03
+  password: d4ca9415f0eac7897472e1e5b86d2e96
+  port: 443
+  server: promo.betust.net
+  skip-cert-verify: true
+  sni: 127.0.0.1
+  sub_tag: M003-260806
+  type: hysteria2
+  up: ''
+  udp: true
+  client-fingerprint: chrome
+- password: "null"
+  port: 443
+  server: 185.140.209.235
+  skip-cert-verify: true
+  tls: true
+  type: http
+  username: "null"
+  name: NL-18
+- name: DK-01
+  server: 109.176.202.7
+  port: 443
+  type: vless
+  uuid: 7f116341-0109-4266-875b-828176e74040
+  tls: true
+  udp: true
+  sni: id-nl-01.mintrocket.org
+  servername: id-nl-01.mintrocket.org
+  flow: xtls-rprx-vision
+  client-fingerprint: firefox
+  network: tcp
+  reality-opts:
+    public-key: XU7da9vkBex4TUPo1d-ctFY_N6zouBiCRnbnUK82i3Q
+    short-id: fee1f986a72444db
+- name: NL-08
+  server: 95.155.131.43
+  port: 52014
+  type: vless
+  uuid: 652c1a22-1b2a-42f0-8b01-16de5ca99da3
   udp: true
   tls: true
   flow: xtls-rprx-vision
-  servername: impeditub.biz
+  servername: cloudflare.com
   reality-opts:
-    public-key: jGmjU0vrRXCnIwn0rVatYKf5ihWZhMvqidp2ceY1QAM
-    short-id: 8c01e365
+    public-key: JUkCK2CiHZ92Em3r49FEwQ8HXflDOnPXYWnrSmDG22s
+    short-id: d4b7e8c1a9f2b3e5
     support-x25519mlkem768: true
   client-fingerprint: chrome
   network: tcp
+- password: freeuser1
+  port: 9251
+  server: nl202.freeconnect.link
+  tls: true
+  type: http
+  username: freeuser1
+  name: NL-06
 - name: EC-01
   type: http
-  server: 177.234.217.83
-  port: 999
+  server: 45.186.6.104
+  port: 3128
+- name: BE-01
+  type: vless
+  server: 82.152.192.16
+  port: 52014
+  uuid: 652c1a22-1b2a-42f0-8b01-16de5ca99da3
+  flow: xtls-rprx-vision
+  packet-encoding: xudp
+  tls: true
+  servername: cloudflare.com
+  client-fingerprint: random
+  reality-opts:
+    public-key: JUkCK2CiHZ92Em3r49FEwQ8HXflDOnPXYWnrSmDG22s
+    short-id: d4b7e8c1a9f2b3e5
 - name: CH-02
+  type: ss
+  server: 79.127.184.83
+  port: 19999
   cipher: aes-256-gcm
   password: ZRpgaBeGxtENIXgvhpkZBKz9GnWRS2dYcx9O+a2iwN4=
-  port: 19999
-  server: 79.127.184.118
-  sub_tag: A001-260618
-  type: ss
   udp: true
-- name: PL-01
-  cipher: aes-256-cfb
-  password: tkhHVxxfM2QErBWe
-  port: 9062
-  server: 217.30.10.44
-  sub_tag: A004-260618
-  type: ss
-  udp: true
-  _source: clashnode.cc
-- name: PT-01
-  type: vless
-  server: 188.241.16.211
+- name: CW-01
+  type: http
+  server: 190.112.224.179
   port: 443
-  uuid: 9e5ca10a-8a82-4479-80de-c4f6045ff888
-  network: tcp
-  flow: xtls-rprx-vision
-  servername: www.ubuntu.com
-  udp: true
   tls: true
-  reality-opts:
-    public-key: LlFiL8hk33yWWUgW_mTrTizRE4VD4TQV8sKuRXiIYB4
-    short-id: 737ab3e088bc33c4
-  client-fingerprint: chrome
+  skip-cert-verify: true
+  udp: true
 - cipher: aes-256-cfb
-  name: PL-02
+  name: PL-01
   password: 7heRqkPG3hg4UnRm
   port: 9099
   server: 217.30.10.44
   type: ss
   udp: true
-- name: TW-01
-  type: vless
-  server: 156.245.236.104
-  port: 59317
-  uuid: adac6223-170c-4f1c-8f52-88e5b4020673
-  network: ws
-  ws-opts:
-    path: /adac6223
-- name: SE-02
-  type: vless
-  server: 144.31.179.119
-  port: 443
-  uuid: 250452e6-803f-46f8-b6ab-8859106bcd8b
-  flow: xtls-rprx-vision
-  network: tcp
-  tls: true
-  servername: api.orechkin.store
-  skip-cert-verify: false
-  client-fingerprint: firefox
-  reality-opts:
-    public-key: Zrh8lk7L4wkWip7j92LIEjnymNQJpyolDl_9-CqPtUk
-    short-id: a010989006a71b7d
-- name: CN-04
-  type: wireguard
-  server: 162.159.195.208
-  port: 878
-  ip: 172.16.0.2
-  ipv6: 2606:4700:110:8825:64b0:3d4:5876:792e
-  private-key: 6CSr5quzOk+tfHj8azg0vhqFDUnfA6ycVGvP+9g71lI=
-  public-key: bmXOC+F1FxEMF9dyiK2H5/1SUtzH0JuVo51h2wPfgyo=
-  reserved:
-  - 87
-  - 92
-  - 186
-  mtu: 1280
-  persistent-keepalive: 25
-  remote-dns-resolve: true
-  dns:
-  - 1.1.1.1
-  - 1.0.0.1
-  udp: true
-- name: SK-02
+- name: IT-02
   type: vmess
-  server: 217.79.119.67
-  port: 1270
+  server: 185.164.175.33
+  port: 11371
   uuid: 5c040f1d-45db-43bd-8d46-e4950e433735
   alterId: 0
   cipher: auto
   udp: true
   tls: true
-  servername: xmfhlpy.com
-- name: KR-01
+  skip-cert-verify: true
+  servername: 185.164.175.33
+- name: PT-01
   type: vless
-  server: 141.164.34.105
-  port: 8443
-  uuid: 652c1a22-1b2a-42f0-8b01-16de5ca99da3
-  udp: true
+  server: 188.241.16.211
+  port: 443
+  uuid: 9e5ca10a-8a82-4479-80de-c4f6045ff888
   flow: xtls-rprx-vision
   tls: true
-  servername: adfstat.yandex.ru
-  client-fingerprint: chrome
+  servername: www.ubuntu.com
+  client-fingerprint: firefox
   reality-opts:
-    public-key: JUkCK2CiHZ92Em3r49FEwQ8HXflDOnPXYWnrSmDG22s
-    short-id: d4b7e8c1a9f2b3e5
-- ip: 172.16.0.2
-  ipv6: 2606:4700:110:8e4e:939b:b987:39aa:c46c
-  mtu: 1280
-  name: CN-01
-  port: 1180
-  private-key: OEysS/3kryZt7O/RobQFlmPatDWuUl9bwef0IoMX/Uo=
-  public-key: bmXOC+F1FxEMF9dyiK2H5/1SUtzH0JuVo51h2wPfgyo=
-  reserved:
-  - 0
-  - 0
-  - 0
-  server: 8.6.112.246
-  type: wireguard
-  udp: true
-  x-toolall-mihomo: true
-- ip: 172.16.0.2/32
-  ipv6: 2606:4700:110:8e4e:939b:b987:39aa:c46c/128
-  mtu: 1280
-  name: CN-03
-  port: 955
-  private-key: OEysS/3kryZt7O/RobQFlmPatDWuUl9bwef0IoMX/Uo=
-  public-key: bmXOC+F1FxEMF9dyiK2H5/1SUtzH0JuVo51h2wPfgyo=
-  reserved:
-  - 0
-  - 0
-  - 0
-  server: 8.6.112.100
-  type: wireguard
-  udp: true
-- name: SK-01
+    public-key: LlFiL8hk33yWWUgW_mTrTizRE4VD4TQV8sKuRXiIYB4
+    short-id: 737ab3e088bc33c4
+- name: PL-02
+  server: 217.30.10.44
+  port: 9052
   type: ss
-  server: leviko-sk0425.shopingggg.ir
-  port: 19999
-  cipher: aes-256-gcm
-  password: ZRpgaBeGxtENIXgvhpkZBKz9GnWRS2dYcx9O+a2iwN4=
+  cipher: aes-256-cfb
+  password: jt2ekBNc9HuVtm2a
   udp: true
+- name: SE-02
+  server: 138.124.86.230
+  port: 48115
+  type: vless
+  uuid: b2fe1fa4-6a79-4938-a3f4-63b54ae7f16b
+  udp: true
+  tls: true
+  servername: 138-124-86-230.sslip.io
+  client-fingerprint: chrome
+  network: grpc
+  grpc-opts:
+    grpc-service-name: 138-124-86-230-sslip-io
+- name: SE-01
+  type: vless
+  server: 136.148.172.228
+  port: 443
+  uuid: 64f59576-d568-4ef5-a041-83aad7f48f99
+  packet-encoding: xudp
+  tls: true
+  servername: a17658g.se5.h1clayd.shop
+  client-fingerprint: firefox
+  reality-opts:
+    public-key: vXbfx5r_DgRFdZPVVaD1SaP5ZNGx5Izg_xITR1WS1SI
+    short-id: 2dbcb3b09d06e9fc
+  network: grpc
+  grpc-opts:
+    grpc-service-name: 85238ecc0656
 - name: GR-01
   type: vless
   server: 85.90.197.220
@@ -590,125 +588,68 @@ proxies:
     public-key: biNcdU5mywtNw-KyPpLHindBxdEyAolT1WJ26N0b7y4
     short-id: 94acb54627612d43
   client-fingerprint: chrome
-- name: AR-02
-  type: ss
-  server: 149.22.83.129
-  port: 19999
-  cipher: aes-256-gcm
-  password: ZRpgaBeGxtENIXgvhpkZBKz9GnWRS2dYcx9O+a2iwN4=
-  udp: true
-- name: NZ-01
-  type: vmess
-  server: 62.93.164.113
-  port: 1270
-  uuid: 5c040f1d-45db-43bd-8d46-e4950e433735
-  alterId: 0
-  cipher: auto
-  network: tcp
-  tls: true
-  servername: xmfhlpy.com
-  skip-cert-verify: false
-  client-fingerprint: chrome
-  alpn:
-  - h2
-  - http/1.1
-- name: SG-01
-  type: vless
-  server: 217.119.143.18
-  port: 52014
-  uuid: 652c1a22-1b2a-42f0-8b01-16de5ca99da3
-  udp: true
-  flow: xtls-rprx-vision
-  tls: true
-  servername: cloudflare.com
-  client-fingerprint: random
-  reality-opts:
-    public-key: JUkCK2CiHZ92Em3r49FEwQ8HXflDOnPXYWnrSmDG22s
-    short-id: d4b7e8c1a9f2b3e5
-- ip: 172.16.0.2/32
-  ipv6: 2606:4700:110:8e4e:939b:b987:39aa:c46c/128
-  mtu: 1280
-  name: CN-02
-  port: 8742
-  private-key: OEysS/3kryZt7O/RobQFlmPatDWuUl9bwef0IoMX/Uo=
-  public-key: bmXOC+F1FxEMF9dyiK2H5/1SUtzH0JuVo51h2wPfgyo=
-  reserved:
-  - 0
-  - 0
-  - 0
-  server: 8.6.112.207
+- name: MK-01
   type: wireguard
+  ip: 100.80.234.177/32
+  ipv6: 2001:db8:1::1/128
+  private-key: cIq+3tcHVT7gRMl4kIv0WE68ERiTmDtA7rhyHhLJ/mg=
+  server: 185.225.28.52
+  port: 65142
+  public-key: 9J0kA4c4i7N/+6B+3j0zFkDTHocZNsw6eK6+sLZ1qCQ=
+  pre-shared-key: N/gfMZSjvP8mbXfVP2hnD5CX8BkGvOyheJ67mCpD+QQ=
+  allowed-ips:
+  - 0.0.0.0/0
+  - ::/0
+  - 10.0.0.0/8
+  reserved: AAAA
   udp: true
-- name: PT-02
-  type: vmess
-  server: 185.231.233.146
-  port: 1270
-  uuid: 5c040f1d-45db-43bd-8d46-e4950e433735
-  alterId: 0
-  cipher: auto
-  tls: true
-  servername: xmfhlpy.com
-  client-fingerprint: firefox
-- name: VE-02
-  type: http
-  server: 200.59.191.27
-  port: 999
-- name: MY-02
-  type: http
-  server: 58.26.247.226
-  port: 443
-  tls: true
-  skip-cert-verify: true
-  udp: true
-- name: AL-01
-  type: ss
-  server: 130.49.189.158
-  port: 43558
-  cipher: chacha20-ietf-poly1305
-  password: yZiPrr484OdSYcivDUv+UIygwvyW+HQYytKsIgTw9tU=
-- name: PY-01
-  type: http
-  server: 170.245.132.83
-  port: 999
-- name: TH-01
-  password: 4bnDELxq
-  port: 62000
-  server: 131.143.142.68
-  type: socks5
-  username: 91X6zEp7
-- name: TH-02
-  password: KsIJdV2U
-  port: 42000
-  server: 87.81.71.89
-  sub_tag: R002-260618
-  type: socks5
-  username: user9353
-  udp: true
-- name: VN-01
-  type: ss
-  server: 171.244.3.121
-  port: 19999
-  cipher: aes-256-gcm
+  mtu: 1280
+  dns:
+  - 10.255.255.2
+  - 8.8.8.8
+  amnezia-wg-option:
+    jc: 4
+    jmin: 40
+    jmax: 70
+    s1: 0
+    s2: 0
+    h1: 1
+    h2: 2
+    h3: 3
+    h4: 4
+- cipher: aes-256-gcm
+  name: PT-02
   password: ZRpgaBeGxtENIXgvhpkZBKz9GnWRS2dYcx9O+a2iwN4=
-  udp: true
-- name: VN-02
-  server: 146.196.67.231
-  port: 443
-  udp: true
+  port: 19999
+  server: 185.231.233.146
+  type: ss
+- name: EC-02
+  type: http
+  server: 45.185.163.111
+  port: 999
+- cipher: chacha20-ietf-poly1305
+  name: AL-01
+  password: LNc9h/4NA9Q6ZHNeYHoT5X/fR9aoE9KQR1SWhVDHBog=
+  port: 43558
+  server: 130.49.189.158
+  type: ss
+- name: BY-01
+  server: 185.66.68.201
+  port: 8080
   type: vless
-  uuid: 1f0815cc-b9e7-4511-ad27-c01c73fcbf91
-  flow: xtls-rprx-vision
-  tls: true
-  reality-opts:
-    public-key: xzoeT1M64Upr5hikGDMBSLOUDUYVt-GZjkMGb9_yNj0
-    short-id: 602f784758e1b5c1
-  servername: www.ubuntu.com
-  client-fingerprint: chrome
+  uuid: 669b15b9-a618-47a6-ab0b-6210767ba6fd
+  udp: true
+  tls: false
+  network: xhttp
+  xhttp-opts:
+    path: /
+    mode: auto
 - name: BH-01
   type: vless
   server: 38.54.2.249
   port: 443
   uuid: 0c2f6be2-2152-412f-8919-fb6d5ebecb33
+  udp: true
   flow: xtls-rprx-vision
   tls: true
   servername: www.ubuntu.com
@@ -716,47 +657,7 @@ proxies:
   reality-opts:
     public-key: AZtOSag0TsRi6PqB5a8neLmsMZf2i9yRT-CsbTBI0HI
     short-id: 77c67b671efb02c2
-- name: OM-01
-  type: vless
-  server: 38.54.116.85
-  port: 443
-  uuid: 7580c96e-6597-431b-97ae-6fd9e165c2c4
-  network: tcp
-  flow: xtls-rprx-vision
-  servername: www.ubuntu.com
-  client-fingerprint: chrome
-  udp: true
-  tls: true
-  reality-opts:
-    public-key: MwvejApw98risDNwqhXXIR9_REWhoHaAVv9RoLr5s2w
-    short-id: 352359a4d52e0dd0
-- name: ZA-02
-  type: ss
-  server: 102.133.163.175
-  port: 443
-  cipher: chacha20-ietf-poly1305
-  password: dnAWs4XC0mC500Nn
-  udp: true
-- cipher: chacha20-ietf-poly1305
-  name: ZA-01
-  password: aduB9HGxQHjA2SBMRjkHX6
-  port: 443
-  server: 102.37.156.224
-  type: ss
-- name: SA-01
-  type: vless
-  server: 130.94.57.31
-  port: 443
-  uuid: 418e46e0-288d-46d2-9d81-fcc8474ab52c
-  flow: xtls-rprx-vision
-  tls: true
-  servername: www.ubuntu.com
-  skip-cert-verify: true
-  client-fingerprint: chrome
-  reality-opts:
-    public-key: c3LqBd6Y42puabvL9Q3IPxGSwhxUke-Mmn9VqlN3ZSc
-    short-id: e268aaad66c7383e
-- name: MK-01
+- name: MK-02
   server: 94.183.234.245
   port: 443
   udp: true
@@ -768,58 +669,144 @@ proxies:
     public-key: tfFzmbVByvoZxxIEUiHMv22_k0-nQz00L0XjU0bd_Fc
     short-id: 7f1e29593aa94ad1
   servername: www.bing.com
+  client-fingerprint: qq
+- name: OM-01
+  type: vless
+  server: 38.54.116.85
+  port: 443
+  uuid: 7580c96e-6597-431b-97ae-6fd9e165c2c4
+  flow: xtls-rprx-vision
+  tls: true
+  servername: www.ubuntu.com
   client-fingerprint: chrome
-- name: NG-01
-  server: 103.97.91.17
-  port: 2443
+  reality-opts:
+    public-key: MwvejApw98risDNwqhXXIR9_REWhoHaAVv9RoLr5s2w
+    short-id: 352359a4d52e0dd0
+- cipher: chacha20-ietf-poly1305
+  name: ZA-01
+  password: aduB9HGxQHjA2SBMRjkHX6
+  port: 443
+  server: 102.37.156.224
+  type: ss
+- name: ZA-02
+  type: ss
+  server: 102.133.163.175
+  port: 443
+  cipher: chacha20-ietf-poly1305
+  password: dnAWs4XC0mC500Nn
   udp: true
-  type: hysteria2
-  password: b652305a-0c63-4527-8cb3-0ea582076124
-  sni: la.freeguard.org
-  skip-cert-verify: false
+- name: PH-01
+  password: jpmqsctc
+  port: 42000
+  server: 103.18.230.166
+  type: socks5
+  username: um3v8zkl
+- name: HK-02
+  type: vless
+  server: 202.85.53.7
+  port: 48826
+  skip-cert-verify: true
+  udp: true
+  uuid: c190fa36-269d-4de8-9a34-79125242f061
+  network: ws
+  tls: false
+  ws-opts:
+    headers:
+      Host: 202.85.53.7
+    path: /?ed=2560
+  client-fingerprint: chrome
+- name: NZ-01
+  server: 62.93.164.113
+  port: 1270
+  type: vmess
+  uuid: 5c040f1d-45db-43bd-8d46-e4950e433735
+  alterId: 0
+  cipher: auto
+  udp: true
+  tls: true
+  servername: xmfhlpy.com
+  network: tcp
+- name: SG-01
+  type: vmess
+  server: 147.136.86.6
+  port: 11371
+  uuid: 5c040f1d-45db-43bd-8d46-e4950e433735
+  alterId: 0
+  cipher: auto
+  udp: true
+  tls: true
+  skip-cert-verify: true
+  servername: xmfhlpy.com
+- name: SA-01
+  server: 130.94.57.31
+  port: 443
+  type: vless
+  uuid: 418e46e0-288d-46d2-9d81-fcc8474ab52c
+  udp: true
+  tls: true
+  flow: xtls-rprx-vision
+  servername: www.ubuntu.com
+  reality-opts:
+    public-key: c3LqBd6Y42puabvL9Q3IPxGSwhxUke-Mmn9VqlN3ZSc
+    short-id: e268aaad66c7383e
+    support-x25519mlkem768: true
+  client-fingerprint: chrome
+  network: tcp
+- name: TH-01
+  password: 7b2958
+  port: 42000
+  server: 103.13.213.185
+  sub_tag: R002-260618
+  type: socks5
+  username: usercd7b
+  udp: true
+- name: TH-02
+  password: zdnivBaI
+  port: 62000
+  server: 109.66.136.194
+  type: socks5
+  username: r3ZzP8WW
+- name: KZ-02
+  server: 38.107.234.57
+  port: 8443
+  type: vless
+  uuid: 2424febb-43cb-488d-bdd1-401e923c8e48
+  tls: true
+  udp: true
+  sni: 3h-kazakhstan1.09vpn.com
+  servername: 3h-kazakhstan1.09vpn.com
+  client-fingerprint: chrome
+  network: ws
+  ws-opts:
+    path: /vless/
+    headers:
+      Host: 3h-kazakhstan1.09vpn.com
 - name: CM-02
   type: http
   server: 102.244.78.61
-  port: 8088
+  port: 8084
 - name: CM-01
   type: http
   server: 102.244.78.61
-  port: 8090
-- name: CW-01
-  type: http
-  server: 190.112.224.179
-  port: 443
-  tls: true
-  skip-cert-verify: true
-  udp: true
+  port: 8086
 - name: KZ-01
-  type: vmess
   server: 38.107.234.57
   port: 80
-  udp: true
+  type: vmess
   uuid: 567f4be5-12ab-42e1-b8d9-db6fd1fdd31c
   alterId: 0
   cipher: auto
+  udp: true
+  tls: false
+  servername: google.com
   network: ws
   ws-opts:
     path: /vmess/
-  servername: 3h-kazakhstan1.09vpn.com
-- name: MK-02
-  type: vless
-  server: 5zihi9mme.szf-7jzjeznleuxj-node.552213.xyz
-  port: 36105
-  uuid: a7c5d30b-ce9b-4e34-b5cb-66f8308790ef
-  flow: xtls-rprx-vision
-  tls: true
-  servername: makona.is
-  skip-cert-verify: false
-  client-fingerprint: chrome
-  reality-opts:
-    public-key: o1D-9s7_1YruUbZCI-n-Js0ajm8tRhg7Z7OY0UOlKDg
-    short-id: c6c33208
+    headers:
+      Host: google.com
 - name: AZ-01
   type: vless
-  server: bw9sh7z3e.szf-7jzjeznleuxj-node.552213.xyz
+  server: o5cwa1mge.szf-7jzjeznleuxj-node.552213.xyz
   port: 29105
   uuid: a7c5d30b-ce9b-4e34-b5cb-66f8308790ef
   network: tcp
@@ -831,48 +818,80 @@ proxies:
   reality-opts:
     public-key: o1D-9s7_1YruUbZCI-n-Js0ajm8tRhg7Z7OY0UOlKDg
     short-id: c6c33208
+- type: vless
+  name: AZ-02
+  server: c5ktrx23e.szf-7jzjeznleuxj-node.552213.xyz
+  port: 29105
+  uuid: a7c5d30b-ce9b-4e34-b5cb-66f8308790ef
+  udp: true
+  flow: xtls-rprx-vision
+  tls: true
+  skip-cert-verify: false
+  servername: makona.is
+  client-fingerprint: chrome
+  reality-opts:
+    public-key: o1D-9s7_1YruUbZCI-n-Js0ajm8tRhg7Z7OY0UOlKDg
+    short-id: c6c33208
+  network: tcp
+- name: VN-02
+  type: http
+  server: 42.96.12.16
+  port: 55555
+- type: vless
+  name: KG-01
+  server: t9kxp226e.szf-7jzjeznleuxj-node.552213.xyz
+  port: 27105
+  uuid: a7c5d30b-ce9b-4e34-b5cb-66f8308790ef
+  udp: true
+  flow: xtls-rprx-vision
+  tls: true
+  skip-cert-verify: false
+  servername: makona.is
+  client-fingerprint: chrome
+  reality-opts:
+    public-key: o1D-9s7_1YruUbZCI-n-Js0ajm8tRhg7Z7OY0UOlKDg
+    short-id: c6c33208
+  network: tcp
 proxy-groups:
 - name: PROXY
   type: select
   proxies:
   - AUTO
-  - "\U0001F1F9\U0001F1FC 台湾"
-  - "\U0001F1EF\U0001F1F5 日本"
+  - "\U0001F1ED\U0001F1F0 香港"
   - "\U0001F1F8\U0001F1EC 新加坡"
   - "\U0001F1FA\U0001F1F8 美国"
   - "\U0001F1EC\U0001F1E7 英国"
+  - "\U0001F1E9\U0001F1EA 德国"
   - "\U0001F1EB\U0001F1F7 法国"
   - "\U0001F1F3\U0001F1F1 荷兰"
   - "\U0001F1E8\U0001F1E6 加拿大"
-  - "\U0001F1F0\U0001F1F7 韩国"
+  - "\U0001F1EE\U0001F1F9 意大利"
   - "\U0001F1F5\U0001F1F1 波兰"
   - "\U0001F1F2\U0001F1FD 墨西哥"
   - "\U0001F1F8\U0001F1EA 瑞典"
   - "\U0001F1E8\U0001F1ED 瑞士"
-  - "\U0001F1E6\U0001F1F7 阿根廷"
   - "\U0001F1FB\U0001F1F3 越南"
   - "\U0001F1F9\U0001F1ED 泰国"
-  - "\U0001F1F2\U0001F1FE 马来西亚"
-  - "\U0001F1E8\U0001F1F3 中国"
-  - "\U0001F1E8\U0001F1F2 喀麦隆"
+  - "\U0001F1F5\U0001F1ED 菲律宾"
   - "\U0001F1EE\U0001F1EA 爱尔兰"
+  - "\U0001F1E6\U0001F1FF 阿塞拜疆"
+  - "\U0001F1E8\U0001F1F2 喀麦隆"
+  - "\U0001F1EA\U0001F1E8 厄瓜多尔"
+  - "\U0001F1F0\U0001F1FF 哈萨克斯坦"
   - "\U0001F1F2\U0001F1F0 北马其顿"
   - "\U0001F1F5\U0001F1F9 葡萄牙"
-  - "\U0001F1F8\U0001F1F0 斯洛伐克"
   - "\U0001F1FF\U0001F1E6 南非"
   - "\U0001F1E6\U0001F1F1 阿尔巴尼亚"
-  - "\U0001F1E6\U0001F1FF 阿塞拜疆"
+  - "\U0001F1E7\U0001F1EA 比利时"
   - "\U0001F1E7\U0001F1ED 巴林"
+  - "\U0001F1E7\U0001F1FE 白俄罗斯"
   - "\U0001F1E8\U0001F1FC 库拉索"
-  - "\U0001F1EA\U0001F1E8 厄瓜多尔"
+  - "\U0001F1E9\U0001F1F0 丹麦"
   - "\U0001F1EC\U0001F1F7 希腊"
-  - "\U0001F1F0\U0001F1FF 哈萨克斯坦"
-  - "\U0001F1F3\U0001F1EC 尼日利亚"
+  - "\U0001F1F0\U0001F1EC 吉尔吉斯斯坦"
   - "\U0001F1F3\U0001F1FF 新西兰"
   - "\U0001F1F4\U0001F1F2 阿曼"
-  - "\U0001F1F5\U0001F1FE 巴拉圭"
   - "\U0001F1F8\U0001F1E6 沙特阿拉伯"
-  - "\U0001F1FB\U0001F1EA 委内瑞拉"
   - DIRECT
 - name: AUTO
   type: url-test
@@ -881,108 +900,95 @@ proxy-groups:
   timeout: 5000
   tolerance: 80
   proxies:
-  - US-02
-  - US-03
   - US-01
-  - US-17
-  - CN-05
-  - MX-12
-  - MX-13
-  - MX-10
-  - CA-03
+  - US-02
+  - US-04
+  - US-08
+  - US-12
+  - US-13
+  - US-20
+  - CA-08
   - CA-01
-  - CA-07
-  - CA-05
-  - CA-11
   - CA-02
-  - CA-10
-  - CA-12
-  - JP-13
-  - JP-16
-  - JP-19
-  - JP-10
-  - JP-05
-  - JP-04
-  - JP-15
-  - JP-18
+  - CA-04
+  - CA-07
+  - CA-16
+  - CA-17
+  - CA-15
+  - CA-13
+  - CA-20
+  - CA-11
+  - CA-05
+  - MX-09
+  - MX-20
+  - MX-18
+  - MX-10
   - IE-01
   - IE-02
-  - FR-03
-  - FR-07
   - GB-01
-  - NL-12
-  - FR-04
-  - NL-03
-  - NL-09
-  - FR-08
+  - GB-04
   - FR-02
-  - FR-05
-  - NL-11
+  - GB-09
   - FR-01
+  - IE-03
+  - NL-07
+  - FR-07
   - FR-06
+  - NL-19
+  - NL-15
+  - NL-17
+  - DE-01
+  - NL-10
+  - NL-01
+  - NL-03
+  - NL-18
+  - DK-01
+  - NL-08
+  - NL-06
   - EC-01
+  - BE-01
   - CH-02
+  - CW-01
   - PL-01
+  - IT-02
   - PT-01
   - PL-02
-  - TW-01
   - SE-02
-  - CN-04
-  - SK-02
-  - KR-01
-  - CN-01
-  - CN-03
-  - SK-01
+  - SE-01
   - GR-01
-  - AR-02
+  - MK-01
+  - PT-02
+  - EC-02
+  - AL-01
+  - BY-01
+  - BH-01
+  - MK-02
+  - OM-01
+  - ZA-01
+  - ZA-02
+  - PH-01
+  - HK-02
   - NZ-01
   - SG-01
-  - CN-02
-  - PT-02
-  - VE-02
-  - MY-02
-  - AL-01
-  - PY-01
+  - SA-01
   - TH-01
   - TH-02
-  - VN-01
-  - VN-02
-  - BH-01
-  - OM-01
-  - ZA-02
-  - ZA-01
-  - SA-01
-  - MK-01
-  - NG-01
+  - KZ-02
   - CM-02
   - CM-01
-  - CW-01
   - KZ-01
-  - MK-02
   - AZ-01
-- name: "\U0001F1F9\U0001F1FC 台湾"
+  - AZ-02
+  - VN-02
+  - KG-01
+- name: "\U0001F1ED\U0001F1F0 香港"
   type: url-test
   url: https://www.gstatic.com/generate_204
   interval: 300
   timeout: 5000
   tolerance: 80
   proxies:
-  - TW-01
-- name: "\U0001F1EF\U0001F1F5 日本"
-  type: url-test
-  url: https://www.gstatic.com/generate_204
-  interval: 300
-  timeout: 5000
-  tolerance: 80
-  proxies:
-  - JP-13
-  - JP-16
-  - JP-19
-  - JP-10
-  - JP-05
-  - JP-04
-  - JP-15
-  - JP-18
+  - HK-02
 - name: "\U0001F1F8\U0001F1EC 新加坡"
   type: url-test
   url: https://www.gstatic.com/generate_204
@@ -998,11 +1004,13 @@ proxy-groups:
   timeout: 5000
   tolerance: 80
   proxies:
-  - US-02
-  - US-03
   - US-01
-  - US-17
-  - CN-05
+  - US-02
+  - US-04
+  - US-08
+  - US-12
+  - US-13
+  - US-20
 - name: "\U0001F1EC\U0001F1E7 英国"
   type: url-test
   url: https://www.gstatic.com/generate_204
@@ -1011,6 +1019,16 @@ proxy-groups:
   tolerance: 80
   proxies:
   - GB-01
+  - GB-04
+  - GB-09
+- name: "\U0001F1E9\U0001F1EA 德国"
+  type: url-test
+  url: https://www.gstatic.com/generate_204
+  interval: 300
+  timeout: 5000
+  tolerance: 80
+  proxies:
+  - DE-01
 - name: "\U0001F1EB\U0001F1F7 法国"
   type: url-test
   url: https://www.gstatic.com/generate_204
@@ -1018,13 +1036,9 @@ proxy-groups:
   timeout: 5000
   tolerance: 80
   proxies:
-  - FR-03
-  - FR-07
-  - FR-04
-  - FR-08
   - FR-02
-  - FR-05
   - FR-01
+  - FR-07
   - FR-06
 - name: "\U0001F1F3\U0001F1F1 荷兰"
   type: url-test
@@ -1033,10 +1047,15 @@ proxy-groups:
   timeout: 5000
   tolerance: 80
   proxies:
-  - NL-12
+  - NL-07
+  - NL-19
+  - NL-15
+  - NL-17
+  - NL-01
   - NL-03
-  - NL-09
-  - NL-11
+  - NL-18
+  - NL-08
+  - NL-06
 - name: "\U0001F1E8\U0001F1E6 加拿大"
   type: url-test
   url: https://www.gstatic.com/generate_204
@@ -1044,22 +1063,26 @@ proxy-groups:
   timeout: 5000
   tolerance: 80
   proxies:
-  - CA-03
+  - CA-08
   - CA-01
-  - CA-07
-  - CA-05
-  - CA-11
   - CA-02
-  - CA-10
-  - CA-12
-- name: "\U0001F1F0\U0001F1F7 韩国"
+  - CA-04
+  - CA-07
+  - CA-16
+  - CA-17
+  - CA-15
+  - CA-13
+  - CA-20
+  - CA-11
+  - CA-05
+- name: "\U0001F1EE\U0001F1F9 意大利"
   type: url-test
   url: https://www.gstatic.com/generate_204
   interval: 300
   timeout: 5000
   tolerance: 80
   proxies:
-  - KR-01
+  - IT-02
 - name: "\U0001F1F5\U0001F1F1 波兰"
   type: url-test
   url: https://www.gstatic.com/generate_204
@@ -1076,8 +1099,9 @@ proxy-groups:
   timeout: 5000
   tolerance: 80
   proxies:
-  - MX-12
-  - MX-13
+  - MX-09
+  - MX-20
+  - MX-18
   - MX-10
 - name: "\U0001F1F8\U0001F1EA 瑞典"
   type: url-test
@@ -1087,6 +1111,7 @@ proxy-groups:
   tolerance: 80
   proxies:
   - SE-02
+  - SE-01
 - name: "\U0001F1E8\U0001F1ED 瑞士"
   type: url-test
   url: https://www.gstatic.com/generate_204
@@ -1095,14 +1120,6 @@ proxy-groups:
   tolerance: 80
   proxies:
   - CH-02
-- name: "\U0001F1E6\U0001F1F7 阿根廷"
-  type: url-test
-  url: https://www.gstatic.com/generate_204
-  interval: 300
-  timeout: 5000
-  tolerance: 80
-  proxies:
-  - AR-02
 - name: "\U0001F1FB\U0001F1F3 越南"
   type: url-test
   url: https://www.gstatic.com/generate_204
@@ -1110,7 +1127,6 @@ proxy-groups:
   timeout: 5000
   tolerance: 80
   proxies:
-  - VN-01
   - VN-02
 - name: "\U0001F1F9\U0001F1ED 泰国"
   type: url-test
@@ -1121,34 +1137,14 @@ proxy-groups:
   proxies:
   - TH-01
   - TH-02
-- name: "\U0001F1F2\U0001F1FE 马来西亚"
+- name: "\U0001F1F5\U0001F1ED 菲律宾"
   type: url-test
   url: https://www.gstatic.com/generate_204
   interval: 300
   timeout: 5000
   tolerance: 80
   proxies:
-  - MY-02
-- name: "\U0001F1E8\U0001F1F3 中国"
-  type: url-test
-  url: https://www.gstatic.com/generate_204
-  interval: 300
-  timeout: 5000
-  tolerance: 80
-  proxies:
-  - CN-04
-  - CN-01
-  - CN-03
-  - CN-02
-- name: "\U0001F1E8\U0001F1F2 喀麦隆"
-  type: url-test
-  url: https://www.gstatic.com/generate_204
-  interval: 300
-  timeout: 5000
-  tolerance: 80
-  proxies:
-  - CM-02
-  - CM-01
+  - PH-01
 - name: "\U0001F1EE\U0001F1EA 爱尔兰"
   type: url-test
   url: https://www.gstatic.com/generate_204
@@ -1158,6 +1154,44 @@ proxy-groups:
   proxies:
   - IE-01
   - IE-02
+  - IE-03
+  - NL-10
+- name: "\U0001F1E6\U0001F1FF 阿塞拜疆"
+  type: url-test
+  url: https://www.gstatic.com/generate_204
+  interval: 300
+  timeout: 5000
+  tolerance: 80
+  proxies:
+  - AZ-01
+  - AZ-02
+- name: "\U0001F1E8\U0001F1F2 喀麦隆"
+  type: url-test
+  url: https://www.gstatic.com/generate_204
+  interval: 300
+  timeout: 5000
+  tolerance: 80
+  proxies:
+  - CM-02
+  - CM-01
+- name: "\U0001F1EA\U0001F1E8 厄瓜多尔"
+  type: url-test
+  url: https://www.gstatic.com/generate_204
+  interval: 300
+  timeout: 5000
+  tolerance: 80
+  proxies:
+  - EC-01
+  - EC-02
+- name: "\U0001F1F0\U0001F1FF 哈萨克斯坦"
+  type: url-test
+  url: https://www.gstatic.com/generate_204
+  interval: 300
+  timeout: 5000
+  tolerance: 80
+  proxies:
+  - KZ-02
+  - KZ-01
 - name: "\U0001F1F2\U0001F1F0 北马其顿"
   type: url-test
   url: https://www.gstatic.com/generate_204
@@ -1176,15 +1210,6 @@ proxy-groups:
   proxies:
   - PT-01
   - PT-02
-- name: "\U0001F1F8\U0001F1F0 斯洛伐克"
-  type: url-test
-  url: https://www.gstatic.com/generate_204
-  interval: 300
-  timeout: 5000
-  tolerance: 80
-  proxies:
-  - SK-02
-  - SK-01
 - name: "\U0001F1FF\U0001F1E6 南非"
   type: url-test
   url: https://www.gstatic.com/generate_204
@@ -1192,8 +1217,8 @@ proxy-groups:
   timeout: 5000
   tolerance: 80
   proxies:
-  - ZA-02
   - ZA-01
+  - ZA-02
 - name: "\U0001F1E6\U0001F1F1 阿尔巴尼亚"
   type: url-test
   url: https://www.gstatic.com/generate_204
@@ -1202,14 +1227,14 @@ proxy-groups:
   tolerance: 80
   proxies:
   - AL-01
-- name: "\U0001F1E6\U0001F1FF 阿塞拜疆"
+- name: "\U0001F1E7\U0001F1EA 比利时"
   type: url-test
   url: https://www.gstatic.com/generate_204
   interval: 300
   timeout: 5000
   tolerance: 80
   proxies:
-  - AZ-01
+  - BE-01
 - name: "\U0001F1E7\U0001F1ED 巴林"
   type: url-test
   url: https://www.gstatic.com/generate_204
@@ -1218,6 +1243,14 @@ proxy-groups:
   tolerance: 80
   proxies:
   - BH-01
+- name: "\U0001F1E7\U0001F1FE 白俄罗斯"
+  type: url-test
+  url: https://www.gstatic.com/generate_204
+  interval: 300
+  timeout: 5000
+  tolerance: 80
+  proxies:
+  - BY-01
 - name: "\U0001F1E8\U0001F1FC 库拉索"
   type: url-test
   url: https://www.gstatic.com/generate_204
@@ -1226,14 +1259,14 @@ proxy-groups:
   tolerance: 80
   proxies:
   - CW-01
-- name: "\U0001F1EA\U0001F1E8 厄瓜多尔"
+- name: "\U0001F1E9\U0001F1F0 丹麦"
   type: url-test
   url: https://www.gstatic.com/generate_204
   interval: 300
   timeout: 5000
   tolerance: 80
   proxies:
-  - EC-01
+  - DK-01
 - name: "\U0001F1EC\U0001F1F7 希腊"
   type: url-test
   url: https://www.gstatic.com/generate_204
@@ -1242,22 +1275,14 @@ proxy-groups:
   tolerance: 80
   proxies:
   - GR-01
-- name: "\U0001F1F0\U0001F1FF 哈萨克斯坦"
+- name: "\U0001F1F0\U0001F1EC 吉尔吉斯斯坦"
   type: url-test
   url: https://www.gstatic.com/generate_204
   interval: 300
   timeout: 5000
   tolerance: 80
   proxies:
-  - KZ-01
-- name: "\U0001F1F3\U0001F1EC 尼日利亚"
-  type: url-test
-  url: https://www.gstatic.com/generate_204
-  interval: 300
-  timeout: 5000
-  tolerance: 80
-  proxies:
-  - NG-01
+  - KG-01
 - name: "\U0001F1F3\U0001F1FF 新西兰"
   type: url-test
   url: https://www.gstatic.com/generate_204
@@ -1274,14 +1299,6 @@ proxy-groups:
   tolerance: 80
   proxies:
   - OM-01
-- name: "\U0001F1F5\U0001F1FE 巴拉圭"
-  type: url-test
-  url: https://www.gstatic.com/generate_204
-  interval: 300
-  timeout: 5000
-  tolerance: 80
-  proxies:
-  - PY-01
 - name: "\U0001F1F8\U0001F1E6 沙特阿拉伯"
   type: url-test
   url: https://www.gstatic.com/generate_204
@@ -1290,14 +1307,6 @@ proxy-groups:
   tolerance: 80
   proxies:
   - SA-01
-- name: "\U0001F1FB\U0001F1EA 委内瑞拉"
-  type: url-test
-  url: https://www.gstatic.com/generate_204
-  interval: 300
-  timeout: 5000
-  tolerance: 80
-  proxies:
-  - VE-02
 rules:
 - DOMAIN-SUFFIX,cn,DIRECT
 - GEOIP,CN,DIRECT
