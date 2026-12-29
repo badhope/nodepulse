@@ -16,8 +16,6 @@ on:
 
 permissions:
   contents: write
-  pages: write
-  id-token: write
 
 concurrency:
   group: nodepulse-refresh
@@ -154,22 +152,6 @@ jobs:
               git push -q "https://badhope:${GITCODE_TOKEN}@gitcode.com/badhope/nodepulse.git" HEAD:main && break || sleep 5
             done || echo "::warning::GitCode mirror push failed"
           fi
-
-      - name: Upload Pages artifact
-        uses: actions/upload-pages-artifact@v3
-        with:
-          path: site
-
-  deploy:
-    needs: refresh
-    runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - name: Deploy to GitHub Pages
-        id: deployment
-        uses: actions/deploy-pages@v4
 
   cloudflare:
     needs: refresh
