@@ -8,11 +8,17 @@ from __future__ import annotations
 
 import json
 import re
+import secrets
 import time
 import urllib.parse
 
 import pycountry
 import requests
+
+try:
+    import socks  # PySocks, BSD-3-Clause
+except Exception:  # pragma: no cover
+    socks = None
 
 DEFAULT_UA = (
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
@@ -48,6 +54,8 @@ SPEED_TEST_URLS = [
 ]
 SPEED_MAX_BYTES = 1_500_000
 SPEED_MIN_BYTES = 64 * 1024
+SPEED_UPLOAD_URL = "https://speed.cloudflare.com/__up"
+SPEED_UPLOAD_BYTES = 512 * 1024
 
 _TRACE_LOC_RE = re.compile(r"\bloc=([A-Za-z]{2})\b")
 _YOUTUBE_REGION_RES = [
@@ -478,3 +486,66 @@ def measure_download(session: requests.Session, timeout: float = 6.0, max_bytes:
         except Exception:
             continue
     return None
+
+def measure_upload(session: requests.Session, timeout: float = 6.0, payload_bytes: int = SPEED_UPLOAD_BYTES) -> int | None:
+    """Measure single-connection upload throughput to Cloudflare's speed endpoint; returns KB/s."""
+    payload = b"0" * max(16 * 1024, int(payload_bytes))
+    try:
+        started = time.monotonic()
+        with session.post(
+            SPEED_UPLOAD_URL,
+            data=payload,
+            headers={"Content-Type": "application/octet-stream", "Accept": "*/*"},
+            timeout=(3.0, timeout),
+        ) as r:
+            if r.status_code not in (200, 201, 204):
+                return None
+            elapsed = max(time.monotonic() - started, 0.05)
+        return int(round(len(payload) / elapsed / 1024))
+    except Exception:
+        return None
+
+
+def measure_dns_geo(session: requests.Session, timeout: float = 5.0) -> dict | None:
+    """Ask ip-api's EDNS echo endpoint which DNS resolver the node uses; returns {ip, geo}."""
+    url = f"https://{secrets.token_hex(16)}.edns.ip-api.com/json"
+    try:
+        with session.get(url, timeout=timeout, stream=True) as r:
+            if r.status_code != 200:
+                return None
+            data = json.loads(_read(r, 32_000) or "{}")
+    except Exception:
+        return None
+    dns = data.get("dns") if isinstance(data, dict) else None
+    if not isinstance(dns, dict):
+        return None
+    ip = str(dns.get("ip") or "").strip()
+    if not ip:
+        return None
+    return {"ip": ip, "geo": str(dns.get("geo") or "").strip()}
+
+
+def check_ssh22(port: int, host: str, timeout: float = 3.5) -> bool | None:
+    """Check whether the node's exit host accepts SSH on port 22 through the local SOCKS5 listener."""
+    if not host or socks is None:
+        return None
+    sock = None
+    try:
+        sock = socks.create_connection(
+            (host, 22),
+            proxy_type=socks.SOCKS5,
+            proxy_addr="127.0.0.1",
+            proxy_port=int(port),
+            timeout=timeout,
+        )
+        sock.settimeout(timeout)
+        banner = sock.recv(128)
+        return b"SSH" in banner.upper()
+    except Exception:
+        return False
+    finally:
+        if sock is not None:
+            try:
+                sock.close()
+            except Exception:
+                pass

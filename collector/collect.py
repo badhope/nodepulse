@@ -685,7 +685,7 @@ REGION_ORDER = [
     "RU", "IN", "TR", "BR", "UA", "ES", "IT", "PL", "MX", "SE", "CH", "FI",
     "AR", "VN", "TH", "MY", "PH", "ID", "AE", "CN", "XX",
 ]
-VERSION = "v0.13.0"
+VERSION = "v0.14.0"
 LITE_COUNT = 30
 NODE_HISTORY_LEN = 48  # 每 30 分钟一轮，48 轮 = 24 小时
 GEO_LOOKUP_LIMIT = 300
@@ -700,6 +700,9 @@ STRICT_LATENCY_URL = "https://www.gstatic.com/generate_204"
 # 与单连接下载速度探测（1.5MB 截断，仅作相对参考，不参与存活判定）。
 UNLOCK_TIMEOUT = 5.0
 SPEED_TEST_TIMEOUT = 6.0
+SPEED_UPLOAD_TIMEOUT = 6.0
+DNS_GEO_TIMEOUT = 5.0
+SSH22_TIMEOUT = 3.5
 
 # 体检：每批交给同一个 Mihomo 实例的存活节点数（每个节点开一个本地 mixed 监听口用于取出口 IP）
 QUALITY_BATCH = 50
@@ -1850,6 +1853,8 @@ def summarize_quality(alive_meta: list[dict]) -> dict:
                 full += 1
         unlock.append({"id": pid, "name": spec["name"], "ok": ok, "full": full, "partial": partial})
     speeds = [int(n["speed_kbps"]) for n in alive_meta if isinstance(n.get("speed_kbps"), (int, float))]
+    uploads = [int(n["upload_kbps"]) for n in alive_meta if isinstance(n.get("upload_kbps"), (int, float))]
+    losses = [int(n["packet_loss_pct"]) for n in alive_meta if isinstance(n.get("packet_loss_pct"), (int, float))]
     return {
         "checked": sum(1 for n in alive_meta if n.get("exit_ip")),
         "graded": len(graded),
@@ -1861,6 +1866,14 @@ def summarize_quality(alive_meta: list[dict]) -> dict:
         "speed_checked": len(speeds),
         "avg_speed_kbps": int(round(sum(speeds) / len(speeds))) if speeds else None,
         "max_speed_kbps": max(speeds) if speeds else None,
+        "upload_checked": len(uploads),
+        "avg_upload_kbps": int(round(sum(uploads) / len(uploads))) if uploads else None,
+        "max_upload_kbps": max(uploads) if uploads else None,
+        "ssh22_ok": sum(1 for n in alive_meta if n.get("ssh22") is True),
+        "ssh22_checked": sum(1 for n in alive_meta if n.get("ssh22") is not None),
+        "dns_checked": sum(1 for n in alive_meta if n.get("dns_ip")),
+        "dns_mismatch": sum(1 for n in alive_meta if n.get("dns_region_mismatch")),
+        "avg_loss_pct": int(round(sum(losses) / len(losses))) if losses else None,
     }
 
 
@@ -1890,6 +1903,9 @@ def collect_quality(
     latency_samples: dict[str, list[int]] = {}
     unlocks: dict[str, dict] = {}
     speeds: dict[str, int | None] = {}
+    uploads: dict[str, int | None] = {}
+    ssh22s: dict[str, bool | None] = {}
+    dns_geos: dict[str, dict] = {}
 
     def run_pass(pool: list[dict], trace_timeout: float = 10.0) -> None:
         for start in range(0, len(pool), QUALITY_BATCH):
@@ -1915,7 +1931,7 @@ def collect_quality(
                     print(f"quality: mihomo failed to start for batch {start}", file=sys.stderr)
                     continue
 
-                def check_one(p: dict, port: int) -> tuple[str, dict | None, set[str], list[int], dict, int | None]:
+                def check_one(p: dict, port: int) -> tuple[str, dict | None, set[str], list[int], dict, int | None, int | None, bool | None, dict]:
                     name = p["name"]
                     tr = trace_exit(port, timeout=trace_timeout)
                     ok: set[str] = set()
@@ -1949,11 +1965,16 @@ def collect_quality(
                             pass
                     unlock_res: dict = {}
                     speed_kbps: int | None = None
+                    upload_kbps: int | None = None
+                    ssh22: bool | None = None
+                    dns_geo: dict = {}
                     usess = None
                     try:
                         usess = U.make_session(port)
                         unlock_res = U.check_all(usess, timeout=UNLOCK_TIMEOUT)
                         speed_kbps = U.measure_download(usess, timeout=SPEED_TEST_TIMEOUT)
+                        upload_kbps = U.measure_upload(usess, timeout=SPEED_UPLOAD_TIMEOUT)
+                        dns_geo = U.measure_dns_geo(usess, timeout=DNS_GEO_TIMEOUT) or {}
                     except Exception:
                         pass
                     finally:
@@ -1962,19 +1983,28 @@ def collect_quality(
                                 usess.close()
                             except Exception:
                                 pass
-                    return name, tr, ok, samples, unlock_res, speed_kbps
+                    exit_ip = str((tr or {}).get("ip") or "")
+                    try:
+                        ssh22 = U.check_ssh22(port, exit_ip, timeout=SSH22_TIMEOUT) if exit_ip else None
+                    except Exception:
+                        ssh22 = None
+                    return name, tr, ok, samples, unlock_res, speed_kbps, upload_kbps, ssh22, dns_geo
 
                 with concurrent.futures.ThreadPoolExecutor(max_workers=min(workers, len(batch))) as ex:
                     futs = [ex.submit(check_one, p, port) for p, port in zip(batch, ports)]
                     for fut in concurrent.futures.as_completed(futs):
                         try:
-                            name, tr, ok, samples, unlock_res, speed_kbps = fut.result()
+                            name, tr, ok, samples, unlock_res, speed_kbps, upload_kbps, ssh22, dns_geo = fut.result()
                         except Exception:
                             continue
                         svc_ok[name] = ok
                         latency_samples[name] = samples
                         unlocks[name] = unlock_res
                         speeds[name] = speed_kbps
+                        uploads[name] = upload_kbps
+                        ssh22s[name] = ssh22
+                        if dns_geo:
+                            dns_geos[name] = dns_geo
                         if tr:
                             traces[name] = tr
             finally:
@@ -1997,6 +2027,8 @@ def collect_quality(
     exit_ips = sorted({tr["ip"] for tr in traces.values() if tr.get("ip")})
     infos = lookup_exit_info(exit_ips)
     frauds = fetch_fraud_scores(exit_ips)
+    dns_ips = sorted({str((g or {}).get("ip") or "") for g in dns_geos.values() if (g or {}).get("ip")})
+    dns_infos = lookup_exit_info(dns_ips) if dns_ips else {}
 
     for m in alive_meta:
         name = m["name"]
@@ -2030,6 +2062,18 @@ def collect_quality(
         m["svc"] = [sid for sid in SERVICE_IDS if sid in svc_ok.get(name, set())]
         m["unlock"] = unlocks.get(name, {})
         m["speed_kbps"] = speeds.get(name)
+        m["upload_kbps"] = uploads.get(name)
+        m["ssh22"] = ssh22s.get(name)
+        dns_geo = dns_geos.get(name) or {}
+        dns_ip = str(dns_geo.get("ip") or "")
+        dns_info = dns_infos.get(dns_ip) or {}
+        dns_code = str(dns_info.get("countryCode") or "").upper()
+        m["dns_ip"] = dns_ip
+        m["dns_geo"] = str(dns_geo.get("geo") or "")
+        m["dns_country"] = dns_code
+        m["dns_country_zh"] = country_name_zh(dns_code, str(dns_info.get("country") or "")) if dns_code else ""
+        m["dns_asn"] = str(dns_info.get("as") or "")
+        m["dns_region_mismatch"] = bool(dns_code and exit_code and dns_code != exit_code)
         # 地区以实测出口为准：若这轮出口和当前地区不一致，把地区改成出口国家；节点名里的地区留在 claimed_* 里做「地区不一致」判断。
         if exit_code and exit_code != m.get("region_code"):
             real = region_from_code(exit_code)
@@ -2041,6 +2085,7 @@ def collect_quality(
         m["delay_samples"] = list(samples)
         m["delay_ok"] = len(samples)
         m["delay_tries"] = STRICT_LATENCY_SAMPLES
+        m["packet_loss_pct"] = int(round((STRICT_LATENCY_SAMPLES - len(samples)) / STRICT_LATENCY_SAMPLES * 100))
         if samples:
             srt = sorted(samples)
             m["delay_min"] = srt[0]
@@ -2428,6 +2473,17 @@ def media_unlock_ok(meta: dict) -> bool:
     return {"youtube", "netflix", "disney", "tiktok"}.issubset(set(meta.get("svc") or []))
 
 
+ASIA_REGION_CODES = {"HK", "TW", "JP", "KR", "SG", "MO"}
+
+
+def asia_ok(meta: dict) -> bool:
+    return str(meta.get("region_code") or "").upper() in ASIA_REGION_CODES
+
+
+def fast_ok(meta: dict) -> bool:
+    return isinstance(meta.get("speed_kbps"), (int, float)) and int(meta["speed_kbps"]) >= 1500
+
+
 def write_proxies_json(alive_proxies: list[dict], dest: Path, generated_at: str) -> None:
     """Raw Clash proxy dicts keyed by the display names; the page's custom-subscription builder fetches this on demand."""
     payload = {"version": VERSION, "generated_at": generated_at, "proxies": alive_proxies}
@@ -2610,6 +2666,8 @@ def main() -> int:
         f"avg_purity={quality.get('avg_purity')} mismatch={quality.get('mismatch')} "
         f"unlock={sum(1 for n in alive_meta if n.get('unlock'))}/{len(alive_meta)} "
         f"speed={quality.get('speed_checked', 0)}/{len(alive_meta)} "
+        f"upload={quality.get('upload_checked', 0)}/{len(alive_meta)} "
+        f"ssh22={quality.get('ssh22_ok', 0)} dns={quality.get('dns_checked', 0)} "
         f"in {time.time() - started:.0f}s"
     )
     # 严格延迟：3 次里成功少于 2 次直接淘汰；全部节点都不达标时才保留上一批数据，避免发布空订阅。
@@ -2669,6 +2727,16 @@ def main() -> int:
         title="NodePulse 流媒体全通订阅（Netflix + Disney+ 全解锁 + YouTube + TikTok 可用）",
         keep=media_unlock_ok,
     )
+    asia_n = write_subset_subscription(
+        alive_proxies, alive_meta, site / "clash-asia.yaml", generated_at,
+        title="NodePulse 亚洲订阅（香港 / 台湾 / 日本 / 韩国 / 新加坡 / 澳门）",
+        keep=asia_ok,
+    )
+    fast_n = write_subset_subscription(
+        alive_proxies, alive_meta, site / "clash-fast.yaml", generated_at,
+        title="NodePulse 高速订阅（下载测速 ≥ 1.5 MB/s）",
+        keep=fast_ok,
+    )
     v2ray_n = write_v2ray_subscription(alive_proxies, site / "v2ray.txt")
     shutil.copyfile(site / "v2ray.txt", site / "shadowrocket.txt")
     extra_outputs: dict[str, int] = {}
@@ -2700,6 +2768,7 @@ def main() -> int:
     print(
         f"wrote {site / 'data.json'}, {site / 'clash.yaml'}, {site / 'clash-lite.yaml'}, "
         f"clash-stable.yaml ({stable_n}), clash-pure.yaml ({pure_n}), clash-ai.yaml ({ai_n}), clash-media.yaml ({media_n}), "
+        f"clash-asia.yaml ({asia_n}), clash-fast.yaml ({fast_n}), "
         f"v2ray.txt ({v2ray_n}), shadowrocket.txt ({v2ray_n}), "
         f"extra formats: surge={extra_outputs.get('surge.conf')} surfboard={extra_outputs.get('surfboard.conf')} "
         f"qx={extra_outputs.get('quantumultx.conf')} loon={extra_outputs.get('loon.conf')} "

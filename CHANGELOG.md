@@ -1,5 +1,15 @@
 # 更新记录
 
+### v0.14.0 · 2026-12-30
+
+- **开源对标补全**：新增 [`docs/REFERENCES-PARITY.md`](docs/REFERENCES-PARITY.md) 能力覆盖矩阵，13 个参考项目逐项列出「参考能力 → NodePulse 对应 → 超出项」，并明确 GPL/AGPL 只学习设计不复制代码；`docs/references/` 全部参考仓审计状态更新为 v0.14.0。
+- **体检继续加厚**：每个存活节点新增 **上传测速**（单连接 512KB POST `speed.cloudflare.com/__up`）、**SSH 22 回连检测**（经节点 SOCKS5 连接出口 IP:22 并读取 SSH banner）、**EDNS DNS 解析区域**（随机子域名查询 `edns.ip-api.com` 得到节点实际使用的 DNS 解析器，再用 ip-api 批量补国家/ASN，标出与出口地区不一致）、**3 次延迟丢包率**；`quality` 汇总新增 `upload_checked/avg_upload_kbps/max_upload_kbps/ssh22_ok/ssh22_checked/dns_checked/dns_mismatch/avg_loss_pct`；`requirements.txt` 新增 `PySocks`。
+- **订阅子集新增**：`clash-asia.yaml`（香港/台湾/日本/韩国/新加坡/澳门）与 `clash-fast.yaml`（下载测速 ≥ 1.5 MB/s），现共 21 个订阅/数据文件；纳入 refresh workflow `FILES`/fallback/summary、`site/_headers` 与 Cloudflare 缓存规则。
+- **页面与定制订阅**：订阅页新增两个子集卡；所有固定订阅与 9 种额外格式、主订阅和轻量版都加「二维码」按钮，二维码用本地打包的 MIT `qrcode-generator` 1.4.4（`site/vendor/qrcode.js`，点击时懒加载），不请求第三方服务；定制订阅新增 7 种排序、重命名模板（`{name}/{flag}/{region}/{code}/{index}/{delay}/{est}/{speed}/{upload}/{type}/{purity}/{grade}`，重名自动加序号）与包含/排除正则表达式模式（语法错误会提示）；节点卡速度徽章同时显示下载/上传，体检弹窗新增上传速度、丢包率、SSH 22、DNS 解析区域；总览快照概况显示测速、SSH 22、DNS 统计；FAQ 与 README 六种语言同步。
+- **安卓客户端 v0.14.0**：壳版本升到 0.14.0，新增 `NodePulseAndroid.shareText` 系统分享桥与订阅页「分享订阅」按钮；`nodepulse.pages.dev` 也留在 WebView 内；修复 DownloadListener 的 MIME 为空时传入 null 的问题；下载页与 FAQ 版本文案更新，固定签名与旧版迁移说明保持。
+- **测试**：collector 单测扩到 26 个（上传测速、EDNS DNS 解析、SSH22、扩展质量汇总）；ruff、`node --check` 通过；本地 Playwright 验证新快照数据（上传/丢包/SSH22/DNS 行）、二维码弹窗（SVG 生成）、正则过滤（含无效正则提示）、重命名模板、sing-box 导出、7 种排序与 390px 无横向溢出、0 console 报错。
+- **线上验收**：待 refresh run 完成后补记快照、数据与 Android Release v0.14.0 校验值。
+
 ### v0.13.0 · 2026-12-30
 
 - **开源参考项目对标第一批**：浅克隆审计 `beck-8/subs-check`、`faceair/clash-speedtest`、`AirportR/fulltclash`、`sub-store-org/Sub-Store`、`realchendahuang/sub-store-cloudflare`、`lemonnova/free-clash-nodes`、`MetaCubeX/metacubexd`，审计记录在 `docs/references/`；GPL/AGPL 项目只学习功能与接口行为，不复制源码。

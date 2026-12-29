@@ -108,7 +108,7 @@ public class MainActivity extends Activity {
                     String fileName = URLUtil.guessFileName(url, contentDisposition, mimetype);
                     if (fileName == null || fileName.trim().isEmpty()) fileName = "nodepulse-download.yaml";
                     DownloadManager.Request req = new DownloadManager.Request(Uri.parse(url));
-                    req.setMimeType(mimetype);
+                    req.setMimeType(mimetype == null || mimetype.trim().isEmpty() ? "application/octet-stream" : mimetype);
                     req.addRequestHeader("User-Agent", userAgent);
                     req.setTitle(fileName);
                     req.setDescription("NodePulse 订阅文件");
@@ -143,7 +143,7 @@ public class MainActivity extends Activity {
         String scheme = uri.getScheme() == null ? "" : uri.getScheme().toLowerCase();
         String host = uri.getHost() == null ? "" : uri.getHost().toLowerCase();
         if ("http".equals(scheme) || "https".equals(scheme)) {
-            if ("nodepulse.badhope.top".equals(host)) return false; // 留在 WebView 内
+            if ("nodepulse.badhope.top".equals(host) || "nodepulse.pages.dev".equals(host)) return false; // 留在 WebView 内
             openExternal(uri);
             return true;
         }
@@ -218,6 +218,23 @@ public class MainActivity extends Activity {
                 }
             } catch (Exception ignored) {
             }
+        }
+
+        @JavascriptInterface
+        public void shareText(final String text) {
+            if (text == null || text.trim().isEmpty()) return;
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        Intent send = new Intent(Intent.ACTION_SEND);
+                        send.setType("text/plain");
+                        send.putExtra(Intent.EXTRA_TEXT, text);
+                        startActivity(Intent.createChooser(send, "分享 NodePulse"));
+                    } catch (Exception ignored) {
+                    }
+                }
+            });
         }
 
         @JavascriptInterface

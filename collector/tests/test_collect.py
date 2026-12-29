@@ -7,6 +7,7 @@ import re
 import sys
 import tempfile
 import unittest
+from unittest import mock
 from datetime import datetime
 from pathlib import Path
 
@@ -402,3 +403,99 @@ class UnlockTests(unittest.TestCase):
         self.assertIsInstance(kbps, int)
         self.assertGreater(kbps, 0)
 
+
+
+class _FakePostSession:
+    def __init__(self, resp):
+        self.resp = resp
+        self.calls = []
+
+    def post(self, url, **kwargs):
+        self.calls.append((url, kwargs))
+        return self.resp
+
+
+class _FakeDnsSession:
+    def __init__(self, text):
+        self.text = text
+
+    def get(self, url, **kwargs):
+        return _FakeResp(200, self.text)
+
+
+class _FakeSocket:
+    def __init__(self, banner=b"SSH-2.0-OpenSSH_9.6\r\n"):
+        self.banner = banner
+        self.closed = False
+
+    def settimeout(self, t):
+        pass
+
+    def recv(self, n):
+        return self.banner[:n]
+
+    def close(self):
+        self.closed = True
+
+
+class ExtendedProbeTests(unittest.TestCase):
+    def test_measure_upload(self):
+        sess = _FakePostSession(_FakeResp(200, ""))
+        kbps = U.measure_upload(sess, timeout=2.0, payload_bytes=64 * 1024)
+        self.assertIsInstance(kbps, int)
+        self.assertGreater(kbps, 0)
+        self.assertEqual(sess.calls[0][0], U.SPEED_UPLOAD_URL)
+        bad = _FakePostSession(_FakeResp(403, ""))
+        self.assertIsNone(U.measure_upload(bad, timeout=2.0, payload_bytes=64 * 1024))
+
+    def test_measure_dns_geo(self):
+        sess = _FakeDnsSession('{"dns":{"geo":"United States - Cloudflare","ip":"1.1.1.1"}}')
+        self.assertEqual(U.measure_dns_geo(sess, timeout=2.0), {"ip": "1.1.1.1", "geo": "United States - Cloudflare"})
+        self.assertIsNone(U.measure_dns_geo(_FakeDnsSession("{}"), timeout=2.0))
+        self.assertIsNone(U.measure_dns_geo(_FakeDnsSession('{"dns":{"ip":""}}'), timeout=2.0))
+
+    def test_check_ssh22(self):
+        fake_sock = _FakeSocket()
+
+        class FakeSocks:
+            SOCKS5 = 2
+
+            @staticmethod
+            def create_connection(addr, **kwargs):
+                assert addr == ("203.0.113.5", 22)
+                assert kwargs["proxy_port"] == 12345
+                return fake_sock
+
+        with mock.patch.object(U, "socks", FakeSocks):
+            self.assertTrue(U.check_ssh22(12345, "203.0.113.5", timeout=2.0))
+        self.assertTrue(fake_sock.closed)
+
+        class BadSocks:
+            SOCKS5 = 2
+
+            @staticmethod
+            def create_connection(addr, **kwargs):
+                raise OSError("blocked")
+
+        with mock.patch.object(U, "socks", BadSocks):
+            self.assertFalse(U.check_ssh22(12345, "203.0.113.5", timeout=2.0))
+        self.assertIsNone(U.check_ssh22(12345, "", timeout=2.0))
+
+    def test_quality_summary_extended(self):
+        nodes = [
+            {"purity": 90, "grade": "A", "exit_ip": "1.1.1.1", "svc": [],
+             "unlock": {}, "speed_kbps": 2048, "upload_kbps": 1024, "ssh22": True,
+             "dns_ip": "8.8.8.8", "dns_region_mismatch": False, "packet_loss_pct": 0},
+            {"purity": 70, "grade": "B", "exit_ip": "1.0.0.1", "svc": [],
+             "unlock": {}, "speed_kbps": 1024, "upload_kbps": 512, "ssh22": False,
+             "dns_ip": "1.1.1.1", "dns_region_mismatch": True, "packet_loss_pct": 33},
+        ]
+        q = C.summarize_quality(nodes)
+        self.assertEqual(q["upload_checked"], 2)
+        self.assertEqual(q["avg_upload_kbps"], 768)
+        self.assertEqual(q["max_upload_kbps"], 1024)
+        self.assertEqual(q["ssh22_ok"], 1)
+        self.assertEqual(q["ssh22_checked"], 2)
+        self.assertEqual(q["dns_checked"], 2)
+        self.assertEqual(q["dns_mismatch"], 1)
+        self.assertEqual(q["avg_loss_pct"], 16)

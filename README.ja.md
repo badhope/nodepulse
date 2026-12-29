@@ -28,6 +28,10 @@
 | 軽量プロファイル | `https://nodepulse.badhope.top/clash-lite.yaml` | レイテンシが低い上位 30 ノード |
 | 安定優先 | `https://nodepulse.badhope.top/clash-stable.yaml` | 2 ラウンド以上連続で生存 |
 | 純度優先 | `https://nodepulse.badhope.top/clash-pure.yaml` | 純度 B 以上（60 以上） |
+| AI 全通 | `https://nodepulse.badhope.top/clash-ai.yaml` | ChatGPT 全解除 + Claude + Gemini |
+| メディア全通 | `https://nodepulse.badhope.top/clash-media.yaml` | Netflix + Disney+ 全解除 + YouTube + TikTok |
+| アジア専線 | `https://nodepulse.badhope.top/clash-asia.yaml` | 香港 / 台湾 / 日本 / 韓国 / シンガポール / マカオ |
+| 高速優先 | `https://nodepulse.badhope.top/clash-fast.yaml` | ダウンロード ≥ 1.5 MB/s |
 | sing-box | `https://nodepulse.badhope.top/singbox.json` | 固定設定、mixed 入力 `127.0.0.1:2080` |
 | Base64 リンク | `https://nodepulse.badhope.top/v2ray.txt` | v2rayN / Shadowrocket / NekoBox など |
 | Android APK | <https://github.com/badhope/nodepulse/releases/latest/download/nodepulse-android.apk> | 固定署名 APK。手順はサイトの Android タブへ |
@@ -62,10 +66,10 @@
 | 収集と正規化 | GitHub リポジトリ、Web の直接購読、日次記事ソースを並列取得。Clash YAML・Base64 購読・`vless` / `vmess` / `trojan` / `ss` / `hysteria2` / `tuic` の共有リンクに対応。重複除去、プライベート IP の除外、プラグインや enum の正規化を行います。 |
 | 実測と選別 | ノード単位の遅延計測。地域は名前ではなく実際の出口国から判定。地域ごとの最低枠と上限枠、`streak` の連続生存ラウンド数を記録し、1 ラウンド最大 200 ノードを保持します。 |
 | ヘルスチェック | 出口 IP / 国、ISP / ASN、IP 種別、不正スコアから算出した純度（A/B/C/D）、Google / YouTube / GitHub / ChatGPT / Claude / Gemini / Netflix / Disney+ / TikTok / Spotify / Telegram / X の 12 サービス疎通、申告地域との一致チェック。 |
-| 購読と出力 | `clash.yaml`、`clash-lite.yaml`、`clash-stable.yaml`、`clash-pure.yaml`、`v2ray.txt`、`singbox.json`、`proxies.json`。ページ内の「カスタム購読」では地域・プロトコル・連続生存・純度・件数を指定して Clash / Mihomo または sing-box JSON をブラウザー内で生成できます。 |
+| 購読と出力 | `clash.yaml`、`clash-lite.yaml`、`clash-stable.yaml`、`clash-pure.yaml`、`clash-ai.yaml`、`clash-media.yaml`、`clash-asia.yaml`、`clash-fast.yaml`、`v2ray.txt`、`singbox.json`、`proxies.json`。ページ内の「カスタム購読」では地域・プロトコル・連続生存・純度・件数を指定して Clash / Mihomo または sing-box JSON をブラウザー内で生成できます。 |
 | Web 画面 | 概要・ノード・地域・チェック・購読・IP チェック・Android・FAQ の 8 ビュー。複数選択フィルター、用途別プリセット（AI アシスタント / 動画配信 / SNS / 高純度 / 安定 / 低遅延 / 新規）、ノード詳細ダイアログ、24 時間生存バー、共有可能なフィルターハッシュ。 |
 | 自動探索 | GitHub のリポジトリ / コード検索と、非 GitHub サイト・Bing 検索結果・外部リンクを巡回。候補は同じパーサーと Mihomo のサンプル実測を通ったものだけを採用し、更新停止や壊れた記事ソースは自動で削除します。 |
-| Android | 独立した WebView クライアント。ページ側でシェルのバージョンを確認して更新を案内します。v0.11.0 以降は固定署名のため上書きインストール可能です。 |
+| Android | 独立した WebView クライアント v0.14.0：Clash ワンタップ起動、Android 共有シート、カスタム設定保存、オフライン再試行、シェル更新通知。v0.11.0 以降は固定署名のため上書きインストール可能です。 |
 
 ## データフロー
 

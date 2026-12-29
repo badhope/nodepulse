@@ -28,6 +28,10 @@
 | Лёгкая подписка | `https://nodepulse.badhope.top/clash-lite.yaml` | 30 нод с наименьшей задержкой |
 | Приоритет стабильности | `https://nodepulse.badhope.top/clash-stable.yaml` | Живы не менее 2 раундов подряд |
 | Приоритет чистоты | `https://nodepulse.badhope.top/clash-pure.yaml` | Оценка чистоты B и выше (≥ 60) |
+| AI-доступ | `https://nodepulse.badhope.top/clash-ai.yaml` | ChatGPT полностью + Claude + Gemini |
+| Медиа-доступ | `https://nodepulse.badhope.top/clash-media.yaml` | Netflix + Disney+ полностью + YouTube + TikTok |
+| Азия | `https://nodepulse.badhope.top/clash-asia.yaml` | Гонконг / Тайвань / Япония / Корея / Сингапур / Макао |
+| Быстрый профиль | `https://nodepulse.badhope.top/clash-fast.yaml` | Скорость загрузки ≥ 1.5 MB/s |
 | sing-box | `https://nodepulse.badhope.top/singbox.json` | Готовый конфиг, mixed-вход `127.0.0.1:2080` |
 | Универсальный Base64 | `https://nodepulse.badhope.top/v2ray.txt` | v2rayN / Shadowrocket / NekoBox и другие |
 | Android APK | <https://github.com/badhope/nodepulse/releases/latest/download/nodepulse-android.apk> | APK с постоянной подписью; инструкция на вкладке «Android» |
@@ -62,7 +66,7 @@
 | Сбор и очистка | Параллельно забирает репозитории GitHub, прямые веб-подписки и ежедневные статьи; поддерживает Clash YAML, Base64-подписки и share-ссылки `vless` / `vmess` / `trojan` / `ss` / `hysteria2` / `tuic`; удаляет дубли, отбрасывает приватные адреса, нормализует плагины и перечисления. |
 | Проверка и отбор | Замер задержки по каждой ноде; регион определяется по фактической стране выхода, а не по названию; есть нижний и верхний лимит на регион; ведётся счётчик `streak`; за раунд сохраняется до 200 нод. |
 | Диагностика | Выходной IP / страна, ISP / ASN, тип IP, чистота по fraud-оценке (A/B/C/D), связность 12 сервисов: Google / YouTube / GitHub / ChatGPT / Claude / Gemini / Netflix / Disney+ / TikTok / Spotify / Telegram / X, а также совпадение заявленного региона с реальным. |
-| Подписки и экспорт | `clash.yaml`, `clash-lite.yaml`, `clash-stable.yaml`, `clash-pure.yaml`, `clash-ai.yaml`, `clash-media.yaml`, `v2ray.txt`, `shadowrocket.txt`, `surge.conf`, `surfboard.conf`, `quantumultx.conf`, `loon.conf`, `shadowrocket.conf`, `stash.yaml`, `egern.yaml`, `xray.json`, `uri.txt`, `singbox.json`, `proxies.json`; конструктор на странице собирает Clash / Mihomo или sing-box JSON по региону, протоколу, streak, чистоте, разблокировке, ключевым словам и количеству прямо в браузере. |
+| Подписки и экспорт | `clash.yaml`, `clash-lite.yaml`, `clash-stable.yaml`, `clash-pure.yaml`, `clash-ai.yaml`, `clash-media.yaml`, `clash-asia.yaml`, `clash-fast.yaml`, `v2ray.txt`, `shadowrocket.txt`, `surge.conf`, `surfboard.conf`, `quantumultx.conf`, `loon.conf`, `shadowrocket.conf`, `stash.yaml`, `egern.yaml`, `xray.json`, `uri.txt`, `singbox.json`, `proxies.json`; конструктор на странице собирает Clash / Mihomo или sing-box JSON по региону, протоколу, streak, чистоте, разблокировке, ключевым словам и количеству прямо в браузере. |
 | Веб-интерфейс | Восемь разделов: обзор, ноды, регионы, проверка, подписки, проверка IP, Android, FAQ; мультивыбор фильтров, готовые сценарии (AI-помощники / стриминг / соцсети / высокая чистота / стабильность / низкая задержка / новые), карточка ноды, полоса жизни за 24 часа, ссылаемые hash-фильтры. |
 | Автопоиск | Поиск по репозиториям и коду GitHub, не-GitHub сайты, выдача Bing и внешние ссылки; кандидаты проходят тот же парсер и выборочную проверку Mihomo; остановившиеся или сломанные авто-источники удаляются. |
 | Android | Отдельный WebView-клиент: страница сама проверяет версию оболочки и предлагает обновление; с v0.11.0 используется постоянная подпись, поэтому установка идёт поверх старой версии. |
