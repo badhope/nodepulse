@@ -122,6 +122,7 @@ site/                         靜態站點與產生產物（index.html、data.js
   _headers                    Cloudflare Pages 快取與安全回應標頭
 android/                      安卓 WebView 用戶端（Gradle + Java）
 .github/workflows/            refresh / discover / android / cloudflare 部署
+ops/cloudflare-scheduler/    Cloudflare Worker Cron（每 30 分鐘觸發刷新、每天 3 次觸發發現）
 docs/                         資料源清單、截圖與品牌素材
 CHANGELOG.md                  更新記錄
 ```

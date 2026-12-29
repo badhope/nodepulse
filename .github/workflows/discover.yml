@@ -1,9 +1,7 @@
 name: Discover sources
 
 on:
-  # 每隔一段时间自动去 GitHub 找新的公开订阅仓库/文件：每天 3 次（北京时间 10:23 / 18:23 / 02:23）。
-  schedule:
-    - cron: "23 2,10,18 * * *"
+  # 定时由 Cloudflare Worker Cron（nodepulse-scheduler，每天 3 次 UTC 2/10/18 点 23 分）调用 workflow_dispatch 触发。
   workflow_dispatch:
     inputs:
       max_candidates:

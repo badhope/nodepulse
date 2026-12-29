@@ -45,7 +45,6 @@ NodePulse 的节点来自以下公开仓库、网页订阅与每日文章源；�
 - [pog7x/vpn-configs](https://github.com/pog7x/vpn-configs)（分享链接）
 - [mirrorrepomagic/free-v2ray-public-list](https://github.com/mirrorrepomagic/free-v2ray-public-list)（`trojan://` 链接）
 - [R3ZARAHIMI/tg-v2ray-configs-every2h](https://github.com/R3ZARAHIMI/tg-v2ray-configs-every2h)（分享链接）
-- [kasesm/Free-Config](https://github.com/kasesm/Free-Config)（分享链接）
 - [mehrdadmb2/V2ray_Sub](https://github.com/mehrdadmb2/V2ray_Sub)（分享链接）
 - [Diversan313/apex-parser](https://github.com/Diversan313/apex-parser)（Clash YAML（存活筛选））
 - [MahanKenway/Freedom-V2Ray](https://github.com/MahanKenway/Freedom-V2Ray)（分享链接）

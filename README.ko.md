@@ -122,6 +122,7 @@ site/                         정적 사이트와 생성 결과물
   _headers                    Cloudflare Pages 캐시·보안 헤더
 android/                      Android WebView 클라이언트(Gradle + Java)
 .github/workflows/            refresh / discover / android / cloudflare 배포
+ops/cloudflare-scheduler/    Cloudflare Worker Cron(30분마다 갱신, 하루 3회 탐색)
 docs/                         소스 목록, 스크린샷, 브랜드 자산
 CHANGELOG.md                  업데이트 기록
 ```

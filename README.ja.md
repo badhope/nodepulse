@@ -122,6 +122,7 @@ site/                         静的サイトと生成物
   _headers                    Cloudflare Pages のキャッシュ・セキュリティヘッダー
 android/                      Android WebView クライアント（Gradle + Java）
 .github/workflows/            refresh / discover / android / cloudflare デプロイ
+ops/cloudflare-scheduler/    Cloudflare Worker Cron（30 分ごとの更新、1 日 3 回の探索）
 docs/                         ソース一覧、スクリーンショット、ブランド素材
 CHANGELOG.md                  更新履歴
 ```

@@ -1,10 +1,8 @@
 name: Refresh nodes
 
 on:
-  # 纯 GitHub 自带定时（不依赖任何外部机器）：每 30 分钟一轮。
-  # GitHub 免费调度在高峰期可能延迟甚至跳过，页面顶部会如实显示上次刷新时间。
-  schedule:
-    - cron: "7,37 * * * *"
+  # 定时由 Cloudflare Worker Cron（nodepulse-scheduler，每 30 分钟）调用 workflow_dispatch 触发；
+  # GitHub 自带 schedule 在公开仓库上会大幅延迟/丢弃，不再依赖。页面顶部会显示上次刷新时间。
   workflow_dispatch:
   push:
     branches: [main]
@@ -24,7 +22,7 @@ concurrency:
 jobs:
   refresh:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 90
     steps:
       - name: Checkout
         uses: actions/checkout@v4

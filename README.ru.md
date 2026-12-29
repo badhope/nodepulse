@@ -122,6 +122,7 @@ site/                         статический сайт и сгенери�
   _headers                    кеш- и security-заголовки Cloudflare Pages
 android/                      Android WebView-клиент (Gradle + Java)
 .github/workflows/            refresh / discover / android / cloudflare deploy
+ops/cloudflare-scheduler/    Cloudflare Worker Cron (обновление каждые 30 мин, поиск 3 раза в день)
 docs/                         список источников, скриншоты и бренд-материалы
 CHANGELOG.md                  история изменений
 ```

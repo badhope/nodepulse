@@ -122,6 +122,7 @@ site/                         static site and generated output
   _headers                    Cloudflare Pages cache and security headers
 android/                      Android WebView client (Gradle + Java)
 .github/workflows/            refresh / discover / android / cloudflare deploy
+ops/cloudflare-scheduler/    Cloudflare Worker cron (refresh every 30 min, discovery 3×/day)
 docs/                         source list, screenshots and brand assets
 CHANGELOG.md                  release history
 ```

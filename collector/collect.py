@@ -328,10 +328,6 @@ SOURCES = [
         "url": "https://raw.githubusercontent.com/R3ZARAHIMI/tg-v2ray-configs-every2h/main/conf-week.txt",
     },
     {
-        "name": "kasesm/Free-Config",
-        "url": "https://raw.githubusercontent.com/kasesm/Free-Config/main/all_sub.txt",
-    },
-    {
         "name": "mehrdadmb2/V2ray_Sub",
         "url": "https://raw.githubusercontent.com/mehrdadmb2/V2ray_Sub/main/External.txt",
     },
