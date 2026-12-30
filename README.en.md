@@ -24,6 +24,7 @@ No traffic resale, no paid airport referrals, no node hosting — just the usabl
 | Entry | URL | Notes |
 | --- | --- | --- |
 | Website | <https://nodepulse.badhope.top/> | Primary Cloudflare Pages site; mirror <https://nodepulse.pages.dev/> |
+| Smart `/sub` | `https://nodepulse.badhope.top/sub` | Auto-selects format by client User-Agent; override with `?format=surge` etc. |
 | Clash / Mihomo | `https://nodepulse.badhope.top/clash.yaml` | Grouped by measured exit region, with `PROXY` / `AUTO` |
 | Lite profile | `https://nodepulse.badhope.top/clash-lite.yaml` | 30 lowest-latency nodes |
 | Stable profile | `https://nodepulse.badhope.top/clash-stable.yaml` | Alive for at least 2 consecutive rounds |
@@ -34,6 +35,7 @@ No traffic resale, no paid airport referrals, no node hosting — just the usabl
 | Fast profile | `https://nodepulse.badhope.top/clash-fast.yaml` | Download speed ≥ 1.5 MB/s |
 | sing-box | `https://nodepulse.badhope.top/singbox.json` | Fixed config, mixed inbound `127.0.0.1:2080` |
 | Base64 links | `https://nodepulse.badhope.top/v2ray.txt` | v2rayN / Shadowrocket / NekoBox and friends |
+| Smart `/sub` | Cloudflare Worker dispatches Clash / Surge / Shadowrocket / Stash / Quantumult X / Loon / sing-box / v2rayN / Xray by User-Agent, with `?format=` override; previous-round revival pool retests up to 80 nodes. |
 | Android APK | <https://github.com/badhope/nodepulse/releases/latest/download/nodepulse-android.apk> | Stable release signature; see the Android tab on the site |
 
 ## Screenshots
@@ -67,7 +69,7 @@ No traffic resale, no paid airport referrals, no node hosting — just the usabl
 | Probing & selection | Per-node latency probing; regions come from real exit countries, not names; per-region floor and soft quota; tracks `streak` alive rounds; keeps up to 200 nodes per round. |
 | Health check | Exit IP / country, ISP / ASN, IP type, purity score from a fraud score (A/B/C/D), 12-service connectivity across Google / YouTube / GitHub / ChatGPT / Claude / Gemini / Netflix / Disney+ / TikTok / Spotify / Telegram / X, single-connection 1.5 MB download, 512 KB upload, 3-sample packet loss, SSH 22, EDNS DNS resolver region and claimed-vs-exit consistency. |
 | Subscriptions & export | `clash.yaml`, `clash-lite.yaml`, `clash-stable.yaml`, `clash-pure.yaml`, `clash-ai.yaml`, `clash-media.yaml`, `clash-asia.yaml`, `clash-fast.yaml`, `v2ray.txt`, `shadowrocket.txt`, `surge.conf`, `surfboard.conf`, `quantumultx.conf`, `loon.conf`, `shadowrocket.conf`, `stash.yaml`, `egern.yaml`, `xray.json`, `uri.txt`, `singbox.json`, `proxies.json`; the in-page Custom Subscription builder exports Clash / Mihomo or sing-box JSON by region, protocol, streak, purity, platform unlock, name include/exclude keywords (with regex mode), 7 sort modes, rename template and count, entirely in the browser. |
-| Web app | Eight views: Overview, Nodes, Regions, Check, Subscribe, IP Check, Android, FAQ; multi-select filters, scenario presets (AI assistants / streaming / social / high purity / stable / low latency / new), node details dialog (download/upload speed, loss, SSH 22, DNS region), local MIT `qrcode-generator` QR codes, 24-hour alive strips and shareable filter hashes. |
+| Web app | Eight views: Overview, Nodes, Regions, Check, Subscribe, IP Check, Android, FAQ; multi-select filters, scenario presets (AI assistants / streaming / social / high purity / stable / low latency / new), upload/loss/SSH 22/DNS region filters, light/dark theme toggle, node details dialog (download/upload speed, loss, SSH 22, DNS region, single-node share QR), local MIT `qrcode-generator` QR codes, 24-hour alive strips and shareable filter hashes. |
 | Auto discovery | GitHub repo and code search plus non-GitHub sites, Bing results and outbound links; candidates must pass the same parser and sampled Mihomo probing; stale or broken auto-discovered article sources are pruned automatically. |
 | Android | Standalone WebView shell v0.14.0: one-tap Clash import, Android share sheet, save custom config, offline retry and shell-update hints; fixed release signature since v0.11.0. |
 

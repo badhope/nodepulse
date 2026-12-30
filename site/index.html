@@ -349,7 +349,65 @@
   .qr-url { margin: 12px 0 0; font-size: 12px; word-break: break-all; color: var(--muted); line-height: 1.7; }
   .cf-check { display: flex; align-items: center; gap: 7px; font-size: 12px; color: var(--ink-soft); min-height: 32px; }
   .cf-check input { accent-color: var(--accent); }
-  .cf-extra-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; align-items: center; }
+  .cf-extra-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; align-items: center; }
+
+  /* ===== 暗色主题（默认亮色，手动切换） ===== */
+  html[data-theme="dark"] {
+    color-scheme: dark;
+    --paper: #0f1714;
+    --paper-deep: #1a2620;
+    --ink: #e6efe9;
+    --ink-soft: #b8c8bf;
+    --muted: #8fa198;
+    --line: rgba(230, 239, 233, .15);
+    --card: rgba(24, 36, 30, .82);
+    --accent: #e17d5d;
+    --accent-soft: #4b2f25;
+    --gold: #d3a660;
+    --green: #67b899;
+    --shadow: 0 18px 50px rgba(0, 0, 0, .38);
+  }
+  html[data-theme="dark"] body { color: var(--ink); background: radial-gradient(circle at 8% 0%, rgba(225, 125, 93, .12), transparent 30rem), radial-gradient(circle at 96% 8%, rgba(211, 166, 96, .09), transparent 28rem), linear-gradient(180deg, #18241e 0%, var(--paper) 64%, #0c1210 100%); }
+  html[data-theme="dark"] .topbar { background: rgba(15, 23, 20, .9); }
+  html[data-theme="dark"] .icon-btn,
+  html[data-theme="dark"] .search, html[data-theme="dark"] .select,
+  html[data-theme="dark"] .multi-select > summary, html[data-theme="dark"] .toggle,
+  html[data-theme="dark"] .filter-summary, html[data-theme="dark"] .chip,
+  html[data-theme="dark"] .badge, html[data-theme="dark"] .fav-btn, html[data-theme="dark"] .fav-toggle,
+  html[data-theme="dark"] .latency-note, html[data-theme="dark"] .scene-box, html[data-theme="dark"] .scene-btn,
+  html[data-theme="dark"] .source, html[data-theme="dark"] .grade-none, html[data-theme="dark"] .dlg-close,
+  html[data-theme="dark"] .btn-plain, html[data-theme="dark"] .btn-ghost, html[data-theme="dark"] #cf-preview { background: rgba(255, 255, 255, .055); color: var(--ink); }
+  html[data-theme="dark"] .multi-menu, html[data-theme="dark"] .check-dialog, html[data-theme="dark"] .dlg-head { background: #18231e; }
+  html[data-theme="dark"] .qr-box { background: #fff; }
+  html[data-theme="dark"] .tab.active,
+  html[data-theme="dark"] .chip.active,
+  html[data-theme="dark"] .scene-btn.active,
+  html[data-theme="dark"] .check-chip.active,
+  html[data-theme="dark"] .subscription,
+  html[data-theme="dark"] .toast,
+  html[data-theme="dark"] .dl-icon { background: #214036; color: #f8f2e6; }
+  html[data-theme="dark"] .tab.active, html[data-theme="dark"] .chip.active, html[data-theme="dark"] .scene-btn.active, html[data-theme="dark"] .check-chip.active { border-color: rgba(255, 255, 255, .16); }
+  html[data-theme="dark"] .chip.active b, html[data-theme="dark"] .chip.active small,
+  html[data-theme="dark"] .scene-btn.active b { color: #f3e7d3; }
+  html[data-theme="dark"] .scene-card { background: linear-gradient(135deg, rgba(45, 39, 29, .95), rgba(27, 36, 31, .9)); border-color: rgba(211, 166, 96, .28); }
+  html[data-theme="dark"] .android-tip { background: rgba(42, 107, 88, .18); color: var(--ink); }
+  html[data-theme="dark"] .grade-A { background: rgba(73, 160, 123, .22); color: #8de0ba; }
+  html[data-theme="dark"] .grade-B { background: rgba(120, 160, 86, .22); color: #b8e08d; }
+  html[data-theme="dark"] .grade-C, html[data-theme="dark"] .delay.mid { background: rgba(190, 150, 70, .24); color: #efd08d; }
+  html[data-theme="dark"] .grade-D, html[data-theme="dark"] .delay.slow { background: rgba(190, 90, 70, .24); color: #f0ac96; }
+  html[data-theme="dark"] .dlg-warn, html[data-theme="dark"] .mismatch-chip { background: rgba(190, 90, 70, .18); color: #f0b09b; border-color: rgba(225, 125, 93, .35); }
+  html[data-theme="dark"] .mismatch-chip:hover { background: rgba(190, 90, 70, .28); }
+  html[data-theme="dark"] .streak { background: rgba(211, 166, 96, .2); color: #e8c585; }
+  html[data-theme="dark"] .streak.new { background: rgba(225, 125, 93, .22); color: #f2a98d; }
+  html[data-theme="dark"] .unlock-tag { background: rgba(225, 125, 93, .18); color: #f2b199; border-color: rgba(225, 125, 93, .3); }
+  html[data-theme="dark"] .unlock-tag.wiki { background: rgba(255, 255, 255, .08); color: var(--ink-soft); }
+  html[data-theme="dark"] .step code, html[data-theme="dark"] code { background: rgba(255, 255, 255, .08); }
+  html[data-theme="dark"] .tab:hover, html[data-theme="dark"] .grade-row:hover, html[data-theme="dark"] .clean-row:hover,
+  html[data-theme="dark"] .rank-row:hover, html[data-theme="dark"] .svc-bar:hover { background: rgba(255, 255, 255, .06); }
+  html[data-theme="dark"] .grade-track, html[data-theme="dark"] .hist i, html[data-theme="dark"] .lat-trend i { background: rgba(255, 255, 255, .12); }
+  html[data-theme="dark"] .grade-foot, html[data-theme="dark"] .kv dt { color: var(--muted); }
+  html[data-theme="dark"] .qr-url { color: var(--muted); }
+  html[data-theme="dark"] .multi-list label:hover, html[data-theme="dark"] .multi-actions button:hover { background: rgba(255,255,255,.07); }
 
   /* ===== 响应式 ===== */
   @media (max-width: 1000px) {
@@ -555,6 +613,7 @@
         <div class="top-status" id="fresh-status">自动采集运行中</div>
         <div class="top-sub" id="fresh-sub">每 30 分钟刷新</div>
       </div>
+      <button class="icon-btn" id="theme-toggle" type="button" title="切换亮色 / 暗色主题" aria-label="切换主题">◐ 暗色</button>
       <button class="icon-btn" id="reload" type="button" title="重新读取 data.json">↻ 刷新</button>
     </div>
   </div>
@@ -731,6 +790,19 @@
         <option value="2048">速度 ≥ 2 MB/s</option>
         <option value="5120">速度 ≥ 5 MB/s</option>
       </select>
+      <select class="select" id="filter-upload" aria-label="按上传速度筛选">
+        <option value="0">上传不限</option>
+        <option value="512">上传 ≥ 0.5 MB/s</option>
+        <option value="1024">上传 ≥ 1 MB/s</option>
+        <option value="2048">上传 ≥ 2 MB/s</option>
+      </select>
+      <select class="select" id="filter-loss" aria-label="按丢包率筛选">
+        <option value="">丢包不限</option>
+        <option value="0">零丢包</option>
+        <option value="33">丢包 ≤ 33%</option>
+      </select>
+      <label class="fav-toggle" for="filter-ssh"><input type="checkbox" id="filter-ssh"><span>SSH 22 可连</span></label>
+      <label class="fav-toggle" for="filter-dnsok"><input type="checkbox" id="filter-dnsok"><span>DNS 区域一致</span></label>
       <label class="fav-toggle" for="filter-fav"><input type="checkbox" id="filter-fav"><span>只看收藏 <b id="fav-count">0</b></span></label>
       <select class="select" id="sort" aria-label="排序方式">
         <option value="est">国内估算延迟从低到高（推荐）</option>
@@ -922,6 +994,15 @@
       <div class="fmt-list">
         <div class="fmt-row">
           <div class="fmt-info">
+            <b>智能订阅入口 · /sub（按客户端自动分发）</b>
+            <span>同一个地址会根据 User-Agent 自动返回 Clash / Surge / Shadowrocket / Stash / v2rayN / sing-box / Xray 等对应格式，也可在地址后加 <code>?format=surge</code> 这类参数强制指定。地址：https://nodepulse.badhope.top/sub</span>
+          </div>
+          <div class="fmt-actions">
+            <button class="btn btn-plain btn-sm" id="fmt-copy-auto" type="button">复制地址</button>
+          </div>
+        </div>
+        <div class="fmt-row">
+          <div class="fmt-info">
             <b>稳定优先 · clash-stable.yaml</b>
             <span>只保留连续存活 ≥ 2 轮的节点（<span id="fmt-stable-count">—</span> 个），适合不想频繁换节点的人。地址：https://nodepulse.badhope.top/clash-stable.yaml</span>
           </div>
@@ -1072,12 +1153,25 @@
             <select class="select" id="cf-unlock" aria-label="平台解锁筛选" style="grid-column: 1 / -1;">
               <option value="">平台解锁不限</option>
             </select>
+            <select class="select" id="cf-upload" aria-label="最低上传速度">
+              <option value="0">上传不限</option>
+              <option value="512">上传 ≥ 0.5 MB/s</option>
+              <option value="1024">上传 ≥ 1 MB/s</option>
+              <option value="2048">上传 ≥ 2 MB/s</option>
+            </select>
+            <select class="select" id="cf-loss" aria-label="最高丢包率">
+              <option value="">丢包不限</option>
+              <option value="0">零丢包</option>
+              <option value="33">丢包 ≤ 33%</option>
+            </select>
+            <label class="cf-check" for="cf-ssh"><input type="checkbox" id="cf-ssh"><span>只看 SSH 22 可连</span></label>
+            <label class="cf-check" for="cf-dns"><input type="checkbox" id="cf-dns"><span>只看 DNS 区域一致</span></label>
             <input class="select" id="cf-include" type="text" placeholder="节点名必须包含（逗号分隔，任一命中）" style="grid-column: 1 / -1; width: 100%;">
             <input class="select" id="cf-exclude" type="text" placeholder="节点名排除关键词（逗号分隔）" style="grid-column: 1 / -1; width: 100%;">
           </div>
         </div>
         <div class="custom-field" style="grid-column: 1 / -1;">
-          <div class="cf-label">排序、重命名与匹配方式</div>
+          <div class="cf-label">排序、重命名、分流规则与匹配方式</div>
           <div class="cf-extra-grid">
             <select class="select" id="cf-sort" aria-label="节点排序方式">
               <option value="delay">按采集延迟从低到高</option>
@@ -1088,7 +1182,13 @@
               <option value="streak">按连续存活轮数从高到低</option>
               <option value="name">按节点名排序</option>
             </select>
-            <input class="select" id="cf-rename" type="text" placeholder="重命名模板（留空保留原名）：{flag}{region}-{index} · {speed}" aria-label="节点重命名模板">
+            <input class="select" id="cf-rename" type="text" placeholder="重命名模板（留空保留原名）：{flag}{region}-{index} · {speed} · {unlock}" aria-label="节点重命名模板">
+            <select class="select" id="cf-rules" aria-label="分流规则模板">
+              <option value="china">分流：国内直连，其余走代理（默认）</option>
+              <option value="ai-media">分流：AI / 流媒体明确走代理，国内直连</option>
+              <option value="ai-only">分流：仅 AI / 流媒体走代理，其余直连</option>
+              <option value="global">分流：全部走代理</option>
+            </select>
             <label class="cf-check" for="cf-regex"><input type="checkbox" id="cf-regex"><span>包含 / 排除使用正则表达式</span></label>
           </div>
         </div>
@@ -1248,6 +1348,18 @@
         <p>订阅页每个订阅地址旁都加了「二维码」按钮（主订阅、轻量版、各固定格式与额外客户端格式都有）；二维码按需加载本地打包的开源 <code>qrcode-generator</code>（MIT），不请求外部服务，手机扫码即可导入。定制订阅里的「包含 / 排除」可以切换成正则表达式，支持 <code>(?i)</code> 之外的 JavaScript 正则语法；重命名模板会按节点顺序套用，例如 <code>{flag}{region}-{index}</code> 或 <code>{region}-{speed}</code>，重名会自动追加序号。</p>
       </details>
       <details>
+        <summary>「/sub 智能订阅入口」是什么？分流失效/规则模板怎么改？</summary>
+        <p>订阅页的 <code>/sub</code> 地址由 Cloudflare Worker 按客户端 User-Agent 自动返回对应格式：Clash / Mihomo / FlClash → <code>clash.yaml</code>，Surge → <code>surge.conf</code>，Shadowrocket → <code>shadowrocket.conf</code>，Stash → <code>stash.yaml</code>，Quantumult X → <code>quantumultx.conf</code>，Loon → <code>loon.conf</code>，sing-box / Karing / NekoBox → <code>singbox.json</code>，v2rayN / v2rayNG → <code>v2ray.txt</code>，Xray → <code>xray.json</code>；也可用 <code>?format=surge</code> 这类参数强制指定。定制订阅新增 4 种分流规则模板（国内直连默认、AI/流媒体明确走代理、仅 AI/流媒体走代理其余直连、全部走代理），并支持上传速度、丢包率、SSH 22、DNS 区域一致等筛选。</p>
+      </details>
+      <details>
+        <summary>页面可以切换暗色主题吗？新增了哪些筛选？</summary>
+        <p>可以。顶栏的「◐ 暗色」按钮可切换亮色/暗色主题，选择保存在当前浏览器（默认亮色），暗色主题下卡片、弹窗、图表和二维码弹窗都会适配。节点页新增上传速度、丢包率、SSH 22 可连、DNS 区域一致四项筛选，并会写入可分享的地址栏 hash；节点卡片会显示下载/上传速度徽章，弹窗内可查看上传速度、丢包、SSH 22、DNS 区域，并对支持的协议生成「分享链接二维码」。单节点分享二维码与订阅二维码都使用本地打包的 MIT <code>qrcode-generator</code>，不请求外部服务。</p>
+      </details>
+      <details>
+        <summary>什么是「历史召回」节点？</summary>
+        <p>每轮采集在正常源探测完成后，会把上一轮存活但本轮源没再给出的节点（最多 80 个，优先连续存活久、纯净度和速度高的）从上一轮快照中取出，重新走 3 次严格延迟、平台解锁、测速、SSH 22 与 DNS 区域体检；仍存活才会保留并在卡片和弹窗标注「历史召回」，死掉的节点会在严格延迟阶段淘汰。它不会伪造新节点，只是给上游源临时抖动时的一个兜底。</p>
+      </details>
+      <details>
         <summary>安卓客户端是什么？怎么更新？</summary>
         <p>安卓客户端是一个轻量 WebView 壳（当前壳版本 v0.14.0，需 Android 8.0 及以上）：打开 NodePulse 站点，支持一键唤起 Clash 客户端、把定制订阅（YAML / sing-box JSON）保存到手机下载目录，不需要额外权限。它会随网页一起更新，不用重装；只有壳本身功能变化时才需要重新下载 APK，客户端内检测到新壳版本（包括旧版通过 UA 识别）时会自动在底部弹出更新提示条。v0.11.0 起改用固定发布签名：v0.8.0 及更早版本每次构建的签名都不同，首次升级到 v0.11.0 请先卸载旧版再安装（App 内本地收藏会清空）；从 v0.11.0 起以后可直接覆盖安装，节点订阅和设置不会丢。入口在页面顶部「安卓端」。</p>
       </details>
@@ -1403,7 +1515,7 @@
       <div class="sources" id="sources"></div>
     </div>
     <div class="footer-right">
-      <strong>NodePulse · v0.14.0</strong><br>
+      <strong>NodePulse · v0.15.0</strong><br>
       定时刷新 · 不做登录 · 不保存访客数据<br>
       免费公共节点有风险，请自行判断。
     </div>
@@ -1443,6 +1555,7 @@ const AI_URL = BASE_URL + "/clash-ai.yaml";
 const MEDIA_URL = BASE_URL + "/clash-media.yaml";
 const ASIA_URL = BASE_URL + "/clash-asia.yaml";
 const FAST_URL = BASE_URL + "/clash-fast.yaml";
+const AUTO_SUB_URL = BASE_URL + "/sub";
 const V2RAY_URL = BASE_URL + "/v2ray.txt";
 const SHADOWROCKET_URL = BASE_URL + "/shadowrocket.txt";
 const SINGBOX_URL = BASE_URL + "/singbox.json";
@@ -1533,7 +1646,7 @@ const CHECK_SORTS = ["purity-desc", "purity-asc", "delay", "svc"];
 const REGION_SORTS = ["count", "est", "delay", "purity", "name"];
 let data = JSON.parse(document.getElementById("snapshot-data").textContent);
 let activeRegions = new Set(), activeTypes = new Set(), queryText = "", sortMode = "est", minStreak = 0, minGrade = "", activeService = "", activeScene = "";
-let minEst = 0, favOnly = false, activeUnlock = "", minSpeed = 0;
+let minEst = 0, favOnly = false, activeUnlock = "", minSpeed = 0, minUpload = 0, maxLoss = -1, sshOnly = false, dnsOkOnly = false;
 let pageLimit = PAGE_SIZE;
 let checkGrade = "", checkService = "", checkMismatch = false, checkLimit = CHECK_PAGE_SIZE, checkSort = "purity-desc";
 let regionSort = "count";
@@ -1675,6 +1788,10 @@ function nodesHash() {
   if (minEst) p.set("estmax", String(minEst));
   if (activeUnlock) p.set("unlock", activeUnlock);
   if (minSpeed) p.set("speed", String(minSpeed));
+  if (minUpload) p.set("upload", String(minUpload));
+  if (maxLoss >= 0) p.set("loss", String(maxLoss));
+  if (sshOnly) p.set("ssh", "1");
+  if (dnsOkOnly) p.set("dnsok", "1");
   if (favOnly) p.set("fav", "1");
   if (sortMode && sortMode !== "est") p.set("sort", sortMode);
   if (queryText.trim()) p.set("q", queryText.trim());
@@ -1720,6 +1837,10 @@ function applyHashState(view, params) {
     minEst = [100, 150, 200, 300].includes(Number(params.get("estmax"))) ? Number(params.get("estmax")) : 0;
     activeUnlock = UNLOCK_PLATFORMS.some(s => s.id === params.get("unlock")) ? params.get("unlock") : "";
     minSpeed = [300, 500, 1024, 2048, 5120].includes(Number(params.get("speed"))) ? Number(params.get("speed")) : 0;
+    minUpload = [512, 1024, 2048].includes(Number(params.get("upload"))) ? Number(params.get("upload")) : 0;
+    maxLoss = [0, 33].includes(Number(params.get("loss"))) && params.has("loss") ? Number(params.get("loss")) : -1;
+    sshOnly = params.get("ssh") === "1";
+    dnsOkOnly = params.get("dnsok") === "1";
     favOnly = params.get("fav") === "1";
     sortMode = SORT_MODES.includes(params.get("sort")) ? params.get("sort") : "est";
     queryText = params.get("q") || "";
@@ -1821,6 +1942,7 @@ function renderFacts(q, total, alive) {
     ["延迟口径", "海外采集机 · 3 次中位"],
     ["测速结果", q.speed_checked ? `下载 ${q.speed_checked} 个 · 均 ${fmtSpeed(q.avg_speed_kbps)} · 峰值 ${fmtSpeed(q.max_speed_kbps)}；上传 ${q.upload_checked || 0} 个${q.avg_upload_kbps != null ? ` · 均 ${fmtSpeed(q.avg_upload_kbps)}` : ""}` : "—"],
     ["SSH 22 / DNS", `SSH 22 可连 ${q.ssh22_ok || 0}/${q.ssh22_checked || 0} · DNS 已测 ${q.dns_checked || 0}（与出口不一致 ${q.dns_mismatch || 0}）`],
+    ["历史召回 / 丢包", `历史召回 ${q.revived || 0} 个 · 平均丢包 ${q.avg_loss_pct == null ? "—" : q.avg_loss_pct + "%"}`],
     ["国内估算", "按出口地区经验值 + 波动修正"],
     ["快照版本", `NodePulse ${data.version || "—"}`],
   ];
@@ -2062,7 +2184,7 @@ function renderSceneBar() {
     b.innerHTML = `${label}${count != null ? ` <b>${count}</b>` : ""}`;
     b.addEventListener("click", () => {
       const next = id === "" || activeScene === id ? "" : id;
-      if (next) { activeRegions.clear(); activeTypes.clear(); minGrade = ""; minStreak = 0; activeService = ""; queryText = ""; }
+      if (next) { activeRegions.clear(); activeTypes.clear(); minGrade = ""; minStreak = 0; activeService = ""; queryText = ""; minUpload = 0; maxLoss = -1; sshOnly = false; dnsOkOnly = false; }
       showNodes({ scene: next });
     });
     box.appendChild(b);
@@ -2077,7 +2199,7 @@ function renderSceneBar() {
     b.innerHTML = `${sc.name} <b>${n}</b>`;
     b.addEventListener("click", () => {
       const next = activeScene === sc.id ? "" : sc.id;
-      if (next) { activeRegions.clear(); activeTypes.clear(); minGrade = ""; minStreak = 0; activeService = ""; queryText = ""; }
+      if (next) { activeRegions.clear(); activeTypes.clear(); minGrade = ""; minStreak = 0; activeService = ""; queryText = ""; minUpload = 0; maxLoss = -1; sshOnly = false; dnsOkOnly = false; }
       showNodes({ scene: next });
     });
     box.appendChild(b);
@@ -2194,12 +2316,16 @@ function syncFilterControls() {
   el("filter-estmax").value = String(minEst);
   if (el("filter-unlock")) el("filter-unlock").value = activeUnlock;
   if (el("filter-speed")) el("filter-speed").value = String(minSpeed);
+  if (el("filter-upload")) el("filter-upload").value = String(minUpload);
+  if (el("filter-loss")) el("filter-loss").value = maxLoss < 0 ? "" : String(maxLoss);
+  if (el("filter-ssh")) el("filter-ssh").checked = sshOnly;
+  if (el("filter-dnsok")) el("filter-dnsok").checked = dnsOkOnly;
   el("filter-fav").checked = favOnly;
   el("sort").value = sortMode;
 }
 function resetNodeFilters() {
   activeScene = ""; activeRegions.clear(); activeTypes.clear(); minGrade = ""; minStreak = 0; activeService = ""; queryText = "";
-  minEst = 0; activeUnlock = ""; minSpeed = 0; favOnly = false;
+  minEst = 0; activeUnlock = ""; minSpeed = 0; minUpload = 0; maxLoss = -1; sshOnly = false; dnsOkOnly = false; favOnly = false;
   pageLimit = PAGE_SIZE;
   syncFilterControls();
   renderSceneBar(); renderRegionChips(); renderQuality(); renderFilterSummary(); renderNodes();
@@ -2217,6 +2343,10 @@ function showNodes(patch) {
   if (patch && "service" in patch) activeService = patch.service;
   if (patch && "unlock" in patch) activeUnlock = patch.unlock;
   if (patch && "speed" in patch) minSpeed = patch.speed;
+  if (patch && "upload" in patch) minUpload = patch.upload;
+  if (patch && "loss" in patch) maxLoss = patch.loss;
+  if (patch && "ssh" in patch) sshOnly = patch.ssh;
+  if (patch && "dnsok" in patch) dnsOkOnly = patch.dnsok;
   pageLimit = PAGE_SIZE;
   syncFilterControls();
   renderSceneBar();
@@ -2240,7 +2370,11 @@ function renderFilterSummary() {
   if (favOnly) parts.push(`只看收藏（${favKeys.size}）`);
   if (activeService) parts.push(`可通 ${serviceName(activeService)}`);
   if (activeUnlock) parts.push(`已解锁 ${unlockName(activeUnlock)}`);
-  if (minSpeed) parts.push(`速度 ≥ ${fmtSpeed(minSpeed)}`);
+  if (minSpeed) parts.push(`下载速度 ≥ ${fmtSpeed(minSpeed)}`);
+  if (minUpload) parts.push(`上传速度 ≥ ${fmtSpeed(minUpload)}`);
+  if (maxLoss >= 0) parts.push(`丢包 ≤ ${maxLoss}%`);
+  if (sshOnly) parts.push("SSH 22 可连");
+  if (dnsOkOnly) parts.push("DNS 区域一致");
   if (queryText.trim()) parts.push(`搜索「${queryText.trim()}」`);
   if (!parts.length) { box.hidden = true; return; }
   box.hidden = false;
@@ -2268,6 +2402,10 @@ function renderNodes() {
     if (activeService && !(Array.isArray(n.svc) && n.svc.includes(activeService))) return false;
     if (activeUnlock && !unlockAny(n, activeUnlock)) return false;
     if (minSpeed && !(Number(n.speed_kbps || 0) >= minSpeed)) return false;
+    if (minUpload && !(Number(n.upload_kbps || 0) >= minUpload)) return false;
+    if (maxLoss >= 0 && !(typeof n.packet_loss_pct === "number" && n.packet_loss_pct <= maxLoss)) return false;
+    if (sshOnly && n.ssh22 !== true) return false;
+    if (dnsOkOnly && !(n.dns_ip && n.dns_region_mismatch === false)) return false;
     if (!q) return true;
     const unlockText = n.unlock && typeof n.unlock === "object" ? UNLOCK_PLATFORMS.filter(p => n.unlock[p.id]).map(p => p.name + " " + unlockShort(p.id, n.unlock[p.id])).join(" ") : "";
     return [n.name, n.region, n.region_code, n.type, n.server, n.port, n.delay_ms,
@@ -2313,6 +2451,11 @@ function renderNodes() {
       st.textContent = "本轮新增";
       st.title = "连续存活第 1 轮，本轮新进入存活名单";
       name.appendChild(st);
+    }
+    if (n.revived) {
+      const rv = document.createElement("span"); rv.className = "streak"; rv.textContent = "历史召回";
+      rv.title = "上一轮存活但本轮源未提供，由历史回收池重新探测通过";
+      name.appendChild(rv);
     }
     name.title = "点击复制节点名";
     name.addEventListener("click", async () => {
@@ -2701,7 +2844,7 @@ function openNodeDialog(n) {
     row("DNS 解析区域", "未测到", "通过 EDNS 回显接口探测节点实际使用的 DNS 解析器");
   }
   row("国内估算延迟", `≈ ${n.delay_est_cn_ms} ms`, `区间 ${n.delay_est_cn_range[0]}–${n.delay_est_cn_range[1]} ms · 按出口地区经验值 + 复测波动/失败次数修正，非本地实测`);
-  row("连续存活", `${n.streak || 1} 轮`);
+  row("连续存活", `${n.streak || 1} 轮`, n.revived ? "上一轮存活，本轮通过历史回收池复测保留" : "");
   const hist = nodeHist(n);
   if (hist) {
     const cnt = (hist.match(/1/g) || []).length;
@@ -2745,6 +2888,24 @@ function openNodeDialog(n) {
   };
   if (SHARE_TYPES.has(String(n.type || "").toLowerCase())) {
     addCopyBtn("复制分享链接", p => proxyToShareLink(p), "分享链接已复制", "生成分享链接失败");
+    const qbtn = document.createElement("button");
+    qbtn.type = "button"; qbtn.className = "btn btn-ghost dlg-share"; qbtn.textContent = "分享链接二维码";
+    qbtn.addEventListener("click", async () => {
+      qbtn.disabled = true; qbtn.textContent = "正在生成…";
+      try {
+        const proxies = await loadProxies();
+        const p = proxies.find(x => x.name === n.name);
+        if (!p) throw new Error("缺少节点配置");
+        const link = await proxyToShareLink(p);
+        if (!link) throw new Error("当前协议无法生成分享链接");
+        await openQr(`${n.flag || "🌐"} ${n.name}`, link);
+        qbtn.textContent = "分享链接二维码";
+      } catch (e) {
+        showToast("生成二维码失败：" + (e.message || "请稍后重试"));
+        qbtn.textContent = "分享链接二维码";
+      } finally { qbtn.disabled = false; }
+    });
+    actions.appendChild(qbtn);
   }
   addCopyBtn("复制 Clash 单节点配置", p => nodeClashConfig(p), "单节点 Clash 配置已复制", "生成 Clash 配置失败");
   if (SINGBOX_TYPES.has(String(n.type || "").toLowerCase())) {
@@ -3205,13 +3366,33 @@ function applyRenameTemplate(tpl, m, idx) {
     type: m.type || "",
     purity: m.purity == null ? "" : String(m.purity),
     grade: m.grade || "",
+    unlock: m.unlock && typeof m.unlock === "object"
+      ? UNLOCK_PLATFORMS.filter(p => m.unlock[p.id]).map(p => unlockShort(p.id, m.unlock[p.id])).join("-")
+      : "",
+    ssh22: m.ssh22 === true ? "SSH" : "",
+    dns: m.dns_ip ? (m.dns_region_mismatch ? "DNS≠" : "DNS=") : "",
   };
-  let out = String(tpl).replace(/\{(name|region|code|flag|index|delay|est|speed|upload|type|purity|grade)\}/g, (_, k) => map[k] == null ? "" : map[k]);
+  let out = String(tpl).replace(/\{(name|region|code|flag|index|delay|est|speed|upload|type|purity|grade|unlock|ssh22|dns)\}/g, (_, k) => map[k] == null ? "" : map[k]);
   out = out.replace(/\s+/g, " ").trim().slice(0, 90);
   return out || m.name || "";
 }
+const AI_MEDIA_RULES = [
+  "DOMAIN-SUFFIX,openai.com,PROXY",
+  "DOMAIN-SUFFIX,chatgpt.com,PROXY",
+  "DOMAIN-SUFFIX,anthropic.com,PROXY",
+  "DOMAIN-SUFFIX,claude.ai,PROXY",
+  "DOMAIN-SUFFIX,gemini.google.com,PROXY",
+  "DOMAIN-SUFFIX,generativelanguage.googleapis.com,PROXY",
+  "DOMAIN-SUFFIX,netflix.com,PROXY",
+  "DOMAIN-SUFFIX,disneyplus.com,PROXY",
+  "DOMAIN-SUFFIX,youtube.com,PROXY",
+  "DOMAIN-SUFFIX,tiktok.com,PROXY",
+  "DOMAIN-SUFFIX,spotify.com,PROXY",
+  "DOMAIN-SUFFIX,telegram.org,PROXY",
+];
 function buildCustomBase(proxies, metas, withGeoip, opts) {
   const renameTpl = opts && opts.renameTemplate ? String(opts.renameTemplate).trim() : "";
+  const rulePreset = opts && opts.rulePreset ? String(opts.rulePreset) : "china";
   const byName = {};
   proxies.forEach(p => { if (p && p.name) byName[p.name] = p; });
   const chosenMetaRaw = metas.filter(m => byName[m.name]);
@@ -3256,9 +3437,20 @@ function buildCustomBase(proxies, metas, withGeoip, opts) {
       interval: 300, timeout: 5000, tolerance: 80, proxies: byRegion[c].names,
     });
   });
-  const rules = ["DOMAIN-SUFFIX,cn,DIRECT"];
-  if (withGeoip) rules.push("GEOIP,CN,DIRECT");
-  rules.push("MATCH,PROXY");
+  let rules;
+  if (rulePreset === "global") {
+    rules = ["MATCH,PROXY"];
+  } else if (rulePreset === "ai-only") {
+    rules = [...AI_MEDIA_RULES, "MATCH,DIRECT"];
+  } else if (rulePreset === "ai-media") {
+    rules = [...AI_MEDIA_RULES, "DOMAIN-SUFFIX,cn,DIRECT"];
+    if (withGeoip) rules.push("GEOIP,CN,DIRECT");
+    rules.push("MATCH,PROXY");
+  } else {
+    rules = ["DOMAIN-SUFFIX,cn,DIRECT"];
+    if (withGeoip) rules.push("GEOIP,CN,DIRECT");
+    rules.push("MATCH,PROXY");
+  }
   const cfg = {
     "mixed-port": withGeoip ? 7890 : 2080, "allow-lan": false, "bind-address": "127.0.0.1", "mode": "rule",
     "log-level": "warning", "ipv6": false, "unified-delay": true, "tcp-concurrent": true,
@@ -3300,6 +3492,11 @@ async function generateCustomSubscription() {
   const regexMode = !!(el("cf-regex") && el("cf-regex").checked);
   const renameTpl = el("cf-rename") ? el("cf-rename").value.trim() : "";
   const sortMode = el("cf-sort") ? el("cf-sort").value : "delay";
+  const rulePreset = el("cf-rules") ? el("cf-rules").value : "china";
+  const minUploadKbps = Number(el("cf-upload") ? el("cf-upload").value : 0) || 0;
+  const maxLossPct = el("cf-loss") && el("cf-loss").value !== "" ? Number(el("cf-loss").value) : -1;
+  const needSsh = !!(el("cf-ssh") && el("cf-ssh").checked);
+  const needDnsOk = !!(el("cf-dns") && el("cf-dns").checked);
   const splitTerms = (v, regex) => regex
     ? String(v || "").split(/[,，\n]+/).map(x => x.trim()).filter(Boolean)
     : String(v || "").split(/[,，\s]+/).map(x => x.trim().toLowerCase()).filter(Boolean);
@@ -3333,6 +3530,10 @@ async function generateCustomSubscription() {
     if (streak && Number(n.streak || 1) < streak) return false;
     if (grade && (GRADE_RANK[n.grade] || 0) < GRADE_RANK[grade]) return false;
     if (unlockId && !unlockAny(n, unlockId)) return false;
+    if (minUploadKbps && !(Number(n.upload_kbps || 0) >= minUploadKbps)) return false;
+    if (maxLossPct >= 0 && !(typeof n.packet_loss_pct === "number" && n.packet_loss_pct <= maxLossPct)) return false;
+    if (needSsh && n.ssh22 !== true) return false;
+    if (needDnsOk && !(n.dns_ip && n.dns_region_mismatch === false)) return false;
     const lname = String(n.name || ""), lnameLower = lname.toLowerCase();
     if (regexMode) {
       if (includeRes.length && !includeRes.some(re => re.test(lname))) return false;
@@ -3351,7 +3552,7 @@ async function generateCustomSubscription() {
   btn.disabled = true; status.textContent = "正在读取节点配置并拼接 " + (format === "singbox" ? "sing-box JSON" : "Clash YAML") + "…";
   try {
     const proxies = await loadProxies();
-    const opts = { renameTemplate: renameTpl };
+    const opts = { renameTemplate: renameTpl, rulePreset };
     const out = format === "singbox" ? await buildCustomSingbox(proxies, nodes, opts) : await buildCustomClash(proxies, nodes, opts);
     customOutput = out.text; customFilename = out.filename; customLabel = out.label; customExt = out.ext;
     el("cf-preview").value = out.text;
@@ -3426,6 +3627,7 @@ function makeQrBtn(url, title) {
 function decorateQrButtons() {
   const items = [
     ["copy-sub", SUB_URL, "Clash 主订阅"],
+    ["fmt-copy-auto", AUTO_SUB_URL, "智能订阅入口"],
     ["copy-lite", LITE_URL, "轻量订阅"],
     ["fmt-copy-stable", STABLE_URL, "稳定优先"],
     ["fmt-copy-pure", PURE_URL, "纯净优先"],
@@ -3485,6 +3687,10 @@ el("filter-streak").addEventListener("change", e => { minStreak = Number(e.targe
 el("filter-estmax").addEventListener("change", e => { minEst = Number(e.target.value) || 0; pageLimit = PAGE_SIZE; renderFilterSummary(); renderNodes(); updateNodesHash(); });
 if (el("filter-unlock")) el("filter-unlock").addEventListener("change", e => { activeUnlock = e.target.value || ""; pageLimit = PAGE_SIZE; renderQuality(); renderFilterSummary(); renderNodes(); updateNodesHash(); });
 if (el("filter-speed")) el("filter-speed").addEventListener("change", e => { minSpeed = Number(e.target.value) || 0; pageLimit = PAGE_SIZE; renderFilterSummary(); renderNodes(); updateNodesHash(); });
+if (el("filter-upload")) el("filter-upload").addEventListener("change", e => { minUpload = Number(e.target.value) || 0; pageLimit = PAGE_SIZE; renderFilterSummary(); renderNodes(); updateNodesHash(); });
+if (el("filter-loss")) el("filter-loss").addEventListener("change", e => { maxLoss = e.target.value === "" ? -1 : Number(e.target.value); pageLimit = PAGE_SIZE; renderFilterSummary(); renderNodes(); updateNodesHash(); });
+if (el("filter-ssh")) el("filter-ssh").addEventListener("change", e => { sshOnly = e.target.checked; pageLimit = PAGE_SIZE; renderFilterSummary(); renderNodes(); updateNodesHash(); });
+if (el("filter-dnsok")) el("filter-dnsok").addEventListener("change", e => { dnsOkOnly = e.target.checked; pageLimit = PAGE_SIZE; renderFilterSummary(); renderNodes(); updateNodesHash(); });
 el("filter-fav").addEventListener("change", e => { favOnly = e.target.checked; pageLimit = PAGE_SIZE; renderFilterSummary(); renderNodes(); updateNodesHash(); });
 el("sort").addEventListener("change", e => { sortMode = e.target.value; pageLimit = PAGE_SIZE; renderNodes(); updateNodesHash(); });
 el("check-grade").addEventListener("change", e => { checkGrade = e.target.value || ""; checkLimit = CHECK_PAGE_SIZE; renderCheck(); updateCheckHash(); });
@@ -3535,6 +3741,7 @@ el("fmt-copy-stable").addEventListener("click", () => copyText(STABLE_URL, "稳�
 el("fmt-copy-pure").addEventListener("click", () => copyText(PURE_URL, "纯净优先订阅地址已复制", "纯净优先：" + PURE_URL));
 el("fmt-copy-ai").addEventListener("click", () => copyText(AI_URL, "AI 全通订阅地址已复制", "AI 全通：" + AI_URL));
 el("fmt-copy-media").addEventListener("click", () => copyText(MEDIA_URL, "流媒体全通订阅地址已复制", "流媒体全通：" + MEDIA_URL));
+el("fmt-copy-auto").addEventListener("click", () => copyText(AUTO_SUB_URL, "智能订阅地址已复制", "智能订阅：" + AUTO_SUB_URL));
 el("fmt-copy-asia").addEventListener("click", () => copyText(ASIA_URL, "亚洲专线订阅地址已复制", "亚洲专线：" + ASIA_URL));
 el("fmt-copy-fast").addEventListener("click", () => copyText(FAST_URL, "高速优先订阅地址已复制", "高速优先：" + FAST_URL));
 el("fmt-copy-shadowrocket").addEventListener("click", () => copyText(SHADOWROCKET_URL, "Shadowrocket 订阅地址已复制", "Shadowrocket：" + SHADOWROCKET_URL));
@@ -3599,6 +3806,26 @@ function checkShellUpdate() {
     if (btn) { btn.textContent = "下载 / 更新安卓客户端 APK"; }
   }
   checkShellUpdate();
+})();
+const THEME_KEY = "nodepulse:theme";
+function applyTheme(theme) {
+  const dark = theme === "dark";
+  if (dark) document.documentElement.dataset.theme = "dark";
+  else delete document.documentElement.dataset.theme;
+  const btn = el("theme-toggle");
+  if (btn) btn.textContent = dark ? "☀ 亮色" : "◐ 暗色";
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.setAttribute("content", dark ? "#0f1714" : "#17352d");
+}
+(function initTheme() {
+  let saved = "light";
+  try { saved = localStorage.getItem(THEME_KEY) === "dark" ? "dark" : "light"; } catch (_) {}
+  applyTheme(saved);
+  el("theme-toggle").addEventListener("click", () => {
+    const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+    try { localStorage.setItem(THEME_KEY, next); } catch (_) {}
+    applyTheme(next);
+  });
 })();
 window.addEventListener("hashchange", applyView);
 

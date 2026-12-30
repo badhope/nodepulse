@@ -1,5 +1,111 @@
 const API = 'https://api.github.com';
 const DISCOVER_CRON = '23 2,10,18 * * *';
+const SUB_HOST = 'nodepulse.badhope.top';
+const SUB_ORIGIN = 'https://nodepulse.pages.dev';
+
+const FORMAT_FILES = {
+  clash: 'clash.yaml',
+  mihomo: 'clash.yaml',
+  meta: 'clash.yaml',
+  lite: 'clash-lite.yaml',
+  stable: 'clash-stable.yaml',
+  pure: 'clash-pure.yaml',
+  ai: 'clash-ai.yaml',
+  media: 'clash-media.yaml',
+  asia: 'clash-asia.yaml',
+  fast: 'clash-fast.yaml',
+  singbox: 'singbox.json',
+  'sing-box': 'singbox.json',
+  v2ray: 'v2ray.txt',
+  v2rayn: 'v2ray.txt',
+  shadowrocket: 'shadowrocket.conf',
+  surge: 'surge.conf',
+  surfboard: 'surfboard.conf',
+  quantumultx: 'quantumultx.conf',
+  loon: 'loon.conf',
+  stash: 'stash.yaml',
+  egern: 'egern.yaml',
+  xray: 'xray.json',
+  uri: 'uri.txt',
+};
+
+export function pickFormat(userAgent) {
+  const ua = String(userAgent || '').toLowerCase();
+  if (!ua) return null;
+  if (ua.includes('surfboard')) return { name: 'surfboard', file: 'surfboard.conf' };
+  if (ua.includes('shadowrocket')) return { name: 'shadowrocket', file: 'shadowrocket.conf' };
+  if (ua.includes('stash')) return { name: 'stash', file: 'stash.yaml' };
+  if (ua.includes('egern')) return { name: 'egern', file: 'egern.yaml' };
+  if (ua.includes('quantumult')) return { name: 'quantumultx', file: 'quantumultx.conf' };
+  if (ua.includes('loon')) return { name: 'loon', file: 'loon.conf' };
+  if (ua.includes('surge')) return { name: 'surge', file: 'surge.conf' };
+  if (ua.includes('sing-box') || ua.includes('singbox') || ua.includes('karing') || ua.includes('nekobox')) {
+    return { name: 'singbox', file: 'singbox.json' };
+  }
+  if (ua.includes('xray')) return { name: 'xray', file: 'xray.json' };
+  if (ua.includes('v2rayn') || ua.includes('v2rayng') || ua.includes('v2ray') || ua.includes('nekoray') || ua.includes('matsuri')) {
+    return { name: 'v2ray', file: 'v2ray.txt' };
+  }
+  if (ua.includes('mihomo') || ua.includes('clash') || ua.includes('flclash') || ua.includes('verge')) {
+    return { name: 'clash', file: 'clash.yaml' };
+  }
+  return null;
+}
+
+function resolveSubFormat(url, userAgent) {
+  const raw = (url.searchParams.get('format') || url.searchParams.get('target') || '').trim().toLowerCase();
+  if (raw && raw !== 'auto') {
+    const file = FORMAT_FILES[raw] || (Object.values(FORMAT_FILES).includes(raw) ? raw : null);
+    if (!file) return { error: 'unknown format', status: 400 };
+    return { name: raw.replace(/[^a-z0-9-]/g, '') || 'custom', file };
+  }
+  const picked = pickFormat(userAgent);
+  if (picked) return picked;
+  const ua = String(userAgent || '').toLowerCase();
+  if (ua.includes('mozilla') || ua.includes('applewebkit') || ua.includes('chrome/')) {
+    return { redirect: `https://${SUB_HOST}/#subscribe` };
+  }
+  return { name: 'clash', file: 'clash.yaml' };
+}
+
+async function handleSub(request, env, url) {
+  if (url.pathname === '/sub/formats') {
+    return json({
+      ok: true,
+      endpoint: `https://${SUB_HOST}/sub`,
+      hint: '自动按 User-Agent 返回对应格式；也可用 ?format=clash|lite|ai|media|asia|fast|singbox|v2ray|surge|surfboard|quantumultx|loon|shadowrocket|stash|egern|xray|uri 指定',
+      formats: [...new Set(Object.values(FORMAT_FILES))],
+    });
+  }
+  if (url.pathname !== '/sub' && url.pathname !== '/sub/') {
+    return json({ ok: false, error: 'not found', endpoints: ['/sub', '/sub/formats'] }, 404);
+  }
+  const chosen = resolveSubFormat(url, request.headers.get('user-agent') || '');
+  if (chosen.error) {
+    return json({ ok: false, error: chosen.error, formats: [...new Set(Object.values(FORMAT_FILES))] }, chosen.status || 400);
+  }
+  if (chosen.redirect) return Response.redirect(chosen.redirect, 302);
+  const origin = (env.SUB_ORIGIN || SUB_ORIGIN).replace(/\/$/, '');
+  const upstream = `${origin}/${chosen.file}`;
+  let res;
+  try {
+    res = await fetch(upstream, {
+      headers: { 'user-agent': 'nodepulse-sub-dispatcher/1.0', accept: '*/*' },
+      cf: { cacheEverything: true, cacheTtl: 60 },
+    });
+  } catch (err) {
+    return json({ ok: false, error: 'upstream fetch failed', detail: String(err) }, 502);
+  }
+  if (!res.ok) {
+    return json({ ok: false, error: 'upstream HTTP ' + res.status, format: chosen.name, file: chosen.file }, 502);
+  }
+  const out = new Response(res.body, { status: res.status, headers: res.headers });
+  out.headers.set('X-NodePulse-Format', chosen.name);
+  out.headers.set('X-NodePulse-File', chosen.file);
+  out.headers.set('Cache-Control', 'public, max-age=60, stale-while-revalidate=300');
+  out.headers.set('Access-Control-Allow-Origin', '*');
+  return out;
+}
 
 function json(data, status = 200) {
   return new Response(JSON.stringify(data, null, 2), {
@@ -71,6 +177,9 @@ async function dispatchWorkflow(env, workflow) {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    if (url.hostname === SUB_HOST && (url.pathname === '/sub' || url.pathname === '/sub/' || url.pathname.startsWith('/sub/'))) {
+      return handleSub(request, env, url);
+    }
     if (url.pathname === '/health') {
       return json({ ok: true, service: 'nodepulse-scheduler', repo: env.REPO, time: new Date().toISOString() });
     }

@@ -499,3 +499,38 @@ class ExtendedProbeTests(unittest.TestCase):
         self.assertEqual(q["dns_checked"], 2)
         self.assertEqual(q["dns_mismatch"], 1)
         self.assertEqual(q["avg_loss_pct"], 16)
+
+    def test_revival_pool(self):
+        import json
+        import tempfile
+        from pathlib import Path
+        with tempfile.TemporaryDirectory() as td:
+            site = Path(td)
+            old_nodes = [
+                {"name": "US-01", "region": "美国", "region_code": "US", "flag": "🇺🇸",
+                 "claimed_region": "美国", "claimed_region_code": "US", "type": "ss",
+                 "server": "1.1.1.1", "port": 1001, "delay_ms": 100, "streak": 4, "purity": 90, "speed_kbps": 2000},
+                {"name": "JP-01", "region": "日本", "region_code": "JP", "flag": "🇯🇵",
+                 "claimed_region": "日本", "claimed_region_code": "JP", "type": "vmess",
+                 "server": "2.2.2.2", "port": 1002, "delay_ms": 80, "streak": 6, "purity": 80, "speed_kbps": 3000},
+            ]
+            old_proxies = [
+                {"name": "US-01", "type": "ss", "server": "1.1.1.1", "port": 1001},
+                {"name": "JP-01", "type": "vmess", "server": "2.2.2.2", "port": 1002},
+            ]
+            (site / "proxies.json").write_text(json.dumps({"proxies": old_proxies}), encoding="utf-8")
+            cur_proxies = [{"name": "US-01", "type": "ss", "server": "1.1.1.1", "port": 1001}]
+            cur_meta = [{"name": "US-01", "region_code": "US", "type": "ss", "server": "1.1.1.1", "port": 1001, "streak": 1}]
+            added = C.load_revival_pool(site, {"nodes": old_nodes}, cur_proxies, cur_meta, limit=10)
+            self.assertEqual(len(added), 1)
+            self.assertEqual(added[0]["server"], "2.2.2.2")
+            self.assertTrue(added[0]["revived"])
+            self.assertEqual(added[0]["streak"], 7)
+            self.assertEqual(added[0]["name"], "JP-01")
+            self.assertEqual(cur_proxies[-1]["name"], "JP-01")
+            # limit respected
+            cur_proxies2 = []
+            cur_meta2 = []
+            added2 = C.load_revival_pool(site, {"nodes": old_nodes}, cur_proxies2, cur_meta2, limit=1)
+            self.assertEqual(len(added2), 1)
+            self.assertEqual(added2[0]["server"], "2.2.2.2")  # higher streak picked first

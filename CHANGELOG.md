@@ -1,5 +1,13 @@
 # 更新记录
 
+### v0.15.0 · 2026-12-30
+
+- **智能订阅入口 `/sub`**：扩展 Cloudflare Worker `nodepulse-scheduler`（新增路由 `nodepulse.badhope.top/sub*`），按客户端 `User-Agent` 自动分发对应订阅：Clash / Mihomo / FlClash / Verge → `clash.yaml`，Surge → `surge.conf`，Surfboard → `surfboard.conf`，Shadowrocket → `shadowrocket.conf`，Stash → `stash.yaml`，Egern → `egern.yaml`，Quantumult X → `quantumultx.conf`，Loon → `loon.conf`，sing-box / Karing / NekoBox → `singbox.json`，Xray → `xray.json`，v2rayN / v2rayNG / NekoRay → `v2ray.txt`；支持 `?format=clash|lite|stable|pure|ai|media|asia|fast|singbox|v2ray|surge|surfboard|quantumultx|loon|shadowrocket|stash|egern|xray|uri` 强制指定，`/sub/formats` 列出格式，浏览器直接打开重定向到订阅页；回源 `nodepulse.pages.dev`，响应带 `X-NodePulse-Format` / `X-NodePulse-File` 与 60 秒边缘缓存。Worker 已部署并实测 6 类 UA + 5 种显式格式均正确。
+- **历史回收池**：采集新增 `--revival-limit`（默认 80），在正常源探测和 `build_named_nodes` 之后，从上一轮 `site/proxies.json` / `data.json` 中取出本轮源未再给出、但上一轮仍存活的节点（优先连续存活久、纯净度高、下载速度快的）重新走 3 次严格延迟、平台解锁、下载/上传测速、SSH 22 与 DNS 区域体检；通过的保留并标记 `revived`，死掉的在严格延迟阶段淘汰；快照新增 `quality.revived`，节点卡显示「历史召回」徽章，弹窗与总览显示召回数和说明。
+- **节点筛选与自定义订阅**：节点页新增上传速度、丢包率、SSH 22 可连、DNS 区域一致四项筛选（写入可分享 hash、支持清空与重置）；定制订阅同步新增上传/丢包/SSH/DNS 门槛，新增 4 种分流规则模板（国内直连默认、AI/流媒体明确走代理、仅 AI/流媒体走代理其余直连、全部走代理），重命名模板新增 `{unlock}` / `{ssh22}` / `{dns}` 占位符（共 13 个）。
+- **单节点分享二维码与亮/暗主题**：节点弹窗对支持分享链接的协议新增「分享链接二维码」；顶栏新增「◐ 暗色 / ☀ 亮色」主题切换（默认亮色，localStorage 记忆），暗色主题覆盖卡片、弹窗、图表、筛选控件与表单。订阅页新增 `/sub` 智能入口行与二维码；FAQ 增补 `/sub`、暗色主题/筛选、历史召回三条说明。
+- **文档与测试**：`docs/REFERENCES-PARITY.md` 升级 v0.15.0 覆盖矩阵（补 `/sub` UA 分发、历史回收池、规则模板、筛选与主题）；collector 单测扩到 27 个（回收池优先级/去重/上限/streak 续接），ruff、`node --check` 通过；Node 直接测试 Worker `pickFormat` 6 类 UA；本地 Playwright 验证新筛选/hash、回收徽章与弹窗、单节点 QR、4 种规则模板、13 占位符重命名、暗色主题（桌面与 390px）0 报错无溢出。
+- **线上验收**：待 refresh run 完成后补记快照、回收数据与线上页面/Worker 验收。
 ### v0.14.0 · 2026-12-30
 
 - **开源对标补全**：新增 [`docs/REFERENCES-PARITY.md`](docs/REFERENCES-PARITY.md) 能力覆盖矩阵，13 个参考项目逐项列出「参考能力 → NodePulse 对应 → 超出项」，并明确 GPL/AGPL 只学习设计不复制代码；`docs/references/` 全部参考仓审计状态更新为 v0.14.0。

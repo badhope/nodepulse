@@ -685,7 +685,7 @@ REGION_ORDER = [
     "RU", "IN", "TR", "BR", "UA", "ES", "IT", "PL", "MX", "SE", "CH", "FI",
     "AR", "VN", "TH", "MY", "PH", "ID", "AE", "CN", "XX",
 ]
-VERSION = "v0.14.0"
+VERSION = "v0.15.0"
 LITE_COUNT = 30
 NODE_HISTORY_LEN = 48  # 每 30 分钟一轮，48 轮 = 24 小时
 GEO_LOOKUP_LIMIT = 300
@@ -703,6 +703,8 @@ SPEED_TEST_TIMEOUT = 6.0
 SPEED_UPLOAD_TIMEOUT = 6.0
 DNS_GEO_TIMEOUT = 5.0
 SSH22_TIMEOUT = 3.5
+# 历史回收池：把上一轮存活但本轮源没再给出的节点重新加入体检，存活则保留（最多补这么多，控制刷新时长）
+REVIVAL_LIMIT = 80
 
 # 体检：每批交给同一个 Mihomo 实例的存活节点数（每个节点开一个本地 mixed 监听口用于取出口 IP）
 QUALITY_BATCH = 50
@@ -1874,6 +1876,7 @@ def summarize_quality(alive_meta: list[dict]) -> dict:
         "dns_checked": sum(1 for n in alive_meta if n.get("dns_ip")),
         "dns_mismatch": sum(1 for n in alive_meta if n.get("dns_region_mismatch")),
         "avg_loss_pct": int(round(sum(losses) / len(losses))) if losses else None,
+        "revived": sum(1 for n in alive_meta if n.get("revived")),
     }
 
 
@@ -2112,6 +2115,104 @@ def collect_quality(
         m["delay_est_cn_range"] = est_range
         m["delay_est_method"] = "region_heuristic_v1"
     return finalize_quality(alive_meta)
+
+
+def load_revival_pool(
+    site: Path,
+    old_snapshot: dict,
+    alive_proxies: list[dict],
+    alive_meta: list[dict],
+    limit: int = REVIVAL_LIMIT,
+) -> list[dict]:
+    """Add previous-round alive proxies (from site/proxies.json) back into the quality retest.
+
+    Nodes that are still alive pass the strict 3-sample retest and stay; dead ones are dropped by the
+    normal strict-latency filter. Keeps at most `limit` candidates, preferring high streak / purity / speed.
+    Returns the newly appended metadata rows (empty if nothing was revived).
+    """
+    if limit <= 0:
+        return []
+    proxies_path = site / "proxies.json"
+    if not proxies_path.exists():
+        return []
+    try:
+        payload = json.loads(proxies_path.read_text("utf-8"))
+    except Exception:
+        return []
+    old_proxies = payload.get("proxies") if isinstance(payload, dict) else None
+    if not isinstance(old_proxies, list) or not old_proxies:
+        return []
+    old_nodes = {
+        streak_key(n): n
+        for n in (old_snapshot.get("nodes") or [])
+        if isinstance(n, dict) and n.get("server")
+    }
+    if not old_nodes:
+        return []
+    cur_keys = {streak_key(p) for p in alive_proxies if isinstance(p, dict) and p.get("server")}
+    used_names = {str(m.get("name") or "") for m in alive_meta} | {
+        str(p.get("name") or "") for p in alive_proxies
+    }
+    next_idx: dict[str, int] = {}
+    for name in used_names:
+        m = re.match(r"^([A-Z]{2})-(\d+)$", name)
+        if m:
+            code, idx = m.group(1), int(m.group(2))
+            next_idx[code] = max(next_idx.get(code, 0), idx)
+    candidates: list[tuple[int, float, int, int, dict, dict]] = []
+    seen_keys: set[str] = set()
+    for p in old_proxies:
+        if not isinstance(p, dict) or not p.get("server") or not p.get("type"):
+            continue
+        key = streak_key(p)
+        if key in cur_keys or key in seen_keys:
+            continue
+        meta = old_nodes.get(key)
+        if not meta:
+            continue
+        code = str(meta.get("region_code") or "").upper()
+        if not re.fullmatch(r"[A-Z]{2}", code):
+            continue
+        seen_keys.add(key)
+        streak = int(meta.get("streak") or 1)
+        purity = meta.get("purity")
+        purity_v = float(purity) if isinstance(purity, (int, float)) else -1.0
+        speed_v = int(p.get("speed_kbps") or meta.get("speed_kbps") or 0)
+        delay = int(meta.get("delay_ms") or 999999)
+        candidates.append((streak, purity_v, speed_v, delay, p, meta))  # type: ignore[arg-type]
+    candidates.sort(key=lambda x: (-x[0], -x[1], -x[2], x[3]))
+    added: list[dict] = []
+    for _streak, _purity, _speed, _delay, p, meta in candidates[:limit]:
+        code = str(meta.get("region_code") or "").upper()
+        idx = next_idx.get(code, 0) + 1
+        while True:
+            name = f"{code}-{idx:02d}"
+            if name not in used_names:
+                break
+            idx += 1
+        next_idx[code] = idx
+        used_names.add(name)
+        q = dict(p)
+        q["name"] = name
+        alive_proxies.append(q)
+        reg = region_from_code(code)
+        row = {
+            "name": name,
+            "region": meta.get("region") or (reg[0] if reg else code),
+            "region_code": code,
+            "flag": meta.get("flag") or flag_for_code(code),
+            "claimed_region": meta.get("claimed_region") or meta.get("region") or code,
+            "claimed_region_code": meta.get("claimed_region_code") or meta.get("region_code") or code,
+            "type": p.get("type", ""),
+            "server": p.get("server", ""),
+            "port": p.get("port", 0),
+            "delay_ms": int(meta.get("delay_ms") or 9999),
+            "streak": int(meta.get("streak") or 1) + 1,
+            "revived": True,
+        }
+        alive_meta.append(row)
+        added.append(row)
+    return added
 
 
 def build_named_nodes(
@@ -2541,6 +2642,7 @@ def main() -> int:
     ap.add_argument("--timeout-ms", type=int, default=4000)
     ap.add_argument("--workers", type=int, default=256)
     ap.add_argument("--max-alive", type=int, default=200)
+    ap.add_argument("--revival-limit", type=int, default=REVIVAL_LIMIT)
     args = ap.parse_args()
 
     root = Path(args.project_root)
@@ -2652,6 +2754,11 @@ def main() -> int:
         proxies, probes, max_alive=args.max_alive, geo=geo, prev_streak=prev_streak, exit_map=exit_map
     )
     print(f"alive {len(alive_meta)} in {time.time() - started:.0f}s {('err=' + probe_err) if probe_err else ''}")
+    revived_rows = load_revival_pool(
+        site, old_snapshot, alive_proxies, alive_meta, limit=args.revival_limit
+    )
+    if revived_rows:
+        print(f"revival pool: queued {len(revived_rows)} previous-round nodes for quality retest")
 
     # Write files only after a full successful-ish pass; if all probes fail, keep the old subscription intact.
     if not alive_meta:
@@ -2668,6 +2775,7 @@ def main() -> int:
         f"speed={quality.get('speed_checked', 0)}/{len(alive_meta)} "
         f"upload={quality.get('upload_checked', 0)}/{len(alive_meta)} "
         f"ssh22={quality.get('ssh22_ok', 0)} dns={quality.get('dns_checked', 0)} "
+        f"revived={sum(1 for m in alive_meta if m.get('revived'))}/{len(revived_rows)} "
         f"in {time.time() - started:.0f}s"
     )
     # 严格延迟：3 次里成功少于 2 次直接淘汰；全部节点都不达标时才保留上一批数据，避免发布空订阅。

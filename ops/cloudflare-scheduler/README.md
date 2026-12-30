@@ -27,3 +27,11 @@ npx wrangler@4.177.0 deploy
 - `/status`：查看 GitHub 上 refresh / discover 最近两轮运行状态；
 - `scheduled`：查询目标工作流最近运行，若 `in_progress` / `queued` 则跳过，否则调用 `workflow_dispatch`，日志会输出 `dispatched` 或 `skipped: active`；
 - 工作流侧 `refresh.yml` / `discover.yml` 已移除 GitHub `schedule`，定时完全由本 Worker 驱动（`push` 触发仍保留）。
+## 自动订阅分发 `/sub`
+
+同一 Worker 还通过路由 `nodepulse.badhope.top/sub*` 提供 `https://nodepulse.badhope.top/sub`：
+
+- 按客户端 `User-Agent` 自动返回对应订阅格式：Clash/Mihomo/FlClash → `clash.yaml`，Surge → `surge.conf`，Surfboard → `surfboard.conf`，Shadowrocket → `shadowrocket.conf`，Stash → `stash.yaml`，Egern → `egern.yaml`，Quantumult X → `quantumultx.conf`，Loon → `loon.conf`，sing-box/Karing/NekoBox → `singbox.json`，Xray → `xray.json`，v2rayN/v2rayNG/NekoBox → `v2ray.txt`；
+- 可用 `?format=clash|lite|stable|pure|ai|media|asia|fast|singbox|v2ray|surge|surfboard|quantumultx|loon|shadowrocket|stash|egern|xray|uri` 强制指定；
+- `/sub/formats` 返回支持的格式列表；浏览器直接打开 `/sub` 会重定向到订阅页；
+- 回源使用 `SUB_ORIGIN`（默认 `https://nodepulse.pages.dev`），返回正确格式并带 `X-NodePulse-Format` / `X-NodePulse-File` 响应头与 60 秒边缘缓存。

@@ -24,6 +24,7 @@
 | 入口 | 地址 | 说明 |
 | --- | --- | --- |
 | 网站 | <https://nodepulse.badhope.top/> | Cloudflare Pages 主站；备用地址 <https://nodepulse.pages.dev/> |
+| 智能订阅 `/sub` | `https://nodepulse.badhope.top/sub` | 按客户端 User-Agent 自动返回对应格式，也支持 `?format=surge` 等强制指定 |
 | Clash / Mihomo | `https://nodepulse.badhope.top/clash.yaml` | 按实测出口地区分组，带 `PROXY` / `AUTO` |
 | 轻量订阅 | `https://nodepulse.badhope.top/clash-lite.yaml` | 延迟最低的前 30 个节点 |
 | 稳定优先 | `https://nodepulse.badhope.top/clash-stable.yaml` | 连续存活 ≥ 2 轮 |
@@ -55,7 +56,7 @@
 ## 它有什么不同
 
 - **真测，不摆样子**：用 Mihomo 逐节点请求 `generate_204`，名字看不出地区的再用真实出口确认；不是把订阅源里写的节点原样转发。
-- **真体检**：每个存活节点都有真实出口 IP、ISP / ASN、机房或代理标记、纯净度 A–D、12 项服务连通、10 项平台解锁（ChatGPT / Netflix / Disney+ / YouTube / Claude / Gemini / Spotify / TikTok / Wikipedia / Bilibili）、单连接下载与上传测速、SSH 22 回连、EDNS DNS 解析区域、丢包率、48 轮存活与延迟历史，地区不一致会单独标出来。
+- **真体检**：每个存活节点都有真实出口 IP、ISP / ASN、机房或代理标记、纯净度 A–D、12 项服务连通、10 项平台解锁（ChatGPT / Netflix / Disney+ / YouTube / Claude / Gemini / Spotify / TikTok / Wikipedia / Bilibili）、单连接下载与上传测速、SSH 22 回连、EDNS DNS 解析区域、丢包率、48 轮存活与延迟历史，地区不一致会单独标出来；每轮还会从上一轮存活名单里召回最多 80 个节点复测（历史回收池）。
 - **真自动**：每 30 分钟刷新一次，每 8 小时自动发现新源并在 GitHub Actions 里走完解析、测速、体检、生成，最后同步部署到 Cloudflare Pages 与 GitHub / Gitee / GitCode。
 - **不依赖外部转换服务**：分享链接解析、sing-box 出站与配置生成，采集器和页面都用仓库内置的开源 [submorph](https://github.com/Juwan-Hwang/submorph)（Rust → WebAssembly，MIT）离线完成。
 
@@ -66,9 +67,10 @@
 | 采集与清洗 | 并发拉取 GitHub 仓库、网页直链与每日文章源；支持 Clash YAML、Base64 订阅、`vless` / `vmess` / `trojan` / `ss` / `hysteria2` / `tuic` 分享链接；去重、过滤私网地址、清洗插件与枚举字段。 |
 | 实测与筛选 | 逐节点延迟探测；按出口国家归类（不是按节点名）；地区保底 + 软配额，避免单一地区刷屏；记录 `streak` 连存轮数；每轮最多保留 200 个节点。 |
 | 节点体检 | 出口 IP / 地区、ISP / ASN、IP 类型、欺诈分换算的纯净度（A/B/C/D）、Google / YouTube / GitHub / ChatGPT / Claude / Gemini / Netflix / Disney+ / TikTok / Spotify / Telegram / X 共 12 项连通、ChatGPT / Netflix / Disney+ / YouTube / Claude / Gemini / Spotify / TikTok / Wikipedia / Bilibili 共 10 项实际解锁判定（含地区与全解锁/部分等级）、单连接 1.5MB 下载速度、512KB POST 上传速度、3 次延迟丢包率、SSH 22 回连检测、EDNS DNS 解析区域，以及地区一致性。 |
-| 订阅与导出 | `clash.yaml`、`clash-lite.yaml`、`clash-stable.yaml`、`clash-pure.yaml`、`clash-ai.yaml`、`clash-media.yaml`、`clash-asia.yaml`、`clash-fast.yaml`、`v2ray.txt`、`shadowrocket.txt`、`surge.conf`、`surfboard.conf`、`quantumultx.conf`、`loon.conf`、`shadowrocket.conf`、`stash.yaml`、`egern.yaml`、`xray.json`、`uri.txt`、`singbox.json`、`proxies.json`；页面「定制订阅」可按地区、协议、连存、纯净度、平台解锁、名称包含/排除关键词（可切正则表达式）、7 种排序、重命名模板与数量组合导出 Clash / Mihomo 或 sing-box JSON，转换在浏览器本地完成。 |
-| 页面 | 8 个视图：总览、节点、地区、体检、订阅、IP 自检、安卓端、问答；多选筛选 + 平台解锁/速度筛选、场景预设（AI 全通 / 看流媒体 / 社交 / 高纯净 / 稳定 / 低延迟 / 高速优先 / 本轮新增）、节点弹窗（含下载/上传速度、丢包、SSH 22、DNS 解析区域与平台解锁明细）、订阅二维码（本地打包 MIT `qrcode-generator`）、24 小时存活条、可分享筛选 hash。 |
+| 订阅与导出 | `clash.yaml`、`clash-lite.yaml`、`clash-stable.yaml`、`clash-pure.yaml`、`clash-ai.yaml`、`clash-media.yaml`、`clash-asia.yaml`、`clash-fast.yaml`、`v2ray.txt`、`shadowrocket.txt`、`surge.conf`、`surfboard.conf`、`quantumultx.conf`、`loon.conf`、`shadowrocket.conf`、`stash.yaml`、`egern.yaml`、`xray.json`、`uri.txt`、`singbox.json`、`proxies.json`；页面「定制订阅」可按地区、协议、连存、纯净度、平台解锁、名称包含/排除关键词（可切正则表达式）、上传/丢包/SSH 22/DNS 区域门槛、7 种排序、13 个占位符重命名模板、4 种分流规则模板与数量组合导出 Clash / Mihomo 或 sing-box JSON，转换在浏览器本地完成。 |
+| 页面 | 8 个视图：总览、节点、地区、体检、订阅、IP 自检、安卓端、问答；多选筛选 + 平台解锁/下载/上传/丢包/SSH 22/DNS 区域筛选、场景预设（AI 全通 / 看流媒体 / 社交 / 高纯净 / 稳定 / 低延迟 / 高速优先 / 本轮新增）、亮/暗主题切换、节点弹窗（含下载/上传速度、丢包、SSH 22、DNS 解析区域、单节点分享二维码与平台解锁明细）、订阅二维码（本地打包 MIT `qrcode-generator`）、24 小时存活条、可分享筛选 hash。 |
 | 自动发现 | GitHub 仓库 / 代码搜索 + 非 GitHub 站点、Bing 搜索与外链；候选源要经过同一套解析与 Mihomo 抽样实测，存活率达标才入库；停更或失效的自动网页源会自动清掉。 |
+| 智能订阅 `/sub` | Cloudflare Worker 按客户端 User-Agent 自动分发 Clash / Surge / Shadowrocket / Stash / Quantumult X / Loon / sing-box / v2rayN / Xray 等 19 种格式，支持 `?format=` 指定与浏览器打开重定向。 |
 | 安卓端 | 独立 WebView 客户端 v0.14.0：一键唤起 Clash、系统分享订阅、保存定制配置、离线重试与壳版本更新提示；v0.11.0 起使用固定发布签名，可直接覆盖升级。 |
 
 ## 数据流
