@@ -1,49 +1,17 @@
 # NodePulse 亚洲高速订阅（亚洲节点且下载测速 ≥ 1.5 MB/s）
-# 生成时间: 2026-12-31T03:46:43+08:00
-# 节点: 1 个，覆盖 1 个地区
-# 策略组: PROXY(手动) / AUTO(自动测速) / 各地区分组
-# 来源: 公开订阅源（GitHub + 非 GitHub 网站/每日文章）；公共节点不要登录敏感账号、不要输入密码/验证码/绑卡。
+# 生成时间: 2026-12-31T04:55:25+08:00
+# 当前没有符合条件的节点（0 个）；这是合法的空配置，客户端更新后会拿到最新名单。
 mixed-port: 7890
 allow-lan: false
 bind-address: 127.0.0.1
 mode: rule
 log-level: warning
 ipv6: false
-unified-delay: true
-tcp-concurrent: true
-proxies:
-- name: TW-01
-  server: 160.187.100.109
-  port: 443
-  type: hysteria2
-  password: H7mP2xY9kJ4nQ8wR5tF6vB3z
-  skip-cert-verify: true
-  up: 50
-  down: 100
+proxies: []
 proxy-groups:
 - name: PROXY
   type: select
   proxies:
-  - AUTO
-  - "\U0001F1F9\U0001F1FC 台湾"
   - DIRECT
-- name: AUTO
-  type: url-test
-  url: https://www.gstatic.com/generate_204
-  interval: 300
-  timeout: 5000
-  tolerance: 80
-  proxies:
-  - TW-01
-- name: "\U0001F1F9\U0001F1FC 台湾"
-  type: url-test
-  url: https://www.gstatic.com/generate_204
-  interval: 300
-  timeout: 5000
-  tolerance: 80
-  proxies:
-  - TW-01
 rules:
-- DOMAIN-SUFFIX,cn,DIRECT
-- GEOIP,CN,DIRECT
-- MATCH,PROXY
+- MATCH,DIRECT
