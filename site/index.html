@@ -349,6 +349,7 @@
   .qr-url { margin: 12px 0 0; font-size: 12px; word-break: break-all; color: var(--muted); line-height: 1.7; }
   .cf-check { display: flex; align-items: center; gap: 7px; font-size: 12px; color: var(--ink-soft); min-height: 32px; }
   .cf-check input { accent-color: var(--accent); }
+  .cf-extra-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; align-items: center; }
 
   /* ===== 响应式 ===== */
   @media (max-width: 1000px) {
@@ -437,7 +438,8 @@
   .fmt-row:first-child { border-top: 0; padding-top: 2px; }
   .fmt-info { min-width: 0; flex: 1 1 260px; }
   .fmt-info b { font-size: 14px; }
-  .fmt-info span { display: block; font-size: 12px; color: var(--muted); line-height: 1.7; margin-top: 2px; overflow-wrap: anywhere; }
+  .fmt-info > span { display: block; font-size: 12px; color: var(--muted); line-height: 1.7; margin-top: 2px; overflow-wrap: anywhere; }
+  .fmt-info > span span { color: var(--ink); font-weight: 700; }
   .fmt-actions { display: flex; gap: 7px; flex-wrap: wrap; }
   .btn.btn-sm { padding: 7px 12px; font-size: 12px; }
   .custom-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 10px 0 12px; }
@@ -510,6 +512,7 @@
   }
   @media (max-width: 620px) {
     .custom-grid { grid-template-columns: 1fr; }
+    .cf-extra-grid { grid-template-columns: 1fr; }
     .download-hero { grid-template-columns: 1fr; padding: 20px 17px; gap: 12px; }
     .dl-icon { width: 72px; height: 72px; border-radius: 19px; }
     .dl-icon svg { width: 44px; height: 44px; }
@@ -1075,7 +1078,7 @@
         </div>
         <div class="custom-field" style="grid-column: 1 / -1;">
           <div class="cf-label">排序、重命名与匹配方式</div>
-          <div class="check-chips" style="max-height:none; gap:8px; display:grid; grid-template-columns: repeat(3, minmax(0, 1fr));">
+          <div class="cf-extra-grid">
             <select class="select" id="cf-sort" aria-label="节点排序方式">
               <option value="delay">按采集延迟从低到高</option>
               <option value="est">按国内估算延迟从低到高</option>
