@@ -1,6 +1,6 @@
 # NodePulse 亚洲订阅（香港 / 台湾 / 日本 / 韩国 / 新加坡 / 澳门）
-# 生成时间: 2026-12-30T16:49:49+08:00
-# 节点: 15 个，覆盖 5 个地区
+# 生成时间: 2026-12-30T17:49:32+08:00
+# 节点: 29 个，覆盖 5 个地区
 # 策略组: PROXY(手动) / AUTO(自动测速) / 各地区分组
 # 来源: 公开订阅源（GitHub + 非 GitHub 网站/每日文章）；公共节点不要登录敏感账号、不要输入密码/验证码/绑卡。
 mixed-port: 7890
@@ -27,62 +27,35 @@ proxies:
     path: /
     headers:
       Host: s4.subs.ccwu.cc
-- name: JP-01
-  type: vless
+- type: vless
+  name: JP-01
   server: 190.93.245.102
   port: 443
   uuid: 448315de-a8f9-40f1-af49-d62237101c32
   udp: true
   tls: true
-  servername: s4.subs.ccwu.cc
-  sni: s4.subs.ccwu.cc
   skip-cert-verify: false
+  servername: s4.subs.ccwu.cc
   client-fingerprint: chrome
   network: ws
   ws-opts:
     path: /
     headers:
       Host: s4.subs.ccwu.cc
-  _source: mibei77.com
-- name: JP-03
-  server: 57.129.130.10
-  port: 52014
-  udp: true
+- name: JP-04
   type: vless
-  uuid: bca740c6-6704-48ba-99da-7d7a31768d73
-  tls: true
-  servername: sxyyvihkektlx4rjxsdj.pkc73phpweu4rbxbatm444.workers.dev
-  skip-cert-verify: false
-  client-fingerprint: chrome
-  network: ws
-  ws-opts:
-    path: /@Marisa_kristi
-    headers:
-      Host: sxyyvihkektlx4rjxsdj.pkc73phpweu4rbxbatm444.workers.dev
-- name: JP-07
-  server: 149.88.103.207
-  type: ss
-  country: "\U0001F1EE\U0001F1F1 IL"
-  port: 19999
-  password: ZRpgaBeGxtENIXgvhpkZBKz9GnWRS2dYcx9O+a2iwN4=
-  cipher: aes-256-gcm
-- client-fingerprint: firefox
-  flow: xtls-rprx-vision
-  name: JP-05
-  network: raw
+  server: fuji.etherhub.cc
   port: 443
+  uuid: 7072eeba-94fd-4fb3-92f2-a4506dd84cd8
+  network: tcp
+  flow: xtls-rprx-vision
+  servername: fuji.etherhub.cc
+  client-fingerprint: firefox
+  udp: true
+  tls: true
   reality-opts:
     public-key: ejx56dFtS4LK_Th6HSLFFdm7v7zqRpv8KfjrWAw4Sjg
     short-id: bd6f67b6b2152b45
-  server: fuji.etherhub.cc
-  sub_tag: B006-260618
-  tls: true
-  type: vless
-  udp: true
-  uuid: 7072eeba-94fd-4fb3-92f2-a4506dd84cd8
-  xudp: true
-  packet-encoding: xudp
-  servername: fuji.etherhub.cc
 - name: JP-06
   server: 31.76.91.98
   port: 443
@@ -95,18 +68,162 @@ proxies:
   reality-opts:
     public-key: ejx56dFtS4LK_Th6HSLFFdm7v7zqRpv8KfjrWAw4Sjg
     short-id: bd6f67b6b2152b45
-    support-x25519mlkem768: true
   client-fingerprint: chrome
   network: tcp
-- name: TW-01
-  server: vpn-tw-002.fastervpn.world
-  port: 443
-  type: hysteria2
-  password: H7mP2xY9kJ4nQ8wR5tF6vB3z
+- name: JP-05
+  type: vmess
+  server: 136.176.200.6
+  port: 11371
+  uuid: 5c040f1d-45db-43bd-8d46-e4950e433735
+  cipher: auto
+  alterId: 0
+  tls: true
+  servername: ''
   skip-cert-verify: true
-  up: 50
-  down: 100
-- name: TW-02
+  network: tcp
+  udp: true
+- name: JP-07
+  server: 136.176.200.17
+  port: 1270
+  udp: true
+  type: vmess
+  uuid: 5c040f1d-45db-43bd-8d46-e4950e433735
+  alterId: 0
+  cipher: auto
+  tls: true
+  servername: xmfhlpy.com
+  skip-cert-verify: false
+- name: JP-10
+  type: vless
+  server: 136.176.200.7
+  port: 52014
+  udp: true
+  uuid: 652c1a22-1b2a-42f0-8b01-16de5ca99da3
+  tls: true
+  servername: cloudflare.com
+  flow: xtls-rprx-vision
+  client-fingerprint: chrome
+  reality-opts:
+    public-key: JUkCK2CiHZ92Em3r49FEwQ8HXflDOnPXYWnrSmDG22s
+    short-id: d4b7e8c1a9f2b3e5
+- name: JP-03
+  type: vmess
+  server: 136.176.200.8
+  port: 1270
+  uuid: 5c040f1d-45db-43bd-8d46-e4950e433735
+  cipher: auto
+  alterId: 0
+  tls: true
+  servername: xmfhlpy.com
+  skip-cert-verify: false
+  network: raw
+  udp: true
+- name: JP-11
+  type: ss
+  server: 136.176.200.18
+  port: 19999
+  cipher: aes-256-gcm
+  password: ZRpgaBeGxtENIXgvhpkZBKz9GnWRS2dYcx9O+a2iwN4=
+  udp: true
+- name: JP-08
+  type: vmess
+  server: 136.176.200.15
+  port: 11371
+  uuid: 5c040f1d-45db-43bd-8d46-e4950e433735
+  alterId: 0
+  cipher: auto
+  udp: true
+  tls: true
+  skip-cert-verify: true
+  servername: ''
+- name: JP-09
+  type: ss
+  server: 136.176.200.9
+  port: 19999
+  cipher: aes-256-gcm
+  password: ZRpgaBeGxtENIXgvhpkZBKz9GnWRS2dYcx9O+a2iwN4=
+  udp: true
+- name: JP-12
+  server: 149.88.103.207
+  type: ss
+  country: "\U0001F1EE\U0001F1F1 IL"
+  port: 19999
+  password: ZRpgaBeGxtENIXgvhpkZBKz9GnWRS2dYcx9O+a2iwN4=
+  cipher: aes-256-gcm
+- name: JP-14
+  type: ss
+  server: 8.216.14.14
+  port: 5555
+  skip-cert-verify: true
+  udp: true
+  password: "123456"
+  cipher: aes-256-gcm
+- name: JP-15
+  type: ss
+  server: 8.216.5.230
+  port: 5555
+  cipher: aes-256-gcm
+  password: "123456"
+  udp: true
+- name: JP-16
+  server: 8.216.17.52
+  type: ss
+  country: "\U0001F1F8\U0001F1EC SG"
+  port: 5555
+  password: "123456"
+  cipher: aes-256-gcm
+- name: JP-17
+  server: 8.216.18.173
+  type: ss
+  country: "\U0001F1F8\U0001F1EC SG"
+  port: 5555
+  password: "123456"
+  cipher: aes-256-gcm
+- name: JP-20
+  server: 8.209.249.205
+  type: ss
+  country: "\U0001F1F8\U0001F1EC SG"
+  port: 5555
+  password: "123456"
+  cipher: aes-256-gcm
+- name: JP-13
+  password: exaxgqkKkd0TAMrCxeonWg==
+  port: 443
+  server: jpgmo101-cdn-route.couldflare-cdn.com
+  tls: true
+  type: http
+  username: mrwdfNTD8M79LCukCieldrqZWqs=
+  skip-cert-verify: false
+  _fp: e64ba714d907
+  tcp_reachable: true
+  handshake_ok: true
+  proxy_request_ok: true
+  latency_ms: 272
+  download_mbps: 0.61
+  success_rate: 1.0
+  sample_count: 1
+  tested_at: '2026-12-30T03:57:12Z'
+  failure_reason: ''
+- name: JP-22
+  type: vless
+  server: 177.3.88.104
+  port: 46977
+  uuid: 5ace207a-c6e5-4d76-9341-c0726e628fe1
+  flow: xtls-rprx-vision
+  tls: true
+  servername: www.amazon.com
+  client-fingerprint: firefox
+  reality-opts:
+    public-key: RWTIBtxJhuppZnWJWtQqYNlAIwHGPJt5m52lLdMLBB0
+    short-id: ''
+- name: SG-01
+  server: 163.8.44.18
+  type: ss
+  country: "\U0001F1E6\U0001F1FA AU"
+  port: 19999
+  password: ZRpgaBeGxtENIXgvhpkZBKz9GnWRS2dYcx9O+a2iwN4=
+  cipher: aes-256-gcm
+- name: TW-01
   server: 35.236.181.93
   port: 443
   type: vless
@@ -121,19 +238,28 @@ proxies:
     support-x25519mlkem768: true
   client-fingerprint: chrome
   network: tcp
-- name: TW-03
-  server: ercefigyhlynzpzaax.ffssslsonline.buzz
+- name: TW-02
+  server: vpn-tw-002.fastervpn.world
+  port: 443
+  type: hysteria2
+  password: H7mP2xY9kJ4nQ8wR5tF6vB3z
+  skip-cert-verify: true
+  up: 50
+  down: 100
+- name: HK-01
+  type: vless
+  server: 42.200.230.114
   port: 443
   udp: true
-  type: vless
   uuid: 6fd67056-b936-4e7c-bf43-fc4b69c965d8
   flow: xtls-rprx-vision
+  network: tcp
   tls: true
-  reality-opts:
-    public-key: zgkTzXOw0NXuaQVKrsWDyMf63cnJ8vuXSctDRDWIYxg
-    short-id: 586d97f1697041
   servername: fastcdn.hoyoverse.com
   client-fingerprint: ios
+  reality-opts:
+    public-key: 9yekigKaUTSYpxtiZ0LFCP7Axfy9s-TCHhX4wY0lZGA
+    short-id: f3d8f175622f37
 - alterId: 0
   cipher: auto
   network: ws
@@ -147,26 +273,22 @@ proxies:
       Host: www.bing.com
     path: /17e42a50-debe-461d-91ea-0fca3b99fb9f-vm
   name: HK-02
-- name: JP-04
-  type: vless
-  server: 177.3.88.104
-  port: 46977
-  uuid: 5ace207a-c6e5-4d76-9341-c0726e628fe1
-  flow: xtls-rprx-vision
-  tls: true
-  servername: www.amazon.com
-  client-fingerprint: firefox
-  reality-opts:
-    public-key: RWTIBtxJhuppZnWJWtQqYNlAIwHGPJt5m52lLdMLBB0
-    short-id: ''
-- name: HK-01
-  type: http
-  server: 43.252.167.94
-  port: 8081
-  username: afY491o7YfK00koaXQD9kZpg8708tek0GEetwtzgEfDKPhx4hxl8gryjm29Sb_6woXw609MC0WdYefYZbCn32A==
-  password: "1"
-  tls: false
 - name: KR-01
+  server: 132.145.80.230
+  port: 80
+  type: vmess
+  uuid: 5155860e-d07d-46c3-9128-3afbd84626c7
+  alterId: 0
+  cipher: auto
+  udp: true
+  tls: false
+  servername: kr02.a0a.xyz
+  network: ws
+  ws-opts:
+    path: /cctv13.m3u8
+    headers:
+      Host: kr02.a0a.xyz
+- name: KR-03
   type: vless
   server: 141.164.34.105
   port: 8443
@@ -179,28 +301,40 @@ proxies:
   reality-opts:
     public-key: JUkCK2CiHZ92Em3r49FEwQ8HXflDOnPXYWnrSmDG22s
     short-id: d4b7e8c1a9f2b3e5
-- name: SG-01
-  type: vmess
-  server: 87.229.48.15
-  port: 11371
-  uuid: 5c040f1d-45db-43bd-8d46-e4950e433735
-  alterId: 0
-  cipher: auto
-  udp: true
-  tls: true
-  skip-cert-verify: true
-  servername: ''
 - name: SG-02
-  server: 164.37.216.15
-  port: 11371
   type: vmess
+  server: 164.37.216.8
+  port: 1270
   uuid: 5c040f1d-45db-43bd-8d46-e4950e433735
   alterId: 0
   cipher: auto
-  udp: true
   tls: true
   servername: xmfhlpy.com
-  network: tcp
+- name: TW-03
+  server: ercefigyhlynzpzaax.ffssslsonline.buzz
+  port: 443
+  udp: true
+  type: vless
+  uuid: 6fd67056-b936-4e7c-bf43-fc4b69c965d8
+  flow: xtls-rprx-vision
+  tls: true
+  reality-opts:
+    public-key: zgkTzXOw0NXuaQVKrsWDyMf63cnJ8vuXSctDRDWIYxg
+    short-id: 586d97f1697041
+  servername: fastcdn.hoyoverse.com
+  client-fingerprint: ios
+- down: ''
+  name: KR-02
+  password: 1671a252e2a97dc2bda4e515475931da
+  port: 50160
+  server: 132.226.226.189
+  skip-cert-verify: true
+  sni: www.bing.com,kr
+  sub_tag: A004-260618
+  type: hysteria2
+  up: ''
+  udp: true
+  client-fingerprint: chrome
 proxy-groups:
 - name: PROXY
   type: select
@@ -221,19 +355,33 @@ proxy-groups:
   proxies:
   - JP-02
   - JP-01
-  - JP-03
-  - JP-07
-  - JP-05
+  - JP-04
   - JP-06
+  - JP-05
+  - JP-07
+  - JP-10
+  - JP-03
+  - JP-11
+  - JP-08
+  - JP-09
+  - JP-12
+  - JP-14
+  - JP-15
+  - JP-16
+  - JP-17
+  - JP-20
+  - JP-13
+  - JP-22
+  - SG-01
   - TW-01
   - TW-02
-  - TW-03
-  - HK-02
-  - JP-04
   - HK-01
+  - HK-02
   - KR-01
-  - SG-01
+  - KR-03
   - SG-02
+  - TW-03
+  - KR-02
 - name: "\U0001F1ED\U0001F1F0 香港"
   type: url-test
   url: https://www.gstatic.com/generate_204
@@ -241,8 +389,8 @@ proxy-groups:
   timeout: 5000
   tolerance: 80
   proxies:
-  - HK-02
   - HK-01
+  - HK-02
 - name: "\U0001F1F9\U0001F1FC 台湾"
   type: url-test
   url: https://www.gstatic.com/generate_204
@@ -262,11 +410,24 @@ proxy-groups:
   proxies:
   - JP-02
   - JP-01
-  - JP-03
-  - JP-07
-  - JP-05
-  - JP-06
   - JP-04
+  - JP-06
+  - JP-05
+  - JP-07
+  - JP-10
+  - JP-03
+  - JP-11
+  - JP-08
+  - JP-09
+  - JP-12
+  - JP-14
+  - JP-15
+  - JP-16
+  - JP-17
+  - JP-20
+  - JP-13
+  - JP-22
+  - SG-01
 - name: "\U0001F1F8\U0001F1EC 新加坡"
   type: url-test
   url: https://www.gstatic.com/generate_204
@@ -274,7 +435,6 @@ proxy-groups:
   timeout: 5000
   tolerance: 80
   proxies:
-  - SG-01
   - SG-02
 - name: "\U0001F1F0\U0001F1F7 韩国"
   type: url-test
@@ -284,6 +444,8 @@ proxy-groups:
   tolerance: 80
   proxies:
   - KR-01
+  - KR-03
+  - KR-02
 rules:
 - DOMAIN-SUFFIX,cn,DIRECT
 - GEOIP,CN,DIRECT
