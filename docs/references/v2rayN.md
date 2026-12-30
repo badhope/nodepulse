@@ -11,5 +11,5 @@
 
 ## NodePulse 决策
 
-- NodePulse 继续提供 `v2ray.txt` / `shadowrocket.txt` Base64 与 `uri.txt` 明文链接；可参考其订阅分组/二维码交互作为后续 UX 增强；
+- NodePulse 继续提供 `v2ray.txt` / `shadowrocket.txt` Base64 与 `uri.txt` 明文链接；订阅分组在 Clash/Stash/Egern 等配置中输出，订阅与单节点二维码已在 v0.15.0/v0.16.0 落地；
 - GPL-3.0，不复制代码。

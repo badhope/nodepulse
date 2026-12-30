@@ -84,7 +84,7 @@ jobs:
               f"- 当前存活：{d['alive']}（连存 ≥2 轮：{d['stable']}）",
               f"- 覆盖地区：{len(region_counts)}（{regions}）",
               f"- 轻量订阅：clash-lite.yaml（延迟最低前 30 个）",
-              f"- 额外订阅：clash-stable / clash-pure / clash-ai / clash-media / clash-asia / clash-fast / v2ray.txt / shadowrocket.txt / surge.conf / surfboard.conf / quantumultx.conf / loon.conf / shadowrocket.conf / stash.yaml / egern.yaml / xray.json / uri.txt / singbox.json / proxies.json",
+              f"- 额外订阅：clash-stable / clash-pure / clash-ai / clash-media / clash-asia / clash-fast / clash-asia-fast / v2ray.txt / shadowrocket.txt / surge.conf / surfboard.conf / quantumultx.conf / loon.conf / shadowrocket.conf / stash.yaml / egern.yaml / xray.json / uri.txt / singbox.json / proxies.json",
               f"- 节点体检：{q['checked']} 个出口已测 · 平均纯净分 {q['avg_purity']} · A/B/C/D {g['A']}/{g['B']}/{g['C']}/{g['D']} · 地区不一致 {q['mismatch']}",
               f"- 服务连通：{svc}",
               f"- 历史采样：{len(d['history'])}",
@@ -98,7 +98,7 @@ jobs:
         run: |
           git config user.name "nodepulse-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          FILES="site/data.json site/clash.yaml site/clash-lite.yaml site/clash-stable.yaml site/clash-pure.yaml site/clash-ai.yaml site/clash-media.yaml site/clash-asia.yaml site/clash-fast.yaml site/v2ray.txt site/shadowrocket.txt site/surge.conf site/surfboard.conf site/quantumultx.conf site/loon.conf site/shadowrocket.conf site/stash.yaml site/egern.yaml site/xray.json site/uri.txt site/singbox.json site/proxies.json site/revival-pool.json site/index.html"
+          FILES="site/data.json site/clash.yaml site/clash-lite.yaml site/clash-stable.yaml site/clash-pure.yaml site/clash-ai.yaml site/clash-media.yaml site/clash-asia.yaml site/clash-fast.yaml site/clash-asia-fast.yaml site/v2ray.txt site/shadowrocket.txt site/surge.conf site/surfboard.conf site/quantumultx.conf site/loon.conf site/shadowrocket.conf site/stash.yaml site/egern.yaml site/xray.json site/uri.txt site/singbox.json site/proxies.json site/revival-pool.json site/index.html"
           git add $FILES
           if git diff --cached --quiet; then
             echo "no changes"
@@ -116,7 +116,7 @@ jobs:
           echo "push rejected, re-applying snapshot on latest main"
           git fetch origin main
           git reset --hard origin/main
-          cp /tmp/np-snapshot/data.json /tmp/np-snapshot/clash.yaml /tmp/np-snapshot/clash-lite.yaml /tmp/np-snapshot/clash-stable.yaml /tmp/np-snapshot/clash-pure.yaml /tmp/np-snapshot/clash-ai.yaml /tmp/np-snapshot/clash-media.yaml /tmp/np-snapshot/clash-asia.yaml /tmp/np-snapshot/clash-fast.yaml /tmp/np-snapshot/v2ray.txt /tmp/np-snapshot/shadowrocket.txt /tmp/np-snapshot/surge.conf /tmp/np-snapshot/surfboard.conf /tmp/np-snapshot/quantumultx.conf /tmp/np-snapshot/loon.conf /tmp/np-snapshot/shadowrocket.conf /tmp/np-snapshot/stash.yaml /tmp/np-snapshot/egern.yaml /tmp/np-snapshot/xray.json /tmp/np-snapshot/uri.txt /tmp/np-snapshot/singbox.json /tmp/np-snapshot/proxies.json /tmp/np-snapshot/revival-pool.json site/
+          cp /tmp/np-snapshot/data.json /tmp/np-snapshot/clash.yaml /tmp/np-snapshot/clash-lite.yaml /tmp/np-snapshot/clash-stable.yaml /tmp/np-snapshot/clash-pure.yaml /tmp/np-snapshot/clash-ai.yaml /tmp/np-snapshot/clash-media.yaml /tmp/np-snapshot/clash-asia.yaml /tmp/np-snapshot/clash-fast.yaml /tmp/np-snapshot/clash-asia-fast.yaml /tmp/np-snapshot/v2ray.txt /tmp/np-snapshot/shadowrocket.txt /tmp/np-snapshot/surge.conf /tmp/np-snapshot/surfboard.conf /tmp/np-snapshot/quantumultx.conf /tmp/np-snapshot/loon.conf /tmp/np-snapshot/shadowrocket.conf /tmp/np-snapshot/stash.yaml /tmp/np-snapshot/egern.yaml /tmp/np-snapshot/xray.json /tmp/np-snapshot/uri.txt /tmp/np-snapshot/singbox.json /tmp/np-snapshot/proxies.json /tmp/np-snapshot/revival-pool.json site/
           python3 - <<'PY'
           import json, sys
           from pathlib import Path

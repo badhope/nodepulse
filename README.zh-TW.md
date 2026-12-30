@@ -32,6 +32,7 @@
 | 流媒體全通 | `https://nodepulse.badhope.top/clash-media.yaml` | Netflix + Disney+ 全解鎖 + YouTube + TikTok 可用 |
 | 亞洲專線 | `https://nodepulse.badhope.top/clash-asia.yaml` | 香港 / 台灣 / 日本 / 韓國 / 新加坡 / 澳門 |
 | 高速優先 | `https://nodepulse.badhope.top/clash-fast.yaml` | 下載測速 ≥ 1.5 MB/s |
+| 亞洲高速 | `https://nodepulse.badhope.top/clash-asia-fast.yaml` | 亞洲節點且下載測速 ≥ 1.5 MB/s |
 | sing-box | `https://nodepulse.badhope.top/singbox.json` | 固定設定，mixed 入站 `127.0.0.1:2080` |
 | 通用 Base64 | `https://nodepulse.badhope.top/v2ray.txt` | v2rayN / Shadowrocket / NekoBox 等 |
 | 安卓用戶端 | <https://github.com/badhope/nodepulse/releases/latest/download/nodepulse-android.apk> | 固定簽章 APK，安裝說明見網站「安卓端」 |
@@ -66,7 +67,7 @@
 | 採集與清洗 | 並行拉取 GitHub 倉庫、網頁直鏈與每日文章源；支援 Clash YAML、Base64 訂閱、`vless` / `vmess` / `trojan` / `ss` / `hysteria2` / `tuic` 分享連結；去重、過濾私網位址、清洗外掛與列舉欄位。 |
 | 實測與篩選 | 逐節點延遲探測；按出口國家歸類（不是按節點名）；地區保底 + 軟配額，避免單一地區刷屏；記錄 `streak` 連存輪數；每輪最多保留 200 個節點。 |
 | 節點體檢 | 出口 IP / 地區、ISP / ASN、IP 類型、純淨度 A/B/C/D、12 項服務連通、10 項平台實際解鎖（含地區與全解鎖/部分等級）、1.5MB 下載與 512KB POST 上傳測速、3 次延遲丟包率、SSH 22、EDNS DNS 解析區域，以及地區一致性。 |
-| 訂閱與匯出 | `clash.yaml`、`clash-lite.yaml`、`clash-stable.yaml`、`clash-pure.yaml`、`clash-ai.yaml`、`clash-media.yaml`、`clash-asia.yaml`、`clash-fast.yaml`、`v2ray.txt`、`shadowrocket.txt`、`surge.conf`、`surfboard.conf`、`quantumultx.conf`、`loon.conf`、`shadowrocket.conf`、`stash.yaml`、`egern.yaml`、`xray.json`、`uri.txt`、`singbox.json`、`proxies.json`；頁面「自訂訂閱」可按地區、協定、連存、純淨度、平台解鎖、名稱包含/排除關鍵詞、數量匯出 Clash / Mihomo 或 sing-box JSON。 |
+| 訂閱與匯出 | `clash.yaml`、`clash-lite.yaml`、`clash-stable.yaml`、`clash-pure.yaml`、`clash-ai.yaml`、`clash-media.yaml`、`clash-asia.yaml`、`clash-fast.yaml`、`clash-asia-fast.yaml`、`v2ray.txt`、`shadowrocket.txt`、`surge.conf`、`surfboard.conf`、`quantumultx.conf`、`loon.conf`、`shadowrocket.conf`、`stash.yaml`、`egern.yaml`、`xray.json`、`uri.txt`、`singbox.json`、`proxies.json`；頁面「自訂訂閱」可按地區、協定、連存、純淨度、平台解鎖、名稱包含/排除關鍵詞、數量匯出 Clash / Mihomo 或 sing-box JSON。 |
 | 頁面 | 8 個視圖：總覽、節點、地區、體檢、訂閱、IP 自檢、安卓端、問答；多選篩選、情境預設（AI 助手 / 看串流 / 社群 / 高純淨 / 穩定 / 低延遲 / 本輪新增）、節點彈窗、24 小時存活條、可分享篩選 hash。 |
 | 自動發現 | GitHub 倉庫 / 程式碼搜尋 + 非 GitHub 站點、Bing 搜尋與外鏈；候選來源要經過同一套解析與 Mihomo 抽樣實測，存活率達標才入庫；停更或失效的自動網頁源會自動清掉。 |
 | 安卓端 | 獨立 WebView 用戶端 v0.14.0：一鍵喚起 Clash、系統分享訂閱、儲存自訂設定、離線重試與殼版本更新提示；v0.11.0 起使用固定發布簽章，可直接覆蓋升級。 |

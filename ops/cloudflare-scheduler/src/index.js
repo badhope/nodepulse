@@ -14,6 +14,8 @@ const FORMAT_FILES = {
   media: 'clash-media.yaml',
   asia: 'clash-asia.yaml',
   fast: 'clash-fast.yaml',
+  'asia-fast': 'clash-asia-fast.yaml',
+  asiafast: 'clash-asia-fast.yaml',
   singbox: 'singbox.json',
   'sing-box': 'singbox.json',
   v2ray: 'v2ray.txt',
@@ -73,7 +75,7 @@ async function handleSub(request, env, url) {
     return json({
       ok: true,
       endpoint: `https://${SUB_HOST}/sub`,
-      hint: '自动按 User-Agent 返回对应格式；也可用 ?format=clash|lite|ai|media|asia|fast|singbox|v2ray|surge|surfboard|quantumultx|loon|shadowrocket|stash|egern|xray|uri 指定',
+      hint: '自动按 User-Agent 返回对应格式；也可用 ?format=clash|lite|stable|pure|ai|media|asia|fast|asia-fast|singbox|v2ray|surge|surfboard|quantumultx|loon|shadowrocket|stash|egern|xray|uri 指定',
       formats: [...new Set(Object.values(FORMAT_FILES))],
     });
   }

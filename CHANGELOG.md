@@ -1,5 +1,13 @@
 # 更新记录
 
+### v0.19.0 · 2026-12-31
+
+- **修复固定订阅 7 个配置格式不可用（P0，线上产物审计发现）**：此前 `collector/collect.py` 的 `write_submorph_subscription` 只把 `{"proxies": [...]}` 传给 submorph，导致 `stash.yaml` / `egern.yaml` 的 `proxy-groups` / `policy_groups` 与 `rules` 为空，`surge.conf` / `surfboard.conf` / `loon.conf` / `shadowrocket.conf` 的 `[Proxy Group]` 为空且规则变成 `FINAL,DIRECT`，`quantumultx.conf` 的 `[policy]` 为空且 `final, direct`；导入后不会走代理。改为复用 `_clash_config(..., include_geoip=False)` 构造完整配置（`PROXY` 手动、`AUTO` 测速、各地区 url-test 分组、`DOMAIN-SUFFIX,cn,DIRECT` → `MATCH,PROXY`）再转换；`xray.json` 同步获得 `AUTO` 负载均衡与路由规则，`uri.txt` 保持纯链接。新增单测 `test_submorph_extra_formats_include_groups_and_rules` 覆盖全部 9 个目标。
+- **新增亚洲高速联合订阅（对标 free-clash-nodes `asia-fast`）**：`clash-asia-fast.yaml` = 亚洲节点（HK/TW/JP/KR/SG/MO）且下载测速 ≥ 1.5 MB/s；接入 collector、refresh workflow 摘要/FILES/失败重放、`site/_headers` 缓存规则、Cloudflare Worker `/sub?format=asia-fast`（别名 `asiafast`）、订阅页下载卡片/动态计数/复制/二维码/FAQ、README 六语言；新增单测 `test_asia_fast_subset_is_intersection`。固定订阅格式增至 20 种。
+- **真实状态审计与文档纠偏**：新增 `docs/AUDIT-v0.19.0.md`，记录线上产物审计证据、修复验证、剩余边界与 P2 后续；`docs/PARITY-MASTER-PLAN.md` 增加 NP-19-01/02/03 与 NP-20-01/02（生成后自检、固定格式 kept 数量展示一致性）；修正 `docs/REFERENCES-PARITY.md` 与 6 篇参考审计文档中的过期/矛盾表述（通知渠道、上传测速、SSH22、规则模板等）。
+- **本地验收**：35 个 collector 单测、ruff、`node --check`、workflow YAML 解析通过；用线上 00:50 快照本地重新生成全部固定订阅并逐项校验（stash 268 节点/59 组/2 规则、egern 266/59/2、surge 356 行 `FINAL,PROXY`、surfboard 352 行、quantumultx 343 行 `final, PROXY_`、loon/shadowrocket 策略组非空、xray 262 outbounds/2 规则/44 balancers、singbox 324 outbounds final PROXY、asia-fast 2 节点/3 组/3 规则）。
+- **线上验收**：待本轮部署与 refresh 后回填。
+
 ### v0.18.0 · 2026-12-30
 
 - **体检顺序可复现打乱（对标 subs-check `shuffle-test-order`）**：`collector/collect.py` 新增 `shuffle_probe_order(proxies, seed)`，探测前按 seed 打乱候选顺序（避免同源相邻节点互相影响）；新增 `--probe-seed`（默认 `0` 表示使用当前 CST 小时 `YYYYMMDDHH` 派生，日志输出实际 seed 方便复现）；最终快照/订阅仍按严格延迟重新排序，输出语义不变。新增单测 `test_shuffle_probe_order_reproducible`（同 seed 同序、异 seed 不同、原列表不修改）。

@@ -162,6 +162,67 @@ class OutputTests(unittest.TestCase):
         self.assertNotIn("rule_set", cfg["route"])
         self.assertIn({"domain_suffix": ["cn"], "outbound": "DIRECT"}, cfg["route"]["rules"])
 
+    def test_asia_fast_subset_is_intersection(self):
+        self.assertTrue(C.asia_fast_ok({"region_code": "HK", "speed_kbps": 1500}))
+        self.assertFalse(C.asia_fast_ok({"region_code": "US", "speed_kbps": 3000}))
+        self.assertFalse(C.asia_fast_ok({"region_code": "JP", "speed_kbps": 1499}))
+        self.assertFalse(C.asia_fast_ok({"region_code": "SG"}))
+
+    def test_submorph_extra_formats_include_groups_and_rules(self):
+        proxies = [
+            {"name": "V1", "type": "vless", "server": "example.com", "port": 443,
+             "uuid": "11111111-1111-1111-1111-111111111111", "tls": True,
+             "servername": "example.com", "network": "ws", "ws-opts": {"path": "/ws"}},
+            {"name": "S1", "type": "ss", "server": "198.51.100.12", "port": 443,
+             "cipher": "aes-256-gcm", "password": "pw"},
+        ]
+        metas = [
+            {"name": "V1", "region": "美国", "region_code": "US", "flag": "🇺🇸"},
+            {"name": "S1", "region": "日本", "region_code": "JP", "flag": "🇯🇵"},
+        ]
+        with tempfile.TemporaryDirectory() as td:
+            td = Path(td)
+            for target, filename in (
+                ("surge", "surge.conf"), ("surfboard", "surfboard.conf"),
+                ("quantumultx", "quantumultx.conf"), ("loon", "loon.conf"),
+                ("shadowrocket", "shadowrocket.conf"), ("stash", "stash.yaml"),
+                ("egern", "egern.yaml"), ("xray", "xray.json"), ("uri", "uri.txt"),
+            ):
+                dest = td / filename
+                kept, skipped = C.write_submorph_subscription(proxies, metas, dest, target)
+                self.assertEqual((kept, skipped), (2, 0), target)
+                text = dest.read_text(encoding="utf-8")
+                self.assertTrue(text.strip(), target)
+                if target in ("stash", "egern"):
+                    cfg = yaml.safe_load(text)
+                    groups = cfg.get("proxy-groups") if target == "stash" else cfg.get("policy_groups")
+                    self.assertTrue(groups, f"{target} missing proxy groups")
+                    self.assertEqual(len(groups), 4, target)  # PROXY, AUTO, US, JP
+                    self.assertTrue(cfg.get("rules"), f"{target} missing rules")
+                    dumped = json.dumps(cfg, ensure_ascii=False)
+                    self.assertIn("PROXY", dumped)
+                    self.assertIn("AUTO", dumped)
+                elif target == "quantumultx":
+                    self.assertIn("[policy]", text)
+                    self.assertRegex(text, r"static=.*AUTO")
+                    self.assertRegex(text, r"final,\s*PROXY")
+                    self.assertNotRegex(text, r"final,\s*direct\s*$")
+                elif target == "xray":
+                    cfg = json.loads(text)
+                    routing = cfg.get("routing", {})
+                    self.assertTrue(routing.get("rules"))
+                    self.assertIn("AUTO", {b.get("tag") for b in routing.get("balancers", [])})
+                    self.assertTrue(any(r.get("balancerTag") == "AUTO" for r in routing.get("rules", [])))
+                    self.assertTrue(any(r.get("outboundTag") == "DIRECT" for r in routing.get("rules", [])))
+                elif target == "uri":
+                    self.assertEqual(len([line for line in text.splitlines() if line.strip()]), 2)
+                else:
+                    self.assertIn("[Proxy Group]", text, target)
+                    self.assertNotIn("FINAL,DIRECT", text, target)
+                    group_section = text.split("[Proxy Group]", 1)[1].split("[Rule]", 1)[0]
+                    self.assertTrue(any(line.strip() for line in group_section.splitlines()), target)
+                    self.assertRegex(text, r"FINAL,\s*PROXY", target)
+
     def test_singbox_empty_writes_direct_config(self):
         with tempfile.TemporaryDirectory() as td:
             dest = Path(td) / "singbox.json"

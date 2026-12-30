@@ -4,9 +4,9 @@
 
 ## 0. 结论
 
-- 13 个参考项目已在功能/交互层面完成吸收；核心能力为参考项目的超集（见覆盖矩阵）。
+- 13 个参考项目已在功能/交互层面完成吸收，核心可落地能力覆盖矩阵见 [REFERENCES-PARITY.md](REFERENCES-PARITY.md)；**计划勾选不等于产品完全无缺口**，每批以线上产物审计为准（见 [AUDIT-v0.19.0.md](AUDIT-v0.19.0.md)）。
 - 不照搬 GPL/AGPL 源码；Telegram Bot、Web 管理后台、原生 VPN/TUN、桌面客户端与数据库账户系统属于明确不采纳边界。
-- 当前基线：**v0.18.0**（2026-12-30）；已完成 v0.13.0 至 v0.18.0 六个批次。
+- 当前基线：**v0.19.0**（2026-12-31）；已完成 v0.13.0 至 v0.19.0 七个批次；剩余 P2 队列见第 4 节。
 
 ## 1. 已交付基线
 
@@ -16,6 +16,7 @@
 - [x] v0.16.0：节点并排对比（15 项指标，最多 2 个）、定制订阅 11 种导出格式（Clash/sing-box + 9 种 extra）、采集延迟上限筛选
 - [x] v0.17.0：跨轮历史回收池（`revival-pool.json`，6 轮/240 候选，80 召回上限）、对比分享链接（`#nodes?cmp=...` + 复制链接）
 - [x] v0.18.0：探测顺序可复现打乱 `--probe-seed`、定制订阅自定义 JS 过滤表达式、可选刷新 Webhook（通用 JSON/飞书/Discord）
+- [x] v0.19.0：真实产物审计修复固定客户端格式策略组/规则（P0）、新增 `clash-asia-fast.yaml` 亚洲高速子集、参考文档纠偏与审计报告
 
 ## 2. 自主推进规则
 
@@ -40,6 +41,11 @@
 | NP-17-03 | P2 | subs-check `shuffle-test-order` | 探测前按 seed 可复现打乱候选顺序（`shuffle_probe_order`，`--probe-seed` 默认按 CST 小时派生并输出日志），输出仍按严格延迟排序 | `collector/collect.py` | 单测固定 seed 可复现；线上数据不劣化 | [x] v0.18.0 |
 | NP-17-04 | P2 | Sub-Store 脚本过滤 | 定制订阅可选 JS 过滤表达式（`n` 节点对象、返回真值保留、受限单表达式、浏览器本地执行） | `site/index.html` | 示例表达式生效、语法/运行错误提示清晰、默认不启用 | [x] v0.18.0 |
 | NP-18-01 | P2 | subs-check 通知渠道 | 可选 refresh 摘要 Webhook（`REFRESH_WEBHOOK_URL`，支持通用 JSON/飞书/Discord，文档/FAQ，失败不阻断刷新） | `collector/notify_webhook.py` + `refresh.yml` | 单测覆盖未配置 noop/格式与 payload/失败忽略；本地 HTTP 实测收到摘要 | [x] v0.18.0 |
+| NP-19-01 | P0 | 线上产物审计 | 固定订阅 7 个配置格式改用完整 Clash 配置（策略组 + CN 直连 → PROXY 规则）转换；Xray 带 AUTO 均衡与路由规则 | `collector/collect.py` | 重新生成的 stash/egern 有策略组与规则、surge/surfboard/loon/shadowrocket 为 `FINAL,PROXY`、qx 为 `final, PROXY_`、xray 有 balancer/规则；单测覆盖 9 目标 | [x] v0.19.0 |
+| NP-19-02 | P2 | free-clash-nodes `asia-fast` | 新增 `clash-asia-fast.yaml`（亚洲节点且下载 ≥ 1.5 MB/s）接入 collector/workflow/headers/Worker/页面/README | `collector/collect.py`、`ops/cloudflare-scheduler/src/index.js`、`site/index.html`、`.github/workflows/refresh.yml` | 非空/空子集均生成合法 Clash；`?format=asia-fast` 可用；页面卡片计数与 QR；单测覆盖交集逻辑 | [x] v0.19.0 |
+| NP-19-03 | P2 | 真实状态审计 | 新增 `docs/AUDIT-v0.19.0.md`，修正能力矩阵与参考文档过期表述 | `docs/` | 审计报告含真实缺陷、证据、修复验证、剩余边界与下一步 | [x] v0.19.0 |
+| NP-20-01 | P2 | 生成后自检 | 新增生成后自检：校验固定订阅策略组/规则、节点/链接数量、JSON/YAML 可解析，并作为 refresh 门禁运行 | `collector/` + `refresh.yml` | 自检脚本单测通过；线上 refresh 日志出现自检结果；异常能让 job 失败 | [ ] |
+| NP-20-02 | P2 | 展示一致性 | 各固定格式真实 kept 数量写入快照/产物并在订阅页动态展示，避免页面估算数量与实际跳过后的数量不一致 | `collector/collect.py` + `site/index.html` | 页面显示的 Surge/sing-box/Egern 等数量与实际文件节点数一致；桌面/390px 验收通过 | [ ] |
 
 ## 5. Definition of Done
 
@@ -66,3 +72,4 @@
 | 2026-12-30 | v0.17.0 `19ded65` | 跨轮历史回收池、对比分享链接 | 手动 CF 部署成功、线上对比分享链接验收通过；refresh `52666853446` 因 ip-api 超时后 ipwho.is 回退卡死，90 分钟被取消，转 v0.17.1 修复重跑 |
 | 2026-12-30 | v0.17.1 `f5daa8a` | ipwho.is 回退直连+24并发+90s deadline 修复 | run `52679210296` success（约 50min，含 CF deploy），快照 v0.17.1（alive 255 / stable 149 / collected 201,255），`site/revival-pool.json` 119 候选落盘，线上 Playwright 验收通过 |
 | 2026-12-30 | v0.18.0 `e47fdde` | 探测顺序可复现打乱、定制 JS 过滤表达式、可选刷新 Webhook | run `52698117691` success（约 45min，含 CF deploy），快照 v0.18.0（alive 257 / stable 166 / collected 201,629）；日志确认 shuffle seed=2026123014、revival pool 240、webhook 未配置跳过；线上 Playwright 验收通过 |
+| 2026-12-31 | v0.19.0 | 线上产物审计：修复固定 7 个配置格式空策略组/`FINAL,DIRECT`（P0）；新增 `clash-asia-fast.yaml`；参考文档纠偏与审计报告 | 待本轮测试/部署/验收后回填 |

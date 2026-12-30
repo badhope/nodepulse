@@ -32,6 +32,7 @@
 | 미디어 전체 | `https://nodepulse.badhope.top/clash-media.yaml` | Netflix + Disney+ 전체 + YouTube + TikTok |
 | 아시아 전용 | `https://nodepulse.badhope.top/clash-asia.yaml` | 홍콩 / 대만 / 일본 / 한국 / 싱가포르 / 마카오 |
 | 고속 우선 | `https://nodepulse.badhope.top/clash-fast.yaml` | 다운로드 ≥ 1.5 MB/s |
+| 아시아 고속 | `https://nodepulse.badhope.top/clash-asia-fast.yaml` | 아시아 노드 및 다운로드 ≥ 1.5 MB/s |
 | sing-box | `https://nodepulse.badhope.top/singbox.json` | 고정 설정, mixed 인바운드 `127.0.0.1:2080` |
 | 범용 Base64 | `https://nodepulse.badhope.top/v2ray.txt` | v2rayN / Shadowrocket / NekoBox 등 |
 | 스마트 구독 `/sub` | Cloudflare Worker가 User-Agent에 따라 Clash / Surge / Shadowrocket / Stash / Quantumult X / Loon / sing-box / v2rayN / Xray를 자동 반환, `?format=` 지원. 이전 라운드 생존 재검사 풀(최대 80개) 포함. 2개 노드 비교와 11가지 사용자 지정 내보내기 형식도 지원합니다. 사용자 지정 JS 필터 표현식과 선택적 새로 고침 Webhook도 지원합니다. |
@@ -67,7 +68,7 @@
 | 수집과 정리 | GitHub 저장소, 웹 직링크, 일일 게시글 소스를 병렬로 수집. Clash YAML, Base64 구독, `vless` / `vmess` / `trojan` / `ss` / `hysteria2` / `tuic` 공유 링크 지원. 중복 제거, 사설 IP 필터, 플러그인·열거형 필드 정리. |
 | 실측과 선별 | 노드별 지연 측정. 지역은 이름이 아니라 실제 출구 국가 기준. 지역별 최소·최대 할당으로 한 지역 독점 방지. `streak` 연속 생존 횟수 기록, 회차당 최대 200개 노드 유지. |
 | 상태 점검 | 출구 IP / 국가, ISP / ASN, IP 유형, 사기 점수 기반 순도(A/B/C/D), Google / YouTube / GitHub / ChatGPT / Claude / Gemini / Netflix / Disney+ / TikTok / Spotify / Telegram / X 12개 서비스 연결, 표기 지역 일치 여부. |
-| 구독과 내보내기 | `clash.yaml`, `clash-lite.yaml`, `clash-stable.yaml`, `clash-pure.yaml`, `clash-ai.yaml`, `clash-media.yaml`, `clash-asia.yaml`, `clash-fast.yaml`, `v2ray.txt`, `shadowrocket.txt`, `surge.conf`, `surfboard.conf`, `quantumultx.conf`, `loon.conf`, `shadowrocket.conf`, `stash.yaml`, `egern.yaml`, `xray.json`, `uri.txt`, `singbox.json`, `proxies.json`. 사용자 지정 구독에서 지역·프로토콜·연속 생존·순도·플랫폼 잠금해제·이름 포함/제외 키워드·개수를 선택해 Clash / Mihomo 또는 sing-box JSON 생성. |
+| 구독과 내보내기 | `clash.yaml`, `clash-lite.yaml`, `clash-stable.yaml`, `clash-pure.yaml`, `clash-ai.yaml`, `clash-media.yaml`, `clash-asia.yaml`, `clash-fast.yaml`, `clash-asia-fast.yaml`, `v2ray.txt`, `shadowrocket.txt`, `surge.conf`, `surfboard.conf`, `quantumultx.conf`, `loon.conf`, `shadowrocket.conf`, `stash.yaml`, `egern.yaml`, `xray.json`, `uri.txt`, `singbox.json`, `proxies.json`. 사용자 지정 구독에서 지역·프로토콜·연속 생존·순도·플랫폼 잠금해제·이름 포함/제외 키워드·개수를 선택해 Clash / Mihomo 또는 sing-box JSON 생성. |
 | 웹 화면 | 개요, 노드, 지역, 점검, 구독, IP 점검, Android, FAQ 8개 화면. 다중 선택·플랫폼 잠금해제·속도 필터, 용도 프리셋(AI 전체 / 스트리밍 / 소셜 / 고순도 / 안정 / 저지연 / 고속 / 신규), 노드 상세 창(속도·잠금해제 상세), 24시간 생존 막대, 공유 가능한 필터 hash. |
 | 자동 탐색 | GitHub 저장소·코드 검색과 비 GitHub 사이트, Bing 검색, 외부 링크를 수집. 후보는 같은 파서와 Mihomo 샘플 실측을 통과해야 등록되며, 갱신이 멈췄거나 깨진 자동 게시글 소스는 자동 삭제. |
 | Android | 독립 WebView 클라이언트 v0.14.0: Clash 원탭 실행, Android 공유 시트, 사용자 설정 저장, 오프라인 재시도, 셸 업데이트 안내. v0.11.0부터 고정 서명이라 덮어쓰기 설치가 됩니다. |

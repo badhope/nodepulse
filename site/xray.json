@@ -2,11 +2,27 @@
   "log": {
     "loglevel": "warning"
   },
-  "outbounds": [
+  "inbounds": [
     {
-      "protocol": "freedom",
-      "tag": "DIRECT"
-    },
+      "tag": "mixed-in",
+      "protocol": "mixed",
+      "listen": "127.0.0.1",
+      "port": 2080,
+      "settings": {
+        "udp": true
+      },
+      "sniffing": {
+        "enabled": true,
+        "destOverride": [
+          "http",
+          "tls",
+          "quic"
+        ],
+        "routeOnly": true
+      }
+    }
+  ],
+  "outbounds": [
     {
       "tag": "US-13",
       "protocol": "vmess",
@@ -4036,10 +4052,1201 @@
         "address": "102.244.78.61",
         "port": 8084
       }
+    },
+    {
+      "protocol": "freedom",
+      "tag": "DIRECT"
     }
   ],
   "routing": {
     "domainStrategy": "AsIs",
-    "rules": []
+    "rules": [
+      {
+        "domain": [
+          "domain:cn"
+        ],
+        "outboundTag": "DIRECT"
+      },
+      {
+        "network": "tcp,udp",
+        "balancerTag": "AUTO"
+      }
+    ],
+    "balancers": [
+      {
+        "tag": "AUTO",
+        "selector": [
+          "US-13",
+          "US-11",
+          "US-12",
+          "US-18",
+          "US-26",
+          "US-05",
+          "US-14",
+          "US-30",
+          "US-21",
+          "US-24",
+          "US-27",
+          "DE-01",
+          "US-03",
+          "US-04",
+          "US-06",
+          "US-08",
+          "US-16",
+          "US-20",
+          "US-22",
+          "US-29",
+          "US-02",
+          "US-09",
+          "US-10",
+          "US-17",
+          "US-23",
+          "US-07",
+          "US-19",
+          "US-25",
+          "US-28",
+          "US-15",
+          "CA-19",
+          "CA-16",
+          "CA-12",
+          "CA-10",
+          "CA-04",
+          "US-01",
+          "CA-09",
+          "CA-24",
+          "CA-03",
+          "CA-29",
+          "CA-31",
+          "CA-32",
+          "CA-06",
+          "CA-02",
+          "CA-08",
+          "CA-17",
+          "CA-22",
+          "CA-25",
+          "CA-26",
+          "CA-27",
+          "CA-28",
+          "CA-30",
+          "CA-33",
+          "CA-35",
+          "CA-01",
+          "CA-14",
+          "CA-23",
+          "CA-34",
+          "CA-21",
+          "CA-07",
+          "CA-11",
+          "CA-36",
+          "CA-05",
+          "CA-15",
+          "CA-13",
+          "CA-18",
+          "CA-20",
+          "MX-20",
+          "MX-05",
+          "MX-18",
+          "MX-11",
+          "MX-12",
+          "MX-21",
+          "MX-04",
+          "MX-09",
+          "MX-08",
+          "MX-24",
+          "MX-07",
+          "MX-13",
+          "MX-14",
+          "MX-03",
+          "MX-17",
+          "MX-15",
+          "MX-19",
+          "MX-22",
+          "MX-23",
+          "MX-06",
+          "MX-10",
+          "US-31",
+          "MX-25",
+          "MX-16",
+          "MX-02",
+          "CO-04",
+          "MX-01",
+          "CO-06",
+          "CO-05",
+          "CO-03",
+          "GB-01",
+          "GB-09",
+          "GB-04",
+          "CO-07",
+          "CO-01",
+          "FR-12",
+          "NL-25",
+          "GB-03",
+          "FR-02",
+          "NL-01",
+          "NL-04",
+          "NL-19",
+          "FR-01",
+          "FR-08",
+          "GB-08",
+          "GB-02",
+          "GB-06",
+          "NL-24",
+          "FR-06",
+          "NL-12",
+          "NL-14",
+          "NL-23",
+          "FR-04",
+          "NL-05",
+          "FR-03",
+          "NL-16",
+          "FR-09",
+          "FR-10",
+          "FR-11",
+          "FR-07",
+          "NL-10",
+          "NL-26",
+          "GB-07",
+          "HR-01",
+          "NL-08",
+          "NL-27",
+          "NL-20",
+          "SG-01",
+          "NL-21",
+          "NL-13",
+          "NL-03",
+          "NL-22",
+          "DE-02",
+          "FR-05",
+          "BE-01",
+          "NL-02",
+          "NL-28",
+          "DE-05",
+          "DE-04",
+          "DE-06",
+          "IE-02",
+          "NL-07",
+          "BE-02",
+          "CH-02",
+          "IT-02",
+          "NL-18",
+          "CH-01",
+          "DE-03",
+          "NL-06",
+          "ES-01",
+          "IT-04",
+          "FI-03",
+          "NL-11",
+          "DK-02",
+          "FI-01",
+          "JP-02",
+          "PT-01",
+          "JP-05",
+          "IT-01",
+          "VE-02",
+          "JP-04",
+          "FI-02",
+          "JP-01",
+          "CL-05",
+          "AT-02",
+          "CL-02",
+          "CL-03",
+          "ES-02",
+          "SE-01",
+          "IT-03",
+          "DK-01",
+          "CL-04",
+          "AT-01",
+          "SE-02",
+          "BR-03",
+          "SE-03",
+          "BR-02",
+          "BG-02",
+          "DO-01",
+          "BR-01",
+          "BG-01",
+          "HU-02",
+          "HU-01",
+          "NO-02",
+          "SK-02",
+          "HR-03",
+          "RO-03",
+          "NO-01",
+          "HU-03",
+          "IL-01",
+          "HR-02",
+          "GR-01",
+          "SK-01",
+          "NO-03",
+          "MK-01",
+          "IL-02",
+          "TR-01",
+          "PT-02",
+          "BA-01",
+          "TR-02",
+          "RO-04",
+          "PT-03",
+          "JP-03",
+          "RO-01",
+          "RO-05",
+          "TW-01",
+          "TW-02",
+          "CO-02",
+          "PE-03",
+          "PE-01",
+          "AU-03",
+          "TW-04",
+          "PE-02",
+          "AU-01",
+          "RO-02",
+          "AU-02",
+          "AR-01",
+          "GR-02",
+          "AR-02",
+          "AR-03",
+          "TW-03",
+          "HK-01",
+          "AL-01",
+          "HK-02",
+          "KR-01",
+          "PH-01",
+          "PH-02",
+          "RU-01",
+          "SG-02",
+          "MY-01",
+          "BH-01",
+          "MY-02",
+          "MY-03",
+          "OM-01",
+          "NZ-01",
+          "TH-01",
+          "VN-01",
+          "IE-01",
+          "ZA-02",
+          "TH-02",
+          "VN-03",
+          "MK-03",
+          "VN-02",
+          "ZA-03",
+          "NG-03",
+          "KZ-01",
+          "NG-04",
+          "NG-01",
+          "NG-02",
+          "NZ-02",
+          "NL-09",
+          "NL-15",
+          "CW-01",
+          "CM-01"
+        ],
+        "strategy": {
+          "type": "leastPing"
+        },
+        "fallbackTag": "US-13"
+      },
+      {
+        "tag": "🇭🇰 香港",
+        "selector": [
+          "HK-01",
+          "HK-02"
+        ],
+        "strategy": {
+          "type": "leastPing"
+        },
+        "fallbackTag": "HK-01"
+      },
+      {
+        "tag": "🇹🇼 台湾",
+        "selector": [
+          "TW-01",
+          "TW-02",
+          "TW-04",
+          "TW-03"
+        ],
+        "strategy": {
+          "type": "leastPing"
+        },
+        "fallbackTag": "TW-01"
+      },
+      {
+        "tag": "🇯🇵 日本",
+        "selector": [
+          "JP-02",
+          "JP-05",
+          "JP-04",
+          "JP-01",
+          "JP-03"
+        ],
+        "strategy": {
+          "type": "leastPing"
+        },
+        "fallbackTag": "JP-02"
+      },
+      {
+        "tag": "🇺🇸 美国",
+        "selector": [
+          "US-13",
+          "US-11",
+          "US-12",
+          "US-18",
+          "US-26",
+          "US-05",
+          "US-14",
+          "US-30",
+          "US-21",
+          "US-24",
+          "US-27",
+          "US-03",
+          "US-04",
+          "US-06",
+          "US-08",
+          "US-16",
+          "US-20",
+          "US-22",
+          "US-29",
+          "US-02",
+          "US-09",
+          "US-10",
+          "US-17",
+          "US-23",
+          "US-07",
+          "US-19",
+          "US-25",
+          "US-28",
+          "US-15",
+          "US-01",
+          "US-31"
+        ],
+        "strategy": {
+          "type": "leastPing"
+        },
+        "fallbackTag": "US-13"
+      },
+      {
+        "tag": "🇬🇧 英国",
+        "selector": [
+          "GB-01",
+          "GB-09",
+          "GB-04",
+          "GB-03",
+          "GB-08",
+          "GB-02",
+          "GB-06",
+          "GB-07"
+        ],
+        "strategy": {
+          "type": "leastPing"
+        },
+        "fallbackTag": "GB-01"
+      },
+      {
+        "tag": "🇩🇪 德国",
+        "selector": [
+          "DE-01",
+          "HR-01",
+          "DE-02",
+          "DE-05",
+          "DE-04",
+          "DE-06",
+          "DE-03"
+        ],
+        "strategy": {
+          "type": "leastPing"
+        },
+        "fallbackTag": "DE-01"
+      },
+      {
+        "tag": "🇫🇷 法国",
+        "selector": [
+          "FR-12",
+          "FR-02",
+          "FR-01",
+          "FR-08",
+          "FR-06",
+          "FR-04",
+          "FR-03",
+          "FR-09",
+          "FR-10",
+          "FR-11",
+          "FR-07",
+          "FR-05"
+        ],
+        "strategy": {
+          "type": "leastPing"
+        },
+        "fallbackTag": "FR-12"
+      },
+      {
+        "tag": "🇳🇱 荷兰",
+        "selector": [
+          "NL-25",
+          "NL-01",
+          "NL-04",
+          "NL-19",
+          "NL-24",
+          "NL-12",
+          "NL-14",
+          "NL-23",
+          "NL-05",
+          "NL-16",
+          "NL-10",
+          "NL-26",
+          "NL-08",
+          "NL-27",
+          "NL-20",
+          "SG-01",
+          "NL-21",
+          "NL-13",
+          "NL-03",
+          "NL-22",
+          "NL-02",
+          "NL-28",
+          "NL-07",
+          "NL-18",
+          "NL-06",
+          "NL-11",
+          "NL-09",
+          "NL-15"
+        ],
+        "strategy": {
+          "type": "leastPing"
+        },
+        "fallbackTag": "NL-25"
+      },
+      {
+        "tag": "🇨🇦 加拿大",
+        "selector": [
+          "CA-19",
+          "CA-16",
+          "CA-12",
+          "CA-10",
+          "CA-04",
+          "CA-09",
+          "CA-24",
+          "CA-03",
+          "CA-29",
+          "CA-31",
+          "CA-32",
+          "CA-06",
+          "CA-02",
+          "CA-08",
+          "CA-17",
+          "CA-22",
+          "CA-25",
+          "CA-26",
+          "CA-27",
+          "CA-28",
+          "CA-30",
+          "CA-33",
+          "CA-35",
+          "CA-01",
+          "CA-14",
+          "CA-23",
+          "CA-34",
+          "CA-21",
+          "CA-07",
+          "CA-11",
+          "CA-36",
+          "CA-05",
+          "CA-15",
+          "CA-13",
+          "CA-18",
+          "CA-20"
+        ],
+        "strategy": {
+          "type": "leastPing"
+        },
+        "fallbackTag": "CA-19"
+      },
+      {
+        "tag": "🇦🇺 澳大利亚",
+        "selector": [
+          "AU-03",
+          "AU-01",
+          "AU-02"
+        ],
+        "strategy": {
+          "type": "leastPing"
+        },
+        "fallbackTag": "AU-03"
+      },
+      {
+        "tag": "🇹🇷 土耳其",
+        "selector": [
+          "TR-01",
+          "TR-02"
+        ],
+        "strategy": {
+          "type": "leastPing"
+        },
+        "fallbackTag": "TR-01"
+      },
+      {
+        "tag": "🇧🇷 巴西",
+        "selector": [
+          "BR-03",
+          "BR-02",
+          "BR-01"
+        ],
+        "strategy": {
+          "type": "leastPing"
+        },
+        "fallbackTag": "BR-03"
+      },
+      {
+        "tag": "🇪🇸 西班牙",
+        "selector": [
+          "ES-01",
+          "ES-02"
+        ],
+        "strategy": {
+          "type": "leastPing"
+        },
+        "fallbackTag": "ES-01"
+      },
+      {
+        "tag": "🇮🇹 意大利",
+        "selector": [
+          "IT-02",
+          "IT-04",
+          "IT-01",
+          "IT-03"
+        ],
+        "strategy": {
+          "type": "leastPing"
+        },
+        "fallbackTag": "IT-02"
+      },
+      {
+        "tag": "🇲🇽 墨西哥",
+        "selector": [
+          "MX-20",
+          "MX-05",
+          "MX-18",
+          "MX-11",
+          "MX-12",
+          "MX-21",
+          "MX-04",
+          "MX-09",
+          "MX-08",
+          "MX-24",
+          "MX-07",
+          "MX-13",
+          "MX-14",
+          "MX-03",
+          "MX-17",
+          "MX-15",
+          "MX-19",
+          "MX-22",
+          "MX-23",
+          "MX-06",
+          "MX-10",
+          "MX-25",
+          "MX-16",
+          "MX-02",
+          "MX-01"
+        ],
+        "strategy": {
+          "type": "leastPing"
+        },
+        "fallbackTag": "MX-20"
+      },
+      {
+        "tag": "🇸🇪 瑞典",
+        "selector": [
+          "SE-01",
+          "SE-02",
+          "SE-03"
+        ],
+        "strategy": {
+          "type": "leastPing"
+        },
+        "fallbackTag": "SE-01"
+      },
+      {
+        "tag": "🇨🇭 瑞士",
+        "selector": [
+          "CH-02",
+          "CH-01"
+        ],
+        "strategy": {
+          "type": "leastPing"
+        },
+        "fallbackTag": "CH-02"
+      },
+      {
+        "tag": "🇫🇮 芬兰",
+        "selector": [
+          "FI-03",
+          "FI-01",
+          "FI-02"
+        ],
+        "strategy": {
+          "type": "leastPing"
+        },
+        "fallbackTag": "FI-03"
+      },
+      {
+        "tag": "🇦🇷 阿根廷",
+        "selector": [
+          "AR-01",
+          "AR-02",
+          "AR-03"
+        ],
+        "strategy": {
+          "type": "leastPing"
+        },
+        "fallbackTag": "AR-01"
+      },
+      {
+        "tag": "🇻🇳 越南",
+        "selector": [
+          "VN-01",
+          "VN-03",
+          "VN-02"
+        ],
+        "strategy": {
+          "type": "leastPing"
+        },
+        "fallbackTag": "VN-01"
+      },
+      {
+        "tag": "🇹🇭 泰国",
+        "selector": [
+          "TH-01",
+          "TH-02"
+        ],
+        "strategy": {
+          "type": "leastPing"
+        },
+        "fallbackTag": "TH-01"
+      },
+      {
+        "tag": "🇲🇾 马来西亚",
+        "selector": [
+          "MY-01",
+          "MY-02",
+          "MY-03"
+        ],
+        "strategy": {
+          "type": "leastPing"
+        },
+        "fallbackTag": "MY-01"
+      },
+      {
+        "tag": "🇵🇭 菲律宾",
+        "selector": [
+          "PH-01",
+          "PH-02"
+        ],
+        "strategy": {
+          "type": "leastPing"
+        },
+        "fallbackTag": "PH-01"
+      },
+      {
+        "tag": "🇨🇴 哥伦比亚",
+        "selector": [
+          "CO-04",
+          "CO-06",
+          "CO-05",
+          "CO-03",
+          "CO-07",
+          "CO-01",
+          "CO-02"
+        ],
+        "strategy": {
+          "type": "leastPing"
+        },
+        "fallbackTag": "CO-04"
+      },
+      {
+        "tag": "🇨🇱 智利",
+        "selector": [
+          "CL-05",
+          "CL-02",
+          "CL-03",
+          "CL-04"
+        ],
+        "strategy": {
+          "type": "leastPing"
+        },
+        "fallbackTag": "CL-05"
+      },
+      {
+        "tag": "🇷🇴 罗马尼亚",
+        "selector": [
+          "RO-03",
+          "RO-04",
+          "RO-01",
+          "RO-05",
+          "RO-02"
+        ],
+        "strategy": {
+          "type": "leastPing"
+        },
+        "fallbackTag": "RO-03"
+      },
+      {
+        "tag": "🇳🇬 尼日利亚",
+        "selector": [
+          "NG-03",
+          "NG-04",
+          "NG-01",
+          "NG-02"
+        ],
+        "strategy": {
+          "type": "leastPing"
+        },
+        "fallbackTag": "NG-03"
+      },
+      {
+        "tag": "🇭🇺 匈牙利",
+        "selector": [
+          "HU-02",
+          "HU-01",
+          "HU-03"
+        ],
+        "strategy": {
+          "type": "leastPing"
+        },
+        "fallbackTag": "HU-02"
+      },
+      {
+        "tag": "🇳🇴 挪威",
+        "selector": [
+          "NO-02",
+          "NO-01",
+          "NO-03"
+        ],
+        "strategy": {
+          "type": "leastPing"
+        },
+        "fallbackTag": "NO-02"
+      },
+      {
+        "tag": "🇵🇪 秘鲁",
+        "selector": [
+          "PE-03",
+          "PE-01",
+          "PE-02"
+        ],
+        "strategy": {
+          "type": "leastPing"
+        },
+        "fallbackTag": "PE-03"
+      },
+      {
+        "tag": "🇵🇹 葡萄牙",
+        "selector": [
+          "PT-01",
+          "PT-02",
+          "PT-03"
+        ],
+        "strategy": {
+          "type": "leastPing"
+        },
+        "fallbackTag": "PT-01"
+      },
+      {
+        "tag": "🇦🇹 奥地利",
+        "selector": [
+          "AT-02",
+          "AT-01"
+        ],
+        "strategy": {
+          "type": "leastPing"
+        },
+        "fallbackTag": "AT-02"
+      },
+      {
+        "tag": "🇧🇪 比利时",
+        "selector": [
+          "BE-01",
+          "BE-02"
+        ],
+        "strategy": {
+          "type": "leastPing"
+        },
+        "fallbackTag": "BE-01"
+      },
+      {
+        "tag": "🇧🇬 保加利亚",
+        "selector": [
+          "BG-02",
+          "BG-01"
+        ],
+        "strategy": {
+          "type": "leastPing"
+        },
+        "fallbackTag": "BG-02"
+      },
+      {
+        "tag": "🇩🇰 丹麦",
+        "selector": [
+          "DK-02",
+          "DK-01"
+        ],
+        "strategy": {
+          "type": "leastPing"
+        },
+        "fallbackTag": "DK-02"
+      },
+      {
+        "tag": "🇬🇷 希腊",
+        "selector": [
+          "GR-01",
+          "GR-02"
+        ],
+        "strategy": {
+          "type": "leastPing"
+        },
+        "fallbackTag": "GR-01"
+      },
+      {
+        "tag": "🇭🇷 克罗地亚",
+        "selector": [
+          "HR-03",
+          "HR-02"
+        ],
+        "strategy": {
+          "type": "leastPing"
+        },
+        "fallbackTag": "HR-03"
+      },
+      {
+        "tag": "🇮🇪 爱尔兰",
+        "selector": [
+          "IE-02",
+          "IE-01"
+        ],
+        "strategy": {
+          "type": "leastPing"
+        },
+        "fallbackTag": "IE-02"
+      },
+      {
+        "tag": "🇮🇱 以色列",
+        "selector": [
+          "IL-01",
+          "IL-02"
+        ],
+        "strategy": {
+          "type": "leastPing"
+        },
+        "fallbackTag": "IL-01"
+      },
+      {
+        "tag": "🇲🇰 北马其顿",
+        "selector": [
+          "MK-01",
+          "MK-03"
+        ],
+        "strategy": {
+          "type": "leastPing"
+        },
+        "fallbackTag": "MK-01"
+      },
+      {
+        "tag": "🇳🇿 新西兰",
+        "selector": [
+          "NZ-01",
+          "NZ-02"
+        ],
+        "strategy": {
+          "type": "leastPing"
+        },
+        "fallbackTag": "NZ-01"
+      },
+      {
+        "tag": "🇸🇰 斯洛伐克",
+        "selector": [
+          "SK-02",
+          "SK-01"
+        ],
+        "strategy": {
+          "type": "leastPing"
+        },
+        "fallbackTag": "SK-02"
+      },
+      {
+        "tag": "🇿🇦 南非",
+        "selector": [
+          "ZA-02",
+          "ZA-03"
+        ],
+        "strategy": {
+          "type": "leastPing"
+        },
+        "fallbackTag": "ZA-02"
+      }
+    ]
+  },
+  "observatory": {
+    "subjectSelector": [
+      "US-13",
+      "US-11",
+      "US-12",
+      "US-18",
+      "US-26",
+      "US-05",
+      "US-14",
+      "US-30",
+      "US-21",
+      "US-24",
+      "US-27",
+      "DE-01",
+      "US-03",
+      "US-04",
+      "US-06",
+      "US-08",
+      "US-16",
+      "US-20",
+      "US-22",
+      "US-29",
+      "US-02",
+      "US-09",
+      "US-10",
+      "US-17",
+      "US-23",
+      "US-07",
+      "US-19",
+      "US-25",
+      "US-28",
+      "US-15",
+      "CA-19",
+      "CA-16",
+      "CA-12",
+      "CA-10",
+      "CA-04",
+      "US-01",
+      "CA-09",
+      "CA-24",
+      "CA-03",
+      "CA-29",
+      "CA-31",
+      "CA-32",
+      "CA-06",
+      "CA-02",
+      "CA-08",
+      "CA-17",
+      "CA-22",
+      "CA-25",
+      "CA-26",
+      "CA-27",
+      "CA-28",
+      "CA-30",
+      "CA-33",
+      "CA-35",
+      "CA-01",
+      "CA-14",
+      "CA-23",
+      "CA-34",
+      "CA-21",
+      "CA-07",
+      "CA-11",
+      "CA-36",
+      "CA-05",
+      "CA-15",
+      "CA-13",
+      "CA-18",
+      "CA-20",
+      "MX-20",
+      "MX-05",
+      "MX-18",
+      "MX-11",
+      "MX-12",
+      "MX-21",
+      "MX-04",
+      "MX-09",
+      "MX-08",
+      "MX-24",
+      "MX-07",
+      "MX-13",
+      "MX-14",
+      "MX-03",
+      "MX-17",
+      "MX-15",
+      "MX-19",
+      "MX-22",
+      "MX-23",
+      "MX-06",
+      "MX-10",
+      "US-31",
+      "MX-25",
+      "MX-16",
+      "MX-02",
+      "CO-04",
+      "MX-01",
+      "CO-06",
+      "CO-05",
+      "CO-03",
+      "GB-01",
+      "GB-09",
+      "GB-04",
+      "CO-07",
+      "CO-01",
+      "FR-12",
+      "NL-25",
+      "GB-03",
+      "FR-02",
+      "NL-01",
+      "NL-04",
+      "NL-19",
+      "FR-01",
+      "FR-08",
+      "GB-08",
+      "GB-02",
+      "GB-06",
+      "NL-24",
+      "FR-06",
+      "NL-12",
+      "NL-14",
+      "NL-23",
+      "FR-04",
+      "NL-05",
+      "FR-03",
+      "NL-16",
+      "FR-09",
+      "FR-10",
+      "FR-11",
+      "FR-07",
+      "NL-10",
+      "NL-26",
+      "GB-07",
+      "HR-01",
+      "NL-08",
+      "NL-27",
+      "NL-20",
+      "SG-01",
+      "NL-21",
+      "NL-13",
+      "NL-03",
+      "NL-22",
+      "DE-02",
+      "FR-05",
+      "BE-01",
+      "NL-02",
+      "NL-28",
+      "DE-05",
+      "DE-04",
+      "DE-06",
+      "IE-02",
+      "NL-07",
+      "BE-02",
+      "CH-02",
+      "IT-02",
+      "NL-18",
+      "CH-01",
+      "DE-03",
+      "NL-06",
+      "ES-01",
+      "IT-04",
+      "FI-03",
+      "NL-11",
+      "DK-02",
+      "FI-01",
+      "JP-02",
+      "PT-01",
+      "JP-05",
+      "IT-01",
+      "VE-02",
+      "JP-04",
+      "FI-02",
+      "JP-01",
+      "CL-05",
+      "AT-02",
+      "CL-02",
+      "CL-03",
+      "ES-02",
+      "SE-01",
+      "IT-03",
+      "DK-01",
+      "CL-04",
+      "AT-01",
+      "SE-02",
+      "BR-03",
+      "SE-03",
+      "BR-02",
+      "BG-02",
+      "DO-01",
+      "BR-01",
+      "BG-01",
+      "HU-02",
+      "HU-01",
+      "NO-02",
+      "SK-02",
+      "HR-03",
+      "RO-03",
+      "NO-01",
+      "HU-03",
+      "IL-01",
+      "HR-02",
+      "GR-01",
+      "SK-01",
+      "NO-03",
+      "MK-01",
+      "IL-02",
+      "TR-01",
+      "PT-02",
+      "BA-01",
+      "TR-02",
+      "RO-04",
+      "PT-03",
+      "JP-03",
+      "RO-01",
+      "RO-05",
+      "TW-01",
+      "TW-02",
+      "CO-02",
+      "PE-03",
+      "PE-01",
+      "AU-03",
+      "TW-04",
+      "PE-02",
+      "AU-01",
+      "RO-02",
+      "AU-02",
+      "AR-01",
+      "GR-02",
+      "AR-02",
+      "AR-03",
+      "TW-03",
+      "HK-01",
+      "AL-01",
+      "HK-02",
+      "KR-01",
+      "PH-01",
+      "PH-02",
+      "RU-01",
+      "SG-02",
+      "MY-01",
+      "BH-01",
+      "MY-02",
+      "MY-03",
+      "OM-01",
+      "NZ-01",
+      "TH-01",
+      "VN-01",
+      "IE-01",
+      "ZA-02",
+      "TH-02",
+      "VN-03",
+      "MK-03",
+      "VN-02",
+      "ZA-03",
+      "NG-03",
+      "KZ-01",
+      "NG-04",
+      "NG-01",
+      "NG-02",
+      "NZ-02",
+      "NL-09",
+      "NL-15",
+      "CW-01",
+      "CM-01"
+    ],
+    "probeURL": "https://www.gstatic.com/generate_204",
+    "probeInterval": "300s",
+    "enableConcurrency": true
   }
 }

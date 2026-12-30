@@ -686,7 +686,7 @@ REGION_ORDER = [
     "RU", "IN", "TR", "BR", "UA", "ES", "IT", "PL", "MX", "SE", "CH", "FI",
     "AR", "VN", "TH", "MY", "PH", "ID", "AE", "CN", "XX",
 ]
-VERSION = "v0.18.0"
+VERSION = "v0.19.0"
 LITE_COUNT = 30
 NODE_HISTORY_LEN = 48  # 每 30 分钟一轮，48 轮 = 24 小时
 GEO_LOOKUP_LIMIT = 300
@@ -2644,13 +2644,34 @@ def write_singbox_config(alive_proxies: list[dict], alive_meta: list[dict], dest
     return len(kept_names), max(0, len(alive_proxies) - len(kept_names)), len(kept_regions)
 
 
-def write_submorph_subscription(alive_proxies: list[dict], dest: Path, target: str) -> tuple[int, int]:
-    """Convert via the vendored submorph engine for third-party client formats; returns (kept, skipped)."""
+def write_submorph_subscription(
+    alive_proxies: list[dict], alive_meta: list[dict], dest: Path, target: str
+) -> tuple[int, int]:
+    """Convert the full Clash config (proxies + groups + rules) for third-party client formats.
+
+    Passing only ``{"proxies": [...]}`` makes submorph emit empty proxy groups and rules (or
+    ``FINAL,DIRECT``), which leaves imported profiles with no proxy policy. Build the same
+    self-contained config used by sing-box so every fixed format carries region groups and
+    a ``PROXY``/``AUTO`` policy plus the CN-direct rule. Returns ``(kept, skipped)``.
+    """
     if not alive_proxies:
         dest.write_text("", encoding="utf-8")
         return 0, 0
+    meta_by_name = {m["name"]: m for m in alive_meta}
+    fallback = [
+        meta_by_name.get(p["name"]) or {
+            "name": p["name"],
+            "region": "其他",
+            "region_code": "XX",
+            "flag": "🌐",
+        }
+        for p in alive_proxies
+    ]
+    # include_geoip=False keeps every converted profile self-contained: DOMAIN-SUFFIX,cn,DIRECT
+    # then MATCH,PROXY, without requiring a client-side GeoIP database.
+    cfg, _ = _clash_config(alive_proxies, fallback, mixed_port=2080, include_geoip=False)
     try:
-        resp = submorph_convert(json.dumps({"proxies": alive_proxies}, ensure_ascii=False), target, {"addDefaults": False})
+        resp = submorph_convert(json.dumps(cfg, ensure_ascii=False), target, {"addDefaults": False})
     except SubmorphError:
         dest.write_text("", encoding="utf-8")
         return 0, len(alive_proxies)
@@ -2740,6 +2761,10 @@ def asia_ok(meta: dict) -> bool:
 
 def fast_ok(meta: dict) -> bool:
     return isinstance(meta.get("speed_kbps"), (int, float)) and int(meta["speed_kbps"]) >= 1500
+
+
+def asia_fast_ok(meta: dict) -> bool:
+    return asia_ok(meta) and fast_ok(meta)
 
 
 def write_proxies_json(alive_proxies: list[dict], dest: Path, generated_at: str) -> None:
@@ -3008,6 +3033,11 @@ def main() -> int:
         title="NodePulse 高速订阅（下载测速 ≥ 1.5 MB/s）",
         keep=fast_ok,
     )
+    asia_fast_n = write_subset_subscription(
+        alive_proxies, alive_meta, site / "clash-asia-fast.yaml", generated_at,
+        title="NodePulse 亚洲高速订阅（亚洲节点且下载测速 ≥ 1.5 MB/s）",
+        keep=asia_fast_ok,
+    )
     v2ray_n = write_v2ray_subscription(alive_proxies, site / "v2ray.txt")
     shutil.copyfile(site / "v2ray.txt", site / "shadowrocket.txt")
     extra_outputs: dict[str, int] = {}
@@ -3022,7 +3052,7 @@ def main() -> int:
         ("xray", "xray.json"),
         ("uri", "uri.txt"),
     ):
-        kept, skipped = write_submorph_subscription(alive_proxies, site / filename, target)
+        kept, skipped = write_submorph_subscription(alive_proxies, alive_meta, site / filename, target)
         extra_outputs[filename] = kept
         print(f"{filename}: kept={kept} skipped={skipped} ({target})")
     prev_proxies: list[dict] = []
@@ -3053,7 +3083,7 @@ def main() -> int:
     print(
         f"wrote {site / 'data.json'}, {site / 'clash.yaml'}, {site / 'clash-lite.yaml'}, "
         f"clash-stable.yaml ({stable_n}), clash-pure.yaml ({pure_n}), clash-ai.yaml ({ai_n}), clash-media.yaml ({media_n}), "
-        f"clash-asia.yaml ({asia_n}), clash-fast.yaml ({fast_n}), "
+        f"clash-asia.yaml ({asia_n}), clash-fast.yaml ({fast_n}), clash-asia-fast.yaml ({asia_fast_n}), "
         f"v2ray.txt ({v2ray_n}), shadowrocket.txt ({v2ray_n}), "
         f"extra formats: surge={extra_outputs.get('surge.conf')} surfboard={extra_outputs.get('surfboard.conf')} "
         f"qx={extra_outputs.get('quantumultx.conf')} loon={extra_outputs.get('loon.conf')} "
