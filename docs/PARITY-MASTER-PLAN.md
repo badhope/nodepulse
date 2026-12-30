@@ -65,4 +65,4 @@
 | 2026-12-30 | v0.16.0 `400bab7` | 节点对比、11 种定制导出、采集延迟上限、总计划 | run `52660957325` success，快照 v0.16.0（alive 268 / stable 181 / collected 197,906），手动部署 `52660973631` + 自动部署成功，线上 Playwright 验收通过 |
 | 2026-12-30 | v0.17.0 `19ded65` | 跨轮历史回收池、对比分享链接 | 手动 CF 部署成功、线上对比分享链接验收通过；refresh `52666853446` 因 ip-api 超时后 ipwho.is 回退卡死，90 分钟被取消，转 v0.17.1 修复重跑 |
 | 2026-12-30 | v0.17.1 `f5daa8a` | ipwho.is 回退直连+24并发+90s deadline 修复 | run `52679210296` success（约 50min，含 CF deploy），快照 v0.17.1（alive 255 / stable 149 / collected 201,255），`site/revival-pool.json` 119 候选落盘，线上 Playwright 验收通过 |
-| 2026-12-30 | v0.18.0 | 探测顺序打乱、定制脚本过滤、可选刷新 Webhook | 待本版 refresh 后补记 |
+| 2026-12-30 | v0.18.0 `e47fdde` | 探测顺序可复现打乱、定制 JS 过滤表达式、可选刷新 Webhook | run `52698117691` success（约 45min，含 CF deploy），快照 v0.18.0（alive 257 / stable 166 / collected 201,629）；日志确认 shuffle seed=2026123014、revival pool 240、webhook 未配置跳过；线上 Playwright 验收通过 |
