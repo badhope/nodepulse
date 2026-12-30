@@ -24,5 +24,8 @@
 
 - Go 单二进制与内嵌 Web 管理后台：NodePulse 坚持无账户系统的静态站 + GitHub Actions；
 - Apprise 100+ 通知渠道、Gist/WebDAV/S3/R2 多种保存后端：当前发布链路是 Cloudflare Pages，不需要额外保存层；
-- `keep-days` 历史候选重新入队：NodePulse 已有 48 轮节点级存活历史，候选池已覆盖 370+ 源，暂缓单独落盘历史候选池；
 - 源码为 GPL-3.0，不复制任何实现代码。
+
+## v0.17.0 补齐
+
+- `keep-days` 历史候选重新入队已按轮次实现：`site/revival-pool.json` 跨轮保存掉线候选，`missing_rounds` 最多保留 6 轮，每轮最多召回 80 个（池上限 240）重新走完整严格体检，存活才回归列表。

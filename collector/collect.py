@@ -685,7 +685,7 @@ REGION_ORDER = [
     "RU", "IN", "TR", "BR", "UA", "ES", "IT", "PL", "MX", "SE", "CH", "FI",
     "AR", "VN", "TH", "MY", "PH", "ID", "AE", "CN", "XX",
 ]
-VERSION = "v0.16.0"
+VERSION = "v0.17.0"
 LITE_COUNT = 30
 NODE_HISTORY_LEN = 48  # 每 30 分钟一轮，48 轮 = 24 小时
 GEO_LOOKUP_LIMIT = 300
@@ -705,6 +705,9 @@ DNS_GEO_TIMEOUT = 5.0
 SSH22_TIMEOUT = 3.5
 # 历史回收池：把上一轮存活但本轮源没再给出的节点重新加入体检，存活则保留（最多补这么多，控制刷新时长）
 REVIVAL_LIMIT = 80
+REVIVAL_POOL_FILE = "revival-pool.json"
+REVIVAL_POOL_MAX = 240
+REVIVAL_KEEP_ROUNDS = 6
 
 # 体检：每批交给同一个 Mihomo 实例的存活节点数（每个节点开一个本地 mixed 监听口用于取出口 IP）
 QUALITY_BATCH = 50
@@ -2117,39 +2120,138 @@ def collect_quality(
     return finalize_quality(alive_meta)
 
 
+def _compact_pool_meta(meta: dict) -> dict:
+    """只保留历史回收候选重新体检/生成快照需要的最小字段，避免 revival-pool.json 过大。"""
+    keys = (
+        "name", "region", "region_code", "flag", "claimed_region", "claimed_region_code",
+        "type", "server", "port", "delay_ms", "streak", "purity", "speed_kbps",
+    )
+    return {k: meta[k] for k in keys if k in meta}
+
+
+def _read_revival_entries(site: Path) -> list[dict]:
+    path = site / REVIVAL_POOL_FILE
+    if not path.exists():
+        return []
+    try:
+        payload = json.loads(path.read_text("utf-8"))
+    except Exception:
+        return []
+    entries = payload.get("entries") if isinstance(payload, dict) else None
+    return [e for e in entries if isinstance(e, dict) and isinstance(e.get("proxy"), dict) and isinstance(e.get("meta"), dict)] if isinstance(entries, list) else []
+
+
+def update_revival_pool(
+    site: Path,
+    old_snapshot: dict,
+    prev_proxies: list[dict],
+    alive_proxies: list[dict],
+    alive_meta: list[dict],
+    generated_at: str,
+    keep_rounds: int = REVIVAL_KEEP_ROUNDS,
+    max_entries: int = REVIVAL_POOL_MAX,
+) -> int:
+    """维护跨轮次历史回收池 site/revival-pool.json（参考 subs-check keep-days 思路，按刷新轮次计龄）。
+
+    - 本轮存活节点从池中移除；
+    - 上一轮存活但本轮掉线的节点进入池（missing_rounds=1）；
+    - 已存在的候选本轮仍不在存活列表则 missing_rounds+1，达到 keep_rounds 即淘汰；
+    - 池最多保留 max_entries 个，优先 missing_rounds 小、连存高、纯净度高、速度快的节点。
+    """
+    if keep_rounds <= 1 or max_entries <= 0:
+        return 0
+    current_keys = {streak_key(p) for p in alive_proxies if isinstance(p, dict) and p.get("server")}
+    entries: dict[str, dict] = {}
+    for e in _read_revival_entries(site):
+        p = e["proxy"]
+        if not p.get("server") or not p.get("type"):
+            continue
+        key = streak_key(p)
+        if key in current_keys:
+            continue
+        misses = int(e.get("missing_rounds") or 1) + 1
+        if misses >= keep_rounds:
+            continue
+        ee = dict(e)
+        ee["key"] = key
+        ee["missing_rounds"] = misses
+        entries[key] = ee
+    prev_nodes = {
+        streak_key(n): n
+        for n in (old_snapshot.get("nodes") or [])
+        if isinstance(n, dict) and n.get("server")
+    }
+    for p in prev_proxies or []:
+        if not isinstance(p, dict) or not p.get("server") or not p.get("type"):
+            continue
+        key = streak_key(p)
+        if key in current_keys or key in entries:
+            continue
+        meta = prev_nodes.get(key)
+        if not meta:
+            continue
+        code = str(meta.get("region_code") or "").upper()
+        if not re.fullmatch(r"[A-Z]{2}", code):
+            continue
+        entries[key] = {
+            "key": key,
+            "proxy": dict(p),
+            "meta": _compact_pool_meta(meta),
+            "last_seen": generated_at,
+            "missing_rounds": 1,
+        }
+    def _rank(e: dict) -> tuple:
+        m, p = e["meta"], e["proxy"]
+        purity = m.get("purity")
+        purity_v = float(purity) if isinstance(purity, (int, float)) else -1.0
+        streak = int(m.get("streak") or 1)
+        speed = int(p.get("speed_kbps") or m.get("speed_kbps") or 0)
+        return (int(e.get("missing_rounds") or 1), -streak, -purity_v, -speed, str(m.get("name") or ""))
+    picked = sorted(entries.values(), key=_rank)[:max_entries]
+    payload = {
+        "generated_at": generated_at,
+        "keep_rounds": keep_rounds,
+        "entries": picked,
+    }
+    (site / REVIVAL_POOL_FILE).write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    return len(picked)
+
+
 def load_revival_pool(
     site: Path,
     old_snapshot: dict,
     alive_proxies: list[dict],
     alive_meta: list[dict],
     limit: int = REVIVAL_LIMIT,
+    keep_rounds: int = REVIVAL_KEEP_ROUNDS,
 ) -> list[dict]:
-    """Add previous-round alive proxies (from site/proxies.json) back into the quality retest.
+    """Add previous-round alive proxies and multi-round revival-pool candidates back into quality retest.
 
-    Nodes that are still alive pass the strict 3-sample retest and stay; dead ones are dropped by the
-    normal strict-latency filter. Keeps at most `limit` candidates, preferring high streak / purity / speed.
-    Returns the newly appended metadata rows (empty if nothing was revived).
+    Nodes that pass the strict 3-sample retest stay; dead ones are dropped for this round but still kept
+    in site/revival-pool.json for up to `keep_rounds` rounds. Keeps at most `limit` candidates, preferring
+    recently dropped / high streak / purity / speed. Returns the newly appended metadata rows.
     """
     if limit <= 0:
         return []
+    cur_keys = {streak_key(p) for p in alive_proxies if isinstance(p, dict) and p.get("server")}
+    old_proxies: list[dict] = []
     proxies_path = site / "proxies.json"
-    if not proxies_path.exists():
-        return []
-    try:
-        payload = json.loads(proxies_path.read_text("utf-8"))
-    except Exception:
-        return []
-    old_proxies = payload.get("proxies") if isinstance(payload, dict) else None
-    if not isinstance(old_proxies, list) or not old_proxies:
-        return []
+    if proxies_path.exists():
+        try:
+            payload = json.loads(proxies_path.read_text("utf-8"))
+            raw = payload.get("proxies") if isinstance(payload, dict) else None
+            if isinstance(raw, list):
+                old_proxies = [p for p in raw if isinstance(p, dict) and p.get("server") and p.get("type")]
+        except Exception:
+            old_proxies = []
     old_nodes = {
         streak_key(n): n
         for n in (old_snapshot.get("nodes") or [])
         if isinstance(n, dict) and n.get("server")
     }
-    if not old_nodes:
+    pool_entries = [e for e in _read_revival_entries(site) if int(e.get("missing_rounds") or 1) < keep_rounds]
+    if not old_nodes and not pool_entries:
         return []
-    cur_keys = {streak_key(p) for p in alive_proxies if isinstance(p, dict) and p.get("server")}
     used_names = {str(m.get("name") or "") for m in alive_meta} | {
         str(p.get("name") or "") for p in alive_proxies
     }
@@ -2159,7 +2261,7 @@ def load_revival_pool(
         if m:
             code, idx = m.group(1), int(m.group(2))
             next_idx[code] = max(next_idx.get(code, 0), idx)
-    candidates: list[tuple[int, float, int, int, dict, dict]] = []
+    candidates: list[tuple[int, int, float, int, int, dict, dict]] = []
     seen_keys: set[str] = set()
     for p in old_proxies:
         if not isinstance(p, dict) or not p.get("server") or not p.get("type"):
@@ -2179,10 +2281,29 @@ def load_revival_pool(
         purity_v = float(purity) if isinstance(purity, (int, float)) else -1.0
         speed_v = int(p.get("speed_kbps") or meta.get("speed_kbps") or 0)
         delay = int(meta.get("delay_ms") or 999999)
-        candidates.append((streak, purity_v, speed_v, delay, p, meta))  # type: ignore[arg-type]
-    candidates.sort(key=lambda x: (-x[0], -x[1], -x[2], x[3]))
+        candidates.append((0, streak, purity_v, speed_v, delay, p, meta))  # type: ignore[arg-type]
+    for e in pool_entries:
+        p = e["proxy"]
+        meta = e["meta"]
+        if not p.get("server") or not p.get("type"):
+            continue
+        key = streak_key(p)
+        if key in cur_keys or key in seen_keys:
+            continue
+        code = str(meta.get("region_code") or "").upper()
+        if not re.fullmatch(r"[A-Z]{2}", code):
+            continue
+        seen_keys.add(key)
+        streak = int(meta.get("streak") or 1)
+        purity = meta.get("purity")
+        purity_v = float(purity) if isinstance(purity, (int, float)) else -1.0
+        speed_v = int(p.get("speed_kbps") or meta.get("speed_kbps") or 0)
+        delay = int(meta.get("delay_ms") or 999999)
+        misses = max(1, int(e.get("missing_rounds") or 1))
+        candidates.append((misses, streak, purity_v, speed_v, delay, p, meta))  # type: ignore[arg-type]
+    candidates.sort(key=lambda x: (x[0], -x[1], -x[2], -x[3], x[4]))
     added: list[dict] = []
-    for _streak, _purity, _speed, _delay, p, meta in candidates[:limit]:
+    for _misses, _streak, _purity, _speed, _delay, p, meta in candidates[:limit]:
         code = str(meta.get("region_code") or "").upper()
         idx = next_idx.get(code, 0) + 1
         while True:
@@ -2643,6 +2764,7 @@ def main() -> int:
     ap.add_argument("--workers", type=int, default=256)
     ap.add_argument("--max-alive", type=int, default=200)
     ap.add_argument("--revival-limit", type=int, default=REVIVAL_LIMIT)
+    ap.add_argument("--revival-keep-rounds", type=int, default=REVIVAL_KEEP_ROUNDS)
     args = ap.parse_args()
 
     root = Path(args.project_root)
@@ -2755,10 +2877,11 @@ def main() -> int:
     )
     print(f"alive {len(alive_meta)} in {time.time() - started:.0f}s {('err=' + probe_err) if probe_err else ''}")
     revived_rows = load_revival_pool(
-        site, old_snapshot, alive_proxies, alive_meta, limit=args.revival_limit
+        site, old_snapshot, alive_proxies, alive_meta,
+        limit=args.revival_limit, keep_rounds=args.revival_keep_rounds,
     )
     if revived_rows:
-        print(f"revival pool: queued {len(revived_rows)} previous-round nodes for quality retest")
+        print(f"revival pool: queued {len(revived_rows)} candidates (previous-round + multi-round history) for quality retest")
 
     # Write files only after a full successful-ish pass; if all probes fail, keep the old subscription intact.
     if not alive_meta:
@@ -2862,6 +2985,20 @@ def main() -> int:
         kept, skipped = write_submorph_subscription(alive_proxies, site / filename, target)
         extra_outputs[filename] = kept
         print(f"{filename}: kept={kept} skipped={skipped} ({target})")
+    prev_proxies: list[dict] = []
+    proxies_path = site / "proxies.json"
+    if proxies_path.exists():
+        try:
+            prev_payload = json.loads(proxies_path.read_text("utf-8"))
+            if isinstance(prev_payload, dict) and isinstance(prev_payload.get("proxies"), list):
+                prev_proxies = [x for x in prev_payload["proxies"] if isinstance(x, dict)]
+        except Exception:
+            prev_proxies = []
+    pool_kept = update_revival_pool(
+        site, old_snapshot, prev_proxies, alive_proxies, alive_meta, generated_at,
+        keep_rounds=args.revival_keep_rounds,
+    )
+    print(f"revival pool history: kept {pool_kept} failed/offline candidates for up to {args.revival_keep_rounds} rounds")
     write_proxies_json(alive_proxies, site / "proxies.json", generated_at)
     sb_n, sb_skip, sb_regions = write_singbox_config(alive_proxies, alive_meta, site / "singbox.json")
     snapshot = build_snapshot(

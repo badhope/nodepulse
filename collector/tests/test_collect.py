@@ -534,3 +534,22 @@ class ExtendedProbeTests(unittest.TestCase):
             added2 = C.load_revival_pool(site, {"nodes": old_nodes}, cur_proxies2, cur_meta2, limit=1)
             self.assertEqual(len(added2), 1)
             self.assertEqual(added2[0]["server"], "2.2.2.2")  # higher streak picked first
+            # multi-round pool: JP drops out this round -> persisted with missing_rounds=1
+            kept = C.update_revival_pool(site, {"nodes": old_nodes}, old_proxies, cur_proxies[:1], cur_meta[:1], "2026-12-30T12:00:00+08:00")
+            self.assertEqual(kept, 1)
+            pool = json.loads((site / C.REVIVAL_POOL_FILE).read_text("utf-8"))
+            self.assertEqual(pool["entries"][0]["meta"]["server"], "2.2.2.2")
+            self.assertEqual(pool["entries"][0]["missing_rounds"], 1)
+            # next round: no previous alive data, JP is queued from history pool and gets streak+1
+            (site / "proxies.json").write_text(json.dumps({"proxies": []}), encoding="utf-8")
+            cp, cm = [], []
+            added3 = C.load_revival_pool(site, {"nodes": []}, cp, cm, limit=10, keep_rounds=3)
+            self.assertEqual(len(added3), 1)
+            self.assertEqual(added3[0]["server"], "2.2.2.2")
+            self.assertEqual(added3[0]["streak"], 7)
+            # still dead -> missing_rounds increments and ages out at keep_rounds=3
+            self.assertEqual(C.update_revival_pool(site, {"nodes": []}, [], [], [], "t2", keep_rounds=3), 1)
+            self.assertEqual(C.update_revival_pool(site, {"nodes": []}, [], [], [], "t3", keep_rounds=3), 0)
+            # alive node is removed from pool
+            C.update_revival_pool(site, {"nodes": old_nodes[:1]}, [old_proxies[0]], cur_proxies[:1], cur_meta[:1], "t4", keep_rounds=3)
+            self.assertEqual(C.load_revival_pool(site, {"nodes": old_nodes}, cur_proxies[:1], cur_meta[:1], limit=10, keep_rounds=3), [])

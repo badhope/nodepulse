@@ -1,5 +1,12 @@
 # 更新记录
 
+### v0.17.0 · 2026-12-30
+
+- **跨轮历史回收池（对标 subs-check `keep-days`）**：新增 `site/revival-pool.json` 持久化掉线候选，每轮刷新后把上一轮存活、本轮掉线的节点写入池（`missing_rounds=1`），历史候选每次未回归则 `missing_rounds+1`，最多保留 `--revival-keep-rounds`（默认 6 轮）；每轮 `--revival-limit`（默认 80）从「上一轮存活 + 历史池」合并候选中按 missing_rounds 小、连存高、纯净度高、下载速度快优先召回，重新走 3 次严格延迟、解锁、下载/上传测速、SSH 22 与 DNS 区域体检，通过才回列表并续接 streak，仍失败则继续留池到满 6 轮淘汰；池容量上限 240（`REVIVAL_POOL_MAX`）。`refresh.yml` 的提交/回放文件列表已加入 `site/revival-pool.json`；新增 `--revival-keep-rounds` 参数；单测扩展覆盖落池/跨轮续命/满轮淘汰/存活移除。
+- **节点对比分享链接**：节点对比选择写入 `#nodes?cmp=...` hash；对比弹窗新增「复制对比链接」，别人打开链接自动恢复并弹出同一组两节点对比；无 `cmp` 参数时保留本机选择，切换到其它视图再回来不丢；无效或已下线节点 key 自动忽略。
+- **文档**：`docs/REFERENCES-PARITY.md`、`docs/references/subs-check.md`、`README.md`、`docs/PARITY-MASTER-PLAN.md`（NP-17-01/02 勾选）同步到 v0.17.0；FAQ 补充可分享对比链接说明。
+- **本地验收**：27 个 collector 单测（扩展 `test_revival_pool`）、ruff、`node --check` 通过；本地 Playwright 验证选择对比后 hash 写入、复制对比链接按钮、分享链接新开页自动弹出 2 列对比、切换视图后保留、无效 cmp 清空不弹窗、0 console 报错。
+- **线上验收**：待本版 refresh 完成后补记快照、`revival-pool.json` 与执行日志。
 ### v0.16.0 · 2026-12-30
 
 - **节点并排对比**：节点卡与体检弹窗新增「⇄ 对比」按钮，最多同时选 2 个节点，选满自动弹出并排对比弹窗，逐项对照 15 个指标（地区、协议/服务器、采集延迟与 3 次成功数、国内估算、纯净度、下载/上传、丢包率、SSH 22、DNS 解析区域、10 平台解锁、12 项服务连通、连存/历史召回、近 24h 存活、出口 IP、出口 ISP/ASN）；对比选择保存在本机 localStorage，可一键清空，重复点击已选节点可移出。

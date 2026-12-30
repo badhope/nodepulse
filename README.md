@@ -56,7 +56,7 @@
 ## 它有什么不同
 
 - **真测，不摆样子**：用 Mihomo 逐节点请求 `generate_204`，名字看不出地区的再用真实出口确认；不是把订阅源里写的节点原样转发。
-- **真体检**：每个存活节点都有真实出口 IP、ISP / ASN、机房或代理标记、纯净度 A–D、12 项服务连通、10 项平台解锁（ChatGPT / Netflix / Disney+ / YouTube / Claude / Gemini / Spotify / TikTok / Wikipedia / Bilibili）、单连接下载与上传测速、SSH 22 回连、EDNS DNS 解析区域、丢包率、48 轮存活与延迟历史，地区不一致会单独标出来；每轮还会从上一轮存活名单里召回最多 80 个节点复测（历史回收池）。
+- **真体检**：每个存活节点都有真实出口 IP、ISP / ASN、机房或代理标记、纯净度 A–D、12 项服务连通、10 项平台解锁（ChatGPT / Netflix / Disney+ / YouTube / Claude / Gemini / Spotify / TikTok / Wikipedia / Bilibili）、单连接下载与上传测速、SSH 22 回连、EDNS DNS 解析区域、丢包率、48 轮存活与延迟历史，地区不一致会单独标出来；每轮还会从上一轮存活名单和跨轮历史回收池（最多保留 6 轮、240 个掉线候选）里召回最多 80 个节点复测，通过才回归列表。
 - **真自动**：每 30 分钟刷新一次，每 8 小时自动发现新源并在 GitHub Actions 里走完解析、测速、体检、生成，最后同步部署到 Cloudflare Pages 与 GitHub / Gitee / GitCode。
 - **不依赖外部转换服务**：分享链接解析、sing-box 出站与配置生成，采集器和页面都用仓库内置的开源 [submorph](https://github.com/Juwan-Hwang/submorph)（Rust → WebAssembly，MIT）离线完成。
 
@@ -71,7 +71,7 @@
 | 页面 | 8 个视图：总览、节点、地区、体检、订阅、IP 自检、安卓端、问答；多选筛选 + 平台解锁/下载/上传/丢包/SSH 22/DNS 区域筛选、场景预设（AI 全通 / 看流媒体 / 社交 / 高纯净 / 稳定 / 低延迟 / 高速优先 / 本轮新增）、亮/暗主题切换、节点弹窗（含下载/上传速度、丢包、SSH 22、DNS 解析区域、单节点分享二维码与平台解锁明细）、订阅二维码（本地打包 MIT `qrcode-generator`）、24 小时存活条、可分享筛选 hash。 |
 | 自动发现 | GitHub 仓库 / 代码搜索 + 非 GitHub 站点、Bing 搜索与外链；候选源要经过同一套解析与 Mihomo 抽样实测，存活率达标才入库；停更或失效的自动网页源会自动清掉。 |
 | 智能订阅 `/sub` | Cloudflare Worker 按客户端 User-Agent 自动分发 Clash / Surge / Shadowrocket / Stash / Quantumult X / Loon / sing-box / v2rayN / Xray 等 19 种格式，支持 `?format=` 指定与浏览器打开重定向。 |
-| 节点对比 | 节点卡/弹窗点「⇄ 对比」，最多并排对比 2 个节点的 15 项指标（延迟、纯净度、下载/上传、丢包、SSH 22、DNS 区域、解锁、出口 IP 等），保存在本机浏览器。 |
+| 节点对比 | 节点卡/弹窗点「⇄ 对比」，最多并排对比 2 个节点的 15 项指标（延迟、纯净度、下载/上传、丢包、SSH 22、DNS 区域、解锁、出口 IP 等），保存在本机浏览器，也可复制 `#nodes?cmp=...` 对比链接分享。 |
 | 定制导出 | 定制订阅支持 11 种客户端格式：Clash / Mihomo YAML、sing-box JSON、Surge、Surfboard、Quantumult X、Loon、Shadowrocket、Stash、Egern、Xray JSON、URI 明文；浏览器本地转换。 |
 | 安卓端 | 独立 WebView 客户端 v0.14.0：一键唤起 Clash、系统分享订阅、保存定制配置、离线重试与壳版本更新提示；v0.11.0 起使用固定发布签名，可直接覆盖升级。 |
 

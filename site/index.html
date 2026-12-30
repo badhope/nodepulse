@@ -1380,7 +1380,7 @@
       </details>
       <details>
         <summary>怎么并排对比两个节点？定制订阅能导出哪些客户端格式？</summary>
-        <p>节点页卡片和体检详情里都有「⇄ 对比」按钮：选第一个节点后会提示再选一个，选满 2 个自动弹出并排对比表；重复点已选节点的按钮可移出，弹窗底部可以清空对比，选择保存在当前浏览器（最多同时对比 2 个）。订阅页「定制订阅」现在除了 Clash / Mihomo YAML、sing-box JSON，还能按同样筛选、重命名模板和分流规则模板导出 Surge、Surfboard、Quantumult X、Loon、Shadowrocket、Stash、Egern、Xray JSON、URI 明文链接共 11 种格式，全部由本地打包的 submorph 引擎在浏览器内转换。</p>
+        <p>节点页卡片和体检详情里都有「⇄ 对比」按钮：选第一个节点后会提示再选一个，选满 2 个自动弹出并排对比表；重复点已选节点的按钮可移出，弹窗底部可以清空对比，选择保存在当前浏览器并写入可分享的 `#nodes?cmp=...` 链接；弹窗里可点「复制对比链接」发给别人直接打开同一组对比（最多同时对比 2 个）。订阅页「定制订阅」现在除了 Clash / Mihomo YAML、sing-box JSON，还能按同样筛选、重命名模板和分流规则模板导出 Surge、Surfboard、Quantumult X、Loon、Shadowrocket、Stash、Egern、Xray JSON、URI 明文链接共 11 种格式，全部由本地打包的 submorph 引擎在浏览器内转换。</p>
       </details>
       <details>
         <summary>「/sub 智能订阅入口」是什么？分流失效/规则模板怎么改？</summary>
@@ -1550,7 +1550,7 @@
       <div class="sources" id="sources"></div>
     </div>
     <div class="footer-right">
-      <strong>NodePulse · v0.16.0</strong><br>
+      <strong>NodePulse · v0.17.0</strong><br>
       定时刷新 · 不做登录 · 不保存访客数据<br>
       免费公共节点有风险，请自行判断。
     </div>
@@ -1750,6 +1750,7 @@ function toggleCompareNode(n) {
   if (idx >= 0) compareKeys.splice(idx, 1);
   else { if (compareKeys.length >= 2) compareKeys.shift(); compareKeys.push(k); }
   saveCompareKeys();
+  updateNodesHash();
   renderNodes();
   renderFilterSummary();
   if (isCompared(n) && compareKeys.length === 2) {
@@ -1827,9 +1828,18 @@ function renderCompareDialog() {
     body.appendChild(grid);
   }
   const actions = document.createElement("div"); actions.className = "compare-actions";
+  if (nodes.length === 2) {
+    const share = document.createElement("button"); share.type = "button"; share.className = "btn btn-plain btn-sm"; share.textContent = "复制对比链接";
+    share.addEventListener("click", () => {
+      const p = new URLSearchParams(); p.set("cmp", compareKeys.join(","));
+      const url = `${location.origin}${location.pathname}#nodes?${p.toString()}`;
+      copyText(url, "已复制对比链接，打开后自动并排这两个节点", "复制失败，请手动复制地址栏链接");
+    });
+    actions.appendChild(share);
+  }
   const clear = document.createElement("button"); clear.type = "button"; clear.className = "btn btn-plain btn-sm"; clear.textContent = "清空对比";
   clear.addEventListener("click", () => {
-    compareKeys = []; saveCompareKeys(); renderNodes(); renderCompareDialog(); showToast("已清空对比");
+    compareKeys = []; saveCompareKeys(); updateNodesHash(); renderNodes(); renderCompareDialog(); showToast("已清空对比");
   });
   const close = document.createElement("button"); close.type = "button"; close.className = "btn btn-primary btn-sm"; close.textContent = "关闭";
   close.addEventListener("click", () => el("compare-dialog").close());
@@ -1950,6 +1960,7 @@ function nodesHash() {
   if (sshOnly) p.set("ssh", "1");
   if (dnsOkOnly) p.set("dnsok", "1");
   if (favOnly) p.set("fav", "1");
+  if (compareKeys.length) p.set("cmp", compareKeys.join(","));
   if (sortMode && sortMode !== "est") p.set("sort", sortMode);
   if (queryText.trim()) p.set("q", queryText.trim());
   const qs = p.toString();
@@ -2002,9 +2013,20 @@ function applyHashState(view, params) {
     favOnly = params.get("fav") === "1";
     sortMode = SORT_MODES.includes(params.get("sort")) ? params.get("sort") : "est";
     queryText = params.get("q") || "";
+    if (params.has("cmp")) {
+      const cmpRaw = (params.get("cmp") || "").split(",").map(x => x.trim()).filter(x => x.includes("|"));
+      const validCmp = [];
+      cmpRaw.forEach(k => {
+        if (!validCmp.includes(k) && data.nodes.some(n => nodeKey(n) === k)) validCmp.push(k);
+      });
+      compareKeys = validCmp.slice(0, 2);
+      saveCompareKeys();
+    }
     pageLimit = PAGE_SIZE;
     syncFilterControls();
     renderSceneBar(); renderRegionChips(); renderQuality(); renderFilterSummary(); renderNodes();
+    const cdlg = el("compare-dialog");
+    if (compareKeys.length === 2 && cdlg && !cdlg.open) openCompareDialog();
   } else if (view === "check") {
     checkGrade = ["A", "B", "C"].includes(params.get("grade") || "") ? params.get("grade") : "";
     checkService = SERVICES.some(s => s.id === params.get("service")) ? params.get("service") : "";
