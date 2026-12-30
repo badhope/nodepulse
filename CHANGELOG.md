@@ -1,5 +1,9 @@
 # 更新记录
 
+### v0.17.1 · 2026-12-30
+
+- **修复 ipwho.is 回退拖死刷新**：v0.17.0 首次 refresh 在 ip-api 批量接口超时后卡在 `ipwho_lookup`（沿用带重试放大的 `_HTTP` 会话，12 并发×多轮重试，66 分钟无进展直到 90 分钟 job 超时被取消）。改为 `ipwho_lookup` 使用无重试放大的直连 `requests.get`、24 并发、连接 3.5s/读取 6s 超时、整体 90s deadline，超时返回已拿到的部分结果并输出日志；`locate_ips` 结果不变。避免 ip-api 单点故障再次拖死整轮刷新。
+- 本地 28 个 collector 单测（新增 ipwho 回退 deadline 部分结果测试）、ruff、`node --check` 通过；线上重跑 refresh 验收。
 ### v0.17.0 · 2026-12-30
 
 - **跨轮历史回收池（对标 subs-check `keep-days`）**：新增 `site/revival-pool.json` 持久化掉线候选，每轮刷新后把上一轮存活、本轮掉线的节点写入池（`missing_rounds=1`），历史候选每次未回归则 `missing_rounds+1`，最多保留 `--revival-keep-rounds`（默认 6 轮）；每轮 `--revival-limit`（默认 80）从「上一轮存活 + 历史池」合并候选中按 missing_rounds 小、连存高、纯净度高、下载速度快优先召回，重新走 3 次严格延迟、解锁、下载/上传测速、SSH 22 与 DNS 区域体检，通过才回列表并续接 streak，仍失败则继续留池到满 6 轮淘汰；池容量上限 240（`REVIVAL_POOL_MAX`）。`refresh.yml` 的提交/回放文件列表已加入 `site/revival-pool.json`；新增 `--revival-keep-rounds` 参数；单测扩展覆盖落池/跨轮续命/满轮淘汰/存活移除。

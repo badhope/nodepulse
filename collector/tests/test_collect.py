@@ -500,6 +500,34 @@ class ExtendedProbeTests(unittest.TestCase):
         self.assertEqual(q["dns_mismatch"], 1)
         self.assertEqual(q["avg_loss_pct"], 16)
 
+    def test_ipwho_lookup_deadline_partial(self):
+        import threading
+        import time
+        ev = threading.Event()
+        class Resp:
+            status_code = 200
+            def __init__(self, ip):
+                self.ip = ip
+            def json(self):
+                return {"success": True, "country": "Test", "country_code": "US", "connection": {"asn": 1, "org": "TestOrg", "isp": "TestOrg", "type": "hosting"}}
+        orig = C.requests.get
+        def fake_get(url, timeout=None, headers=None):
+            ip = url.rsplit("/", 1)[-1]
+            if ip == "2.2.2.2":
+                ev.wait(1.5)
+            return Resp(ip)
+        try:
+            C.requests.get = fake_get
+            t0 = time.time()
+            out = C.ipwho_lookup(["1.1.1.1", "2.2.2.2"], workers=2, timeout=0.2, deadline=0.25)
+            elapsed = time.time() - t0
+        finally:
+            ev.set()
+            C.requests.get = orig
+        self.assertIn("1.1.1.1", out)
+        self.assertEqual(out["1.1.1.1"]["countryCode"], "US")
+        self.assertLess(elapsed, 0.8)
+
     def test_revival_pool(self):
         import json
         import tempfile

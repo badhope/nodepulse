@@ -685,7 +685,7 @@ REGION_ORDER = [
     "RU", "IN", "TR", "BR", "UA", "ES", "IT", "PL", "MX", "SE", "CH", "FI",
     "AR", "VN", "TH", "MY", "PH", "ID", "AE", "CN", "XX",
 ]
-VERSION = "v0.17.0"
+VERSION = "v0.17.1"
 LITE_COUNT = 30
 NODE_HISTORY_LEN = 48  # 每 30 分钟一轮，48 轮 = 24 小时
 GEO_LOOKUP_LIMIT = 300
@@ -914,13 +914,24 @@ def ip_api_batch(ips: list[str], fields: str, timeout: int = 10) -> list[dict]:
     return out
 
 
-def ipwho_lookup(ips: list[str], workers: int = 12, timeout: float = 8.0) -> dict[str, dict]:
-    """Fallback geolocation via ipwho.is (HTTPS, no key); returns ip-api-shaped rows. Best effort."""
+def ipwho_lookup(
+    ips: list[str], workers: int = 24, timeout: float = 6.0, deadline: float = 90.0
+) -> dict[str, dict]:
+    """Fallback geolocation via ipwho.is (HTTPS, no key); returns ip-api-shaped rows. Best effort.
+
+    Uses direct requests without Session retry amplification and an overall wall-clock deadline so an
+    ip-api outage cannot stall the whole refresh on thousands of seconds of retries. Partial results
+    are returned if the deadline expires.
+    """
     if not ips:
         return {}
     def one(ip: str) -> tuple[str, dict]:
         try:
-            r = _HTTP.get(f"https://ipwho.is/{ip}", timeout=timeout)
+            r = requests.get(
+                f"https://ipwho.is/{ip}",
+                timeout=(3.5, timeout),
+                headers={"User-Agent": f"NodePulse/{VERSION}"},
+            )
             if r.status_code != 200:
                 return ip, {}
             d = r.json()
@@ -947,10 +958,23 @@ def ipwho_lookup(ips: list[str], workers: int = 12, timeout: float = 8.0) -> dic
             return ip, {}
 
     out: dict[str, dict] = {}
-    with concurrent.futures.ThreadPoolExecutor(max_workers=min(workers, len(ips))) as ex:
-        for ip, row in ex.map(one, ips):
+    ex = concurrent.futures.ThreadPoolExecutor(max_workers=min(workers, len(ips)))
+    futs = {ex.submit(one, ip): ip for ip in ips}
+    try:
+        done, not_done = concurrent.futures.wait(futs, timeout=deadline)
+        for fut in done:
+            try:
+                ip, row = fut.result()
+            except Exception:
+                continue
             if row:
                 out[ip] = row
+        for fut in not_done:
+            fut.cancel()
+        if not_done:
+            print(f"ipwho.is fallback deadline {deadline:.0f}s hit: {len(out)}/{len(ips)} answered", file=sys.stderr)
+    finally:
+        ex.shutdown(wait=False, cancel_futures=True)
     return out
 
 
