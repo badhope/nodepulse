@@ -72,4 +72,4 @@
 | 2026-12-30 | v0.17.0 `19ded65` | 跨轮历史回收池、对比分享链接 | 手动 CF 部署成功、线上对比分享链接验收通过；refresh `52666853446` 因 ip-api 超时后 ipwho.is 回退卡死，90 分钟被取消，转 v0.17.1 修复重跑 |
 | 2026-12-30 | v0.17.1 `f5daa8a` | ipwho.is 回退直连+24并发+90s deadline 修复 | run `52679210296` success（约 50min，含 CF deploy），快照 v0.17.1（alive 255 / stable 149 / collected 201,255），`site/revival-pool.json` 119 候选落盘，线上 Playwright 验收通过 |
 | 2026-12-30 | v0.18.0 `e47fdde` | 探测顺序可复现打乱、定制 JS 过滤表达式、可选刷新 Webhook | run `52698117691` success（约 45min，含 CF deploy），快照 v0.18.0（alive 257 / stable 166 / collected 201,629）；日志确认 shuffle seed=2026123014、revival pool 240、webhook 未配置跳过；线上 Playwright 验收通过 |
-| 2026-12-31 | v0.19.0 | 线上产物审计：修复固定 7 个配置格式空策略组/`FINAL,DIRECT`（P0）；新增 `clash-asia-fast.yaml`；参考文档纠偏与审计报告 | 待本轮测试/部署/验收后回填 |
+| 2026-12-31 | v0.19.0 `cfe71d5`（bot `71c39b4`） | 线上产物审计：修复固定 7 个配置格式空策略组/`FINAL,DIRECT`（P0）；新增 `clash-asia-fast.yaml`；参考文档纠偏与审计报告 | 本地 35 单测/ruff/node check 通过；refresh run `52797256069` success（约 47.5min，含 CF deploy），快照 v0.19.0 / `2026-12-31T01:45:28+08:00`（alive 272 / stable 167 / collected 196,429）；线上 20 格式校验、`/sub?format=asia-fast`、Playwright 桌面+390px 通过 |
