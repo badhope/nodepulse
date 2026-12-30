@@ -6,7 +6,7 @@
 
 - 13 个参考项目已在功能/交互层面完成吸收；核心能力为参考项目的超集（见覆盖矩阵）。
 - 不照搬 GPL/AGPL 源码；Telegram Bot、Web 管理后台、原生 VPN/TUN、桌面客户端与数据库账户系统属于明确不采纳边界。
-- 当前基线：**v0.17.0**（2026-12-30）；已完成 v0.13.0 至 v0.17.0 五个批次。
+- 当前基线：**v0.18.0**（2026-12-30）；已完成 v0.13.0 至 v0.18.0 六个批次。
 
 ## 1. 已交付基线
 
@@ -15,6 +15,7 @@
 - [x] v0.15.0：Worker `/sub` 按 UA 自动分发、历史回收池（上一轮 80 候选复测）、上传/丢包/SSH/DNS 筛选、4 种分流规则模板、13 占位符重命名、单节点分享二维码、亮/暗主题
 - [x] v0.16.0：节点并排对比（15 项指标，最多 2 个）、定制订阅 11 种导出格式（Clash/sing-box + 9 种 extra）、采集延迟上限筛选
 - [x] v0.17.0：跨轮历史回收池（`revival-pool.json`，6 轮/240 候选，80 召回上限）、对比分享链接（`#nodes?cmp=...` + 复制链接）
+- [x] v0.18.0：探测顺序可复现打乱 `--probe-seed`、定制订阅自定义 JS 过滤表达式、可选刷新 Webhook（通用 JSON/飞书/Discord）
 
 ## 2. 自主推进规则
 
@@ -36,9 +37,9 @@
 | NP-16-03 | P0 | clash-speedtest `--max-latency` | 节点页与定制订阅新增采集延迟上限筛选 | `site/index.html` | 选择 100ms 时卡片全部 ≤100ms；写入 hash 并可恢复 | [x] v0.16.0 |
 | NP-17-01 | P1 | subs-check `keep-days` | 多轮历史回收池 `site/revival-pool.json`：跨轮保留掉线候选最多 6 轮/240 个，每轮最多召回 80 个，按 missing_rounds/连存/纯净/速度优先，存活即回归，满 6 轮淘汰 | `collector/collect.py` + `refresh.yml` + 单测 | 单测覆盖落池/续命/淘汰/存活移除；线上 `revival-pool.json` 生成且 refresh <60 分钟 | [x] v0.17.0 |
 | NP-17-02 | P1 | 站点增强 | 节点对比可分享链接 `#nodes?cmp=...` 与弹窗「复制对比链接」 | `site/index.html` | 打开分享链接自动恢复并弹出两节点对比；切换视图后选择保持；无效 cmp 优雅忽略 | [x] v0.17.0 |
-| NP-17-03 | P2 | subs-check `shuffle-test-order` | 体检批次可复现打乱（避免相邻来源互相影响），输出仍按延迟排序 | `collector/collect.py` | 单测固定 seed 可复现；线上数据不劣化 | [ ] |
-| NP-17-04 | P2 | Sub-Store 脚本过滤 | 定制订阅支持简单 JS 脚本表达式过滤（受限语法或 RegExp 组合） | `site/index.html` | 示例脚本生效、错误提示清晰、默认不启用 | [ ] |
-| NP-18-01 | P2 | subs-check 通知渠道 | 可选 refresh 摘要 Webhook（环境变量配置，未配置时不发） | `.github/workflows/refresh.yml` / collector | 不配置时零影响；配置测试 Webhook 收到摘要 | [ ] |
+| NP-17-03 | P2 | subs-check `shuffle-test-order` | 探测前按 seed 可复现打乱候选顺序（`shuffle_probe_order`，`--probe-seed` 默认按 CST 小时派生并输出日志），输出仍按严格延迟排序 | `collector/collect.py` | 单测固定 seed 可复现；线上数据不劣化 | [x] v0.18.0 |
+| NP-17-04 | P2 | Sub-Store 脚本过滤 | 定制订阅可选 JS 过滤表达式（`n` 节点对象、返回真值保留、受限单表达式、浏览器本地执行） | `site/index.html` | 示例表达式生效、语法/运行错误提示清晰、默认不启用 | [x] v0.18.0 |
+| NP-18-01 | P2 | subs-check 通知渠道 | 可选 refresh 摘要 Webhook（`REFRESH_WEBHOOK_URL`，支持通用 JSON/飞书/Discord，文档/FAQ，失败不阻断刷新） | `collector/notify_webhook.py` + `refresh.yml` | 单测覆盖未配置 noop/格式与 payload/失败忽略；本地 HTTP 实测收到摘要 | [x] v0.18.0 |
 
 ## 5. Definition of Done
 
@@ -64,3 +65,4 @@
 | 2026-12-30 | v0.16.0 `400bab7` | 节点对比、11 种定制导出、采集延迟上限、总计划 | run `52660957325` success，快照 v0.16.0（alive 268 / stable 181 / collected 197,906），手动部署 `52660973631` + 自动部署成功，线上 Playwright 验收通过 |
 | 2026-12-30 | v0.17.0 `19ded65` | 跨轮历史回收池、对比分享链接 | 手动 CF 部署成功、线上对比分享链接验收通过；refresh `52666853446` 因 ip-api 超时后 ipwho.is 回退卡死，90 分钟被取消，转 v0.17.1 修复重跑 |
 | 2026-12-30 | v0.17.1 `f5daa8a` | ipwho.is 回退直连+24并发+90s deadline 修复 | run `52679210296` success（约 50min，含 CF deploy），快照 v0.17.1（alive 255 / stable 149 / collected 201,255），`site/revival-pool.json` 119 候选落盘，线上 Playwright 验收通过 |
+| 2026-12-30 | v0.18.0 | 探测顺序打乱、定制脚本过滤、可选刷新 Webhook | 待本版 refresh 后补记 |

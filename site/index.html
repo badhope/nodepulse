@@ -1199,6 +1199,7 @@
             <label class="cf-check" for="cf-dns"><input type="checkbox" id="cf-dns"><span>只看 DNS 区域一致</span></label>
             <input class="select" id="cf-include" type="text" placeholder="节点名必须包含（逗号分隔，任一命中）" style="grid-column: 1 / -1; width: 100%;">
             <input class="select" id="cf-exclude" type="text" placeholder="节点名排除关键词（逗号分隔）" style="grid-column: 1 / -1; width: 100%;">
+            <input class="select" id="cf-script" type="text" placeholder='可选 JS 过滤表达式（返回真值保留）：n.region_code === "US" && n.delay_ms <= 200' aria-label="自定义过滤脚本表达式" style="grid-column: 1 / -1; width: 100%; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px;">
           </div>
         </div>
         <div class="custom-field" style="grid-column: 1 / -1;">
@@ -1383,6 +1384,10 @@
         <p>节点页卡片和体检详情里都有「⇄ 对比」按钮：选第一个节点后会提示再选一个，选满 2 个自动弹出并排对比表；重复点已选节点的按钮可移出，弹窗底部可以清空对比，选择保存在当前浏览器并写入可分享的 `#nodes?cmp=...` 链接；弹窗里可点「复制对比链接」发给别人直接打开同一组对比（最多同时对比 2 个）。订阅页「定制订阅」现在除了 Clash / Mihomo YAML、sing-box JSON，还能按同样筛选、重命名模板和分流规则模板导出 Surge、Surfboard、Quantumult X、Loon、Shadowrocket、Stash、Egern、Xray JSON、URI 明文链接共 11 种格式，全部由本地打包的 submorph 引擎在浏览器内转换。</p>
       </details>
       <details>
+        <summary>定制订阅的自定义过滤脚本怎么写？</summary>
+        <p>「订阅 → 定制订阅」里有一个可选的 JS 过滤表达式输入框，留空不启用。表达式里的 <code>n</code> 是单个节点对象，可读字段包括 <code>n.name</code>、<code>n.region</code>、<code>n.region_code</code>、<code>n.type</code>、<code>n.delay_ms</code>、<code>n.delay_est_cn_ms</code>、<code>n.purity</code>、<code>n.grade</code>、<code>n.speed_kbps</code>、<code>n.upload_kbps</code>、<code>n.packet_loss_pct</code>、<code>n.ssh22</code>、<code>n.dns_region_mismatch</code>、<code>n.streak</code>、<code>n.unlock</code>（如 <code>n.unlock.chatgpt</code>）、<code>n.svc</code>（数组）；返回真值就保留该节点。示例：<code>n.region_code === "US" &amp;&amp; n.delay_ms &lt;= 200</code>、<code>n.purity &gt;= 80 &amp;&amp; n.unlock.netflix</code>、<code>/HK|TW/.test(n.name)</code>。只支持单条 JS 表达式，语法或运行错误会在生成状态里直接提示；表达式只在你的浏览器本地执行，不会上传服务器。</p>
+      </details>
+      <details>
         <summary>「/sub 智能订阅入口」是什么？分流失效/规则模板怎么改？</summary>
         <p>订阅页的 <code>/sub</code> 地址由 Cloudflare Worker 按客户端 User-Agent 自动返回对应格式：Clash / Mihomo / FlClash → <code>clash.yaml</code>，Surge → <code>surge.conf</code>，Shadowrocket → <code>shadowrocket.conf</code>，Stash → <code>stash.yaml</code>，Quantumult X → <code>quantumultx.conf</code>，Loon → <code>loon.conf</code>，sing-box / Karing / NekoBox → <code>singbox.json</code>，v2rayN / v2rayNG → <code>v2ray.txt</code>，Xray → <code>xray.json</code>；也可用 <code>?format=surge</code> 这类参数强制指定。定制订阅新增 4 种分流规则模板（国内直连默认、AI/流媒体明确走代理、仅 AI/流媒体走代理其余直连、全部走代理），并支持上传速度、丢包率、SSH 22、DNS 区域一致等筛选。</p>
       </details>
@@ -1397,6 +1402,10 @@
       <details>
         <summary>安卓客户端是什么？怎么更新？</summary>
         <p>安卓客户端是一个轻量 WebView 壳（当前壳版本 v0.14.0，需 Android 8.0 及以上）：打开 NodePulse 站点，支持一键唤起 Clash 客户端、把定制订阅（YAML / sing-box JSON）保存到手机下载目录，不需要额外权限。它会随网页一起更新，不用重装；只有壳本身功能变化时才需要重新下载 APK，客户端内检测到新壳版本（包括旧版通过 UA 识别）时会自动在底部弹出更新提示条。v0.11.0 起改用固定发布签名：v0.8.0 及更早版本每次构建的签名都不同，首次升级到 v0.11.0 请先卸载旧版再安装（App 内本地收藏会清空）；从 v0.11.0 起以后可直接覆盖安装，节点订阅和设置不会丢。入口在页面顶部「安卓端」。</p>
+      </details>
+      <details>
+        <summary>可以给刷新结果配通知 Webhook 吗？</summary>
+        <p>可以但不强制：在 GitHub 仓库 Settings → Secrets and variables → Actions 新建 <code>REFRESH_WEBHOOK_URL</code>（普通 HTTP Webhook 或飞书 / Discord 机器人地址），未配置时刷新流程完全跳过、零影响。可选新建变量 <code>REFRESH_WEBHOOK_FORMAT</code> 指定 <code>json</code> / <code>feishu</code> / <code>discord</code>，不填时按地址自动识别。刷新提交并同步完成后会推送版本、快照时间、存活/稳定数、来源健康、纯净均值、测速/上传/SSH 22/历史召回与解锁摘要；Webhook 发送失败只写警告，不会影响站点刷新。</p>
       </details>
       <details>
         <summary>自动化会持续自动抓取 GitHub 和网页源吗？频率和规则是什么？</summary>
@@ -1550,7 +1559,7 @@
       <div class="sources" id="sources"></div>
     </div>
     <div class="footer-right">
-      <strong>NodePulse · v0.17.1</strong><br>
+      <strong>NodePulse · v0.18.0</strong><br>
       定时刷新 · 不做登录 · 不保存访客数据<br>
       免费公共节点有风险，请自行判断。
     </div>
@@ -3725,6 +3734,17 @@ async function generateCustomSubscription() {
     : String(v || "").split(/[,，\s]+/).map(x => x.trim().toLowerCase()).filter(Boolean);
   const rawInclude = el("cf-include") ? el("cf-include").value : "";
   const rawExclude = el("cf-exclude") ? el("cf-exclude").value : "";
+  const scriptSrc = el("cf-script") ? el("cf-script").value.trim() : "";
+  let scriptFn = null;
+  if (scriptSrc) {
+    try {
+      scriptFn = new Function("n", '"use strict"; return (' + scriptSrc + ");");
+    } catch (e) {
+      el("cf-out").hidden = true; customOutput = "";
+      status.textContent = "自定义过滤脚本语法错误（只支持返回真值的 JS 表达式）：" + (e.message || "请检查语法");
+      return;
+    }
+  }
   let includeRes = [], excludeRes = [];
   if (regexMode) {
     try {
@@ -3747,7 +3767,9 @@ async function generateCustomSubscription() {
     streak: (a, b) => Number(b.streak || 1) - Number(a.streak || 1) || (a.delay_ms || 99999) - (b.delay_ms || 99999),
     name: (a, b) => String(a.name || "").localeCompare(String(b.name || ""), "zh"),
   };
+  let scriptErr = "";
   const nodes = data.nodes.filter(n => {
+    if (scriptErr) return false;
     if (cfRegionSel.size && !cfRegionSel.has(n.region)) return false;
     if (cfTypeSel.size && !cfTypeSel.has(n.type)) return false;
     if (streak && Number(n.streak || 1) < streak) return false;
@@ -3758,6 +3780,11 @@ async function generateCustomSubscription() {
     if (maxDelayMs && !(Number(n.delay_ms || 99999) <= maxDelayMs)) return false;
     if (needSsh && n.ssh22 !== true) return false;
     if (needDnsOk && !(n.dns_ip && n.dns_region_mismatch === false)) return false;
+    if (scriptFn) {
+      let keep = false;
+      try { keep = !!scriptFn(n); } catch (e) { scriptErr = `节点 ${n.name}：${e.message || e}`; return false; }
+      if (!keep) return false;
+    }
     const lname = String(n.name || ""), lnameLower = lname.toLowerCase();
     if (regexMode) {
       if (includeRes.length && !includeRes.some(re => re.test(lname))) return false;
@@ -3768,6 +3795,11 @@ async function generateCustomSubscription() {
     }
     return true;
   }).sort(customSorts[sortMode] || customSorts.delay).slice(0, limit);
+  if (scriptErr) {
+    el("cf-out").hidden = true; customOutput = "";
+    status.textContent = "自定义过滤脚本执行错误：" + scriptErr;
+    return;
+  }
   if (!nodes.length) {
     el("cf-out").hidden = true; customOutput = "";
     status.textContent = "没有符合当前条件的节点，放宽门槛或减少勾选再试。";

@@ -500,6 +500,18 @@ class ExtendedProbeTests(unittest.TestCase):
         self.assertEqual(q["dns_mismatch"], 1)
         self.assertEqual(q["avg_loss_pct"], 16)
 
+    def test_shuffle_probe_order_reproducible(self):
+        rows = [{"name": f"n{i}", "type": "ss", "server": f"10.0.0.{i}", "port": 1000 + i} for i in range(30)]
+        a = C.shuffle_probe_order(rows, 42)
+        b = C.shuffle_probe_order(rows, 42)
+        c = C.shuffle_probe_order(rows, 43)
+        na = [x["name"] for x in a]
+        self.assertEqual(na, [x["name"] for x in b])
+        self.assertEqual(sorted(na), sorted(x["name"] for x in rows))
+        self.assertNotEqual(na, [x["name"] for x in c])
+        self.assertEqual([x["name"] for x in rows], [f"n{i}" for i in range(30)])
+        self.assertIsNot(a, rows)
+
     def test_ipwho_lookup_deadline_partial(self):
         import threading
         import time

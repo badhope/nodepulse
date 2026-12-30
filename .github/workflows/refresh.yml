@@ -151,6 +151,12 @@ jobs:
             done || echo "::warning::GitCode mirror push failed"
           fi
 
+      - name: Optional refresh webhook
+        env:
+          REFRESH_WEBHOOK_URL: ${{ secrets.REFRESH_WEBHOOK_URL }}
+          REFRESH_WEBHOOK_FORMAT: ${{ vars.REFRESH_WEBHOOK_FORMAT }}
+        run: python3 collector/notify_webhook.py
+
   cloudflare:
     needs: refresh
     runs-on: ubuntu-latest

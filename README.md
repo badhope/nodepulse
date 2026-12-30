@@ -57,7 +57,7 @@
 
 - **真测，不摆样子**：用 Mihomo 逐节点请求 `generate_204`，名字看不出地区的再用真实出口确认；不是把订阅源里写的节点原样转发。
 - **真体检**：每个存活节点都有真实出口 IP、ISP / ASN、机房或代理标记、纯净度 A–D、12 项服务连通、10 项平台解锁（ChatGPT / Netflix / Disney+ / YouTube / Claude / Gemini / Spotify / TikTok / Wikipedia / Bilibili）、单连接下载与上传测速、SSH 22 回连、EDNS DNS 解析区域、丢包率、48 轮存活与延迟历史，地区不一致会单独标出来；每轮还会从上一轮存活名单和跨轮历史回收池（最多保留 6 轮、240 个掉线候选）里召回最多 80 个节点复测，通过才回归列表。
-- **真自动**：每 30 分钟刷新一次，每 8 小时自动发现新源并在 GitHub Actions 里走完解析、测速、体检、生成，最后同步部署到 Cloudflare Pages 与 GitHub / Gitee / GitCode。
+- **真自动**：每 30 分钟刷新一次（探测前按小时 seed 可复现打乱候选顺序，最终仍按严格延迟排序），每 8 小时自动发现新源并在 GitHub Actions 里走完解析、测速、体检、生成，最后同步部署到 Cloudflare Pages 与 GitHub / Gitee / GitCode；可选配置 Webhook 接收每轮摘要。
 - **不依赖外部转换服务**：分享链接解析、sing-box 出站与配置生成，采集器和页面都用仓库内置的开源 [submorph](https://github.com/Juwan-Hwang/submorph)（Rust → WebAssembly，MIT）离线完成。
 
 ## 主要功能
@@ -73,6 +73,8 @@
 | 智能订阅 `/sub` | Cloudflare Worker 按客户端 User-Agent 自动分发 Clash / Surge / Shadowrocket / Stash / Quantumult X / Loon / sing-box / v2rayN / Xray 等 19 种格式，支持 `?format=` 指定与浏览器打开重定向。 |
 | 节点对比 | 节点卡/弹窗点「⇄ 对比」，最多并排对比 2 个节点的 15 项指标（延迟、纯净度、下载/上传、丢包、SSH 22、DNS 区域、解锁、出口 IP 等），保存在本机浏览器，也可复制 `#nodes?cmp=...` 对比链接分享。 |
 | 定制导出 | 定制订阅支持 11 种客户端格式：Clash / Mihomo YAML、sing-box JSON、Surge、Surfboard、Quantumult X、Loon、Shadowrocket、Stash、Egern、Xray JSON、URI 明文；浏览器本地转换。 |
+| 自定义过滤脚本 | 定制订阅可选 JS 过滤表达式（节点对象 `n`，返回真值保留），例如 `n.region_code === "US" && n.delay_ms <= 200`；浏览器本地执行，默认留空不启用，语法/运行错误直接提示。 |
+| 可选刷新 Webhook | GitHub Actions Secrets 配 `REFRESH_WEBHOOK_URL` 后，每轮刷新提交同步完推送摘要，支持通用 JSON / 飞书 / Discord；不配置零影响、发送失败不阻断刷新。 |
 | 安卓端 | 独立 WebView 客户端 v0.14.0：一键唤起 Clash、系统分享订阅、保存定制配置、离线重试与壳版本更新提示；v0.11.0 起使用固定发布签名，可直接覆盖升级。 |
 
 完整能力覆盖矩阵与自主执行队列见 [docs/REFERENCES-PARITY.md](docs/REFERENCES-PARITY.md)、[docs/PARITY-MASTER-PLAN.md](docs/PARITY-MASTER-PLAN.md)。

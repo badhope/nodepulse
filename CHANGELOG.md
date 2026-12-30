@@ -1,5 +1,13 @@
 # 更新记录
 
+### v0.18.0 · 2026-12-30
+
+- **体检顺序可复现打乱（对标 subs-check `shuffle-test-order`）**：`collector/collect.py` 新增 `shuffle_probe_order(proxies, seed)`，探测前按 seed 打乱候选顺序（避免同源相邻节点互相影响）；新增 `--probe-seed`（默认 `0` 表示使用当前 CST 小时 `YYYYMMDDHH` 派生，日志输出实际 seed 方便复现）；最终快照/订阅仍按严格延迟重新排序，输出语义不变。新增单测 `test_shuffle_probe_order_reproducible`（同 seed 同序、异 seed 不同、原列表不修改）。
+- **定制订阅自定义过滤脚本（对标 Sub-Store 脚本过滤）**：定制订阅新增可选 JS 过滤表达式输入框（默认留空不启用）；表达式在浏览器本地以 `new Function("n", '"use strict"; return (...);')` 编译，节点对象 `n` 可读 region_code/type/delay_ms/delay_est_cn_ms/purity/grade/speed_kbps/upload_kbps/packet_loss_pct/ssh22/dns_region_mismatch/streak/unlock/svc 等字段；返回真值保留节点；只支持单条表达式，语法错误与运行时错误在生成状态中直接提示并隐藏旧结果；示例：`n.region_code === "US" && n.delay_ms <= 200`、`/HK|TW/.test(n.region_code)`。
+- **可选 refresh 摘要 Webhook（对标 subs-check 通知渠道）**：新增 `collector/notify_webhook.py` 与 refresh workflow「Optional refresh webhook」步骤；配置 `REFRESH_WEBHOOK_URL` 时在刷新提交并同步三端后推送摘要（版本、快照时间、存活/稳定/采集/来源健康、纯净均值、测速/上传/SSH22/历史召回、解锁计数）；未配置时完全跳过；支持 `REFRESH_WEBHOOK_FORMAT=json|feishu|discord`，不填按 URL 自动识别（open.feishu.cn / open.larksuite.com / discord webhooks）；发送失败只写警告不阻断刷新。新增 `collector/tests/test_notify_webhook.py`（summary/text、格式检测与 payload、未配置 noop、配置发送与失败忽略）。
+- **文档/FAQ**：README、`docs/REFERENCES-PARITY.md`、`docs/references/subs-check.md`、`docs/PARITY-MASTER-PLAN.md` 更新到 v0.18.0；FAQ 新增自定义过滤脚本与刷新 Webhook 两条说明。
+- **本地验收**：33 个 collector 单测、ruff、`node --check` 通过；本地 Playwright 验证 US 表达式只生成 34 个美国节点、语法错误/运行时错误提示、正则表达式生效、清空表达式恢复默认 60 节点、390px 自定义订阅无溢出 0 console 报错；本地 HTTP 服务验证 webhook 未配置跳过、JSON / 飞书格式真实 POST 成功。
+- **线上验收**：待本版 refresh 完成后补记。
 ### v0.17.1 · 2026-12-30
 
 - **修复 ipwho.is 回退拖死刷新**：v0.17.0 首次 refresh 在 ip-api 批量接口超时后卡在 `ipwho_lookup`（沿用带重试放大的 `_HTTP` 会话，12 并发×多轮重试，66 分钟无进展直到 90 分钟 job 超时被取消）。改为 `ipwho_lookup` 使用无重试放大的直连 `requests.get`、24 并发、连接 3.5s/读取 6s 超时、整体 90s deadline，超时返回已拿到的部分结果并输出日志；`locate_ips` 结果不变。避免 ip-api 单点故障再次拖死整轮刷新。

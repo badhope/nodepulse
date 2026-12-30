@@ -11,6 +11,7 @@ import html as html_lib
 import ipaddress
 import json
 import os
+import random
 import re
 import shutil
 import socket
@@ -685,7 +686,7 @@ REGION_ORDER = [
     "RU", "IN", "TR", "BR", "UA", "ES", "IT", "PL", "MX", "SE", "CH", "FI",
     "AR", "VN", "TH", "MY", "PH", "ID", "AE", "CN", "XX",
 ]
-VERSION = "v0.17.1"
+VERSION = "v0.18.0"
 LITE_COUNT = 30
 NODE_HISTORY_LEN = 48  # 每 30 分钟一轮，48 轮 = 24 小时
 GEO_LOOKUP_LIMIT = 300
@@ -1539,6 +1540,17 @@ def wait_controller(ctrl_port: int, proc: subprocess.Popen, timeout: float = 25.
             pass
         time.sleep(0.35)
     return False
+
+
+def shuffle_probe_order(proxies: list[dict], seed: int) -> list[dict]:
+    """Return a seeded shuffle of probe order (subs-check shuffle-test-order style).
+
+    Same seed always yields the same order, making probe ordering reproducible while avoiding
+    adjacent candidates from the same source influencing one another during batch probing.
+    """
+    order = list(proxies)
+    random.Random(int(seed)).shuffle(order)
+    return order
 
 
 def probe_nodes(proxies: list[dict], mihomo_bin: str, timeout_ms: int = 4000, workers: int = 192) -> tuple[list[dict], str]:
@@ -2789,6 +2801,7 @@ def main() -> int:
     ap.add_argument("--max-alive", type=int, default=200)
     ap.add_argument("--revival-limit", type=int, default=REVIVAL_LIMIT)
     ap.add_argument("--revival-keep-rounds", type=int, default=REVIVAL_KEEP_ROUNDS)
+    ap.add_argument("--probe-seed", type=int, default=0, help="probe-order shuffle seed; 0 = current CST hour (YYYYMMDDHH)")
     args = ap.parse_args()
 
     root = Path(args.project_root)
@@ -2852,6 +2865,9 @@ def main() -> int:
         except Exception:
             old_snapshot = {}
 
+    probe_seed = args.probe_seed if args.probe_seed else int(now_cst().strftime("%Y%m%d%H"))
+    proxies = shuffle_probe_order(proxies, probe_seed)
+    print(f"probe order: shuffled {len(proxies)} candidates (seed={probe_seed})")
     probes, probe_err = probe_nodes(
         proxies, mihomo_bin, timeout_ms=args.timeout_ms, workers=args.workers
     )

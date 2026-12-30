@@ -29,3 +29,8 @@
 ## v0.17.0 补齐
 
 - `keep-days` 历史候选重新入队已按轮次实现：`site/revival-pool.json` 跨轮保存掉线候选，`missing_rounds` 最多保留 6 轮，每轮最多召回 80 个（池上限 240）重新走完整严格体检，存活才回归列表。
+
+## v0.18.0 补齐
+
+- `shuffle-test-order`：`shuffle_probe_order(proxies, seed)` 在探测前按 seed 打乱候选顺序，`--probe-seed` 默认按当前 CST 小时派生并在日志输出 seed；最终输出仍按严格延迟排序。
+- 可选通知 Webhook：`collector/notify_webhook.py` 在 refresh 提交同步后发送摘要；`REFRESH_WEBHOOK_URL` 未配置时跳过，支持通用 JSON / 飞书 / Discord，失败不阻断刷新。Apprise 100+ 渠道仍不引入。
