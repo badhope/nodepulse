@@ -7,7 +7,8 @@
 - **节点筛选与自定义订阅**：节点页新增上传速度、丢包率、SSH 22 可连、DNS 区域一致四项筛选（写入可分享 hash、支持清空与重置）；定制订阅同步新增上传/丢包/SSH/DNS 门槛，新增 4 种分流规则模板（国内直连默认、AI/流媒体明确走代理、仅 AI/流媒体走代理其余直连、全部走代理），重命名模板新增 `{unlock}` / `{ssh22}` / `{dns}` 占位符（共 13 个）。
 - **单节点分享二维码与亮/暗主题**：节点弹窗对支持分享链接的协议新增「分享链接二维码」；顶栏新增「◐ 暗色 / ☀ 亮色」主题切换（默认亮色，localStorage 记忆），暗色主题覆盖卡片、弹窗、图表、筛选控件与表单。订阅页新增 `/sub` 智能入口行与二维码；FAQ 增补 `/sub`、暗色主题/筛选、历史召回三条说明。
 - **文档与测试**：`docs/REFERENCES-PARITY.md` 升级 v0.15.0 覆盖矩阵（补 `/sub` UA 分发、历史回收池、规则模板、筛选与主题）；collector 单测扩到 27 个（回收池优先级/去重/上限/streak 续接），ruff、`node --check` 通过；Node 直接测试 Worker `pickFormat` 6 类 UA；本地 Playwright 验证新筛选/hash、回收徽章与弹窗、单节点 QR、4 种规则模板、13 占位符重命名、暗色主题（桌面与 390px）0 报错无溢出。
-- **线上验收**：待 refresh run 完成后补记快照、回收数据与线上页面/Worker 验收。
+- **线上验收（2026-12-30 09:27）**：refresh run `52648584726` success（42m35s，含 CF Pages 自动部署），bot 提交 `2926659`。快照 v0.15.0 / `2026-12-30T09:27:23+08:00`：370/370 源正常、累计收集 197,568、`alive=268`、`stable=134`；历史回收池候选 80 个、79 个复测存活并标记 `revived`（页面共 79 个历史召回节点）；体检 267 个、平均纯净分 72、地区不一致 79、平均国内估算 231ms；下载测速 261 个（均 2919 KB/s，峰值 11,624 KB/s），上传 239 个（均 997 KB/s，峰值 8539 KB/s），SSH 22 可连 76/267，DNS 已测 261（不一致 91），平均丢包 1%；解锁：ChatGPT 256（full 250）、Claude 249、Gemini 221、YouTube 192、Netflix 251、Disney+ 235、Spotify 153、TikTok 68、Wikipedia 4、Bilibili 7。线上 `/sub` 实测 6 类 UA（ClashMetaForAndroid→clash、Surge→surge、Shadowrocket→shadowrocket、v2rayNG→v2ray、sing-box→singbox、Stash→stash）全部返回对应格式与 `X-NodePulse-Format` 头；`/sub/formats` 200；Playwright 确认 footer/快照 v0.15.0、上传/丢包/SSH/DNS 筛选与 hash、历史召回徽章、节点弹窗新字段、US-04 单节点分享二维码（vmess:// 本地生成 SVG）、`ai-only` 规则模板、暗色主题切换、桌面/390px 0 报错 0 横向溢出。
+- **Worker 部署**：`nodepulse-scheduler` 新版本已部署（版本 ID `449d7c07-3d05-4072-96db-ce18e8990d4c`），新增路由 `nodepulse.badhope.top/sub*`，原定时 Cron 不变；Worker `/health`、`/status` 保持可用。
 ### v0.14.0 · 2026-12-30
 
 - **开源对标补全**：新增 [`docs/REFERENCES-PARITY.md`](docs/REFERENCES-PARITY.md) 能力覆盖矩阵，13 个参考项目逐项列出「参考能力 → NodePulse 对应 → 超出项」，并明确 GPL/AGPL 只学习设计不复制代码；`docs/references/` 全部参考仓审计状态更新为 v0.14.0。
