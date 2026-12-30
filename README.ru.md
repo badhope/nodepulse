@@ -34,7 +34,7 @@
 | Быстрый профиль | `https://nodepulse.badhope.top/clash-fast.yaml` | Скорость загрузки ≥ 1.5 MB/s |
 | sing-box | `https://nodepulse.badhope.top/singbox.json` | Готовый конфиг, mixed-вход `127.0.0.1:2080` |
 | Универсальный Base64 | `https://nodepulse.badhope.top/v2ray.txt` | v2rayN / Shadowrocket / NekoBox и другие |
-| Умная подписка `/sub` | Cloudflare Worker по User-Agent возвращает Clash / Surge / Shadowrocket / Stash / Quantumult X / Loon / sing-box / v2rayN / Xray, можно указать `?format=`; пул перепроверки до 80 нод прошлого раунда. |
+| Умная подписка `/sub` | Cloudflare Worker по User-Agent возвращает Clash / Surge / Shadowrocket / Stash / Quantumult X / Loon / sing-box / v2rayN / Xray, можно указать `?format=`; пул перепроверки до 80 нод прошлого раунда. Также поддерживает сравнение двух нод и 11 форматов пользовательского экспорта. |
 | Android APK | <https://github.com/badhope/nodepulse/releases/latest/download/nodepulse-android.apk> | APK с постоянной подписью; инструкция на вкладке «Android» |
 
 ## Скриншоты

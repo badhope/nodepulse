@@ -71,7 +71,11 @@
 | 页面 | 8 个视图：总览、节点、地区、体检、订阅、IP 自检、安卓端、问答；多选筛选 + 平台解锁/下载/上传/丢包/SSH 22/DNS 区域筛选、场景预设（AI 全通 / 看流媒体 / 社交 / 高纯净 / 稳定 / 低延迟 / 高速优先 / 本轮新增）、亮/暗主题切换、节点弹窗（含下载/上传速度、丢包、SSH 22、DNS 解析区域、单节点分享二维码与平台解锁明细）、订阅二维码（本地打包 MIT `qrcode-generator`）、24 小时存活条、可分享筛选 hash。 |
 | 自动发现 | GitHub 仓库 / 代码搜索 + 非 GitHub 站点、Bing 搜索与外链；候选源要经过同一套解析与 Mihomo 抽样实测，存活率达标才入库；停更或失效的自动网页源会自动清掉。 |
 | 智能订阅 `/sub` | Cloudflare Worker 按客户端 User-Agent 自动分发 Clash / Surge / Shadowrocket / Stash / Quantumult X / Loon / sing-box / v2rayN / Xray 等 19 种格式，支持 `?format=` 指定与浏览器打开重定向。 |
+| 节点对比 | 节点卡/弹窗点「⇄ 对比」，最多并排对比 2 个节点的 15 项指标（延迟、纯净度、下载/上传、丢包、SSH 22、DNS 区域、解锁、出口 IP 等），保存在本机浏览器。 |
+| 定制导出 | 定制订阅支持 11 种客户端格式：Clash / Mihomo YAML、sing-box JSON、Surge、Surfboard、Quantumult X、Loon、Shadowrocket、Stash、Egern、Xray JSON、URI 明文；浏览器本地转换。 |
 | 安卓端 | 独立 WebView 客户端 v0.14.0：一键唤起 Clash、系统分享订阅、保存定制配置、离线重试与壳版本更新提示；v0.11.0 起使用固定发布签名，可直接覆盖升级。 |
+
+完整能力覆盖矩阵与自主执行队列见 [docs/REFERENCES-PARITY.md](docs/REFERENCES-PARITY.md)、[docs/PARITY-MASTER-PLAN.md](docs/PARITY-MASTER-PLAN.md)。
 
 ## 数据流
 

@@ -24,7 +24,7 @@ No traffic resale, no paid airport referrals, no node hosting — just the usabl
 | Entry | URL | Notes |
 | --- | --- | --- |
 | Website | <https://nodepulse.badhope.top/> | Primary Cloudflare Pages site; mirror <https://nodepulse.pages.dev/> |
-| Smart `/sub` | `https://nodepulse.badhope.top/sub` | Auto-selects format by client User-Agent; override with `?format=surge` etc. |
+| Smart `/sub` | `https://nodepulse.badhope.top/sub` | Auto-selects format by client User-Agent; override with `?format=surge` etc. Also supports two-node comparison and 11 custom export formats. |
 | Clash / Mihomo | `https://nodepulse.badhope.top/clash.yaml` | Grouped by measured exit region, with `PROXY` / `AUTO` |
 | Lite profile | `https://nodepulse.badhope.top/clash-lite.yaml` | 30 lowest-latency nodes |
 | Stable profile | `https://nodepulse.badhope.top/clash-stable.yaml` | Alive for at least 2 consecutive rounds |

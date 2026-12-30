@@ -344,6 +344,14 @@
   .toast.show { opacity: 1; transform: translate(-50%, 0); }
 
   .qr-dialog { width: min(400px, calc(100% - 26px)); }
+  .compare-dialog { width: min(860px, calc(100% - 26px)); }
+  .compare-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .compare-col { border: 1px solid var(--line); border-radius: 14px; padding: 13px 14px; background: rgba(255, 253, 247, .38); min-width: 0; }
+  html[data-theme="dark"] .compare-col { background: rgba(255, 255, 255, .04); }
+  .compare-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-family: "Songti SC", "STSong", "Noto Serif SC", serif; font-size: 18px; font-weight: 700; margin-bottom: 10px; }
+  .compare-col .kv { grid-template-columns: 82px 1fr; margin: 0; font-size: 12px; }
+  .compare-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+  @media (max-width: 620px) { .compare-grid { grid-template-columns: 1fr; } }
   .qr-box { display: flex; justify-content: center; align-items: center; min-height: 250px; padding: 12px; background: #fff; border-radius: 14px; border: 1px solid var(--line); }
   .qr-box svg { width: min(286px, 100%); height: auto; display: block; }
   .qr-url { margin: 12px 0 0; font-size: 12px; word-break: break-all; color: var(--muted); line-height: 1.7; }
@@ -779,6 +787,13 @@
         <option value="200">国内估算 ≤ 200ms</option>
         <option value="300">国内估算 ≤ 300ms</option>
       </select>
+      <select class="select" id="filter-delaymax" aria-label="按采集延迟筛选">
+        <option value="0">采集延迟不限</option>
+        <option value="100">采集延迟 ≤ 100ms</option>
+        <option value="200">采集延迟 ≤ 200ms</option>
+        <option value="300">采集延迟 ≤ 300ms</option>
+        <option value="500">采集延迟 ≤ 500ms</option>
+      </select>
       <select class="select" id="filter-unlock" aria-label="按平台解锁筛选">
         <option value="">全部解锁</option>
       </select>
@@ -1148,7 +1163,16 @@
             </select>
             <select class="select" id="cf-format" aria-label="导出格式" style="grid-column: 1 / -1;">
               <option value="clash">Clash / Mihomo YAML</option>
-              <option value="singbox">sing-box JSON（常用协议）</option>
+              <option value="singbox">sing-box JSON</option>
+              <option value="surge">Surge 配置 (.conf)</option>
+              <option value="surfboard">Surfboard 配置 (.conf)</option>
+              <option value="quantumultx">Quantumult X 配置 (.conf)</option>
+              <option value="loon">Loon 配置 (.conf)</option>
+              <option value="shadowrocket">Shadowrocket 配置 (.conf)</option>
+              <option value="stash">Stash 配置 (.yaml)</option>
+              <option value="egern">Egern 配置 (.yaml)</option>
+              <option value="xray">Xray JSON (.json)</option>
+              <option value="uri">URI 分享链接 (.txt)</option>
             </select>
             <select class="select" id="cf-unlock" aria-label="平台解锁筛选" style="grid-column: 1 / -1;">
               <option value="">平台解锁不限</option>
@@ -1163,6 +1187,13 @@
               <option value="">丢包不限</option>
               <option value="0">零丢包</option>
               <option value="33">丢包 ≤ 33%</option>
+            </select>
+            <select class="select" id="cf-delaymax" aria-label="最高采集延迟">
+              <option value="0">采集延迟不限</option>
+              <option value="100">采集延迟 ≤ 100ms</option>
+              <option value="200">采集延迟 ≤ 200ms</option>
+              <option value="300">采集延迟 ≤ 300ms</option>
+              <option value="500">采集延迟 ≤ 500ms</option>
             </select>
             <label class="cf-check" for="cf-ssh"><input type="checkbox" id="cf-ssh"><span>只看 SSH 22 可连</span></label>
             <label class="cf-check" for="cf-dns"><input type="checkbox" id="cf-dns"><span>只看 DNS 区域一致</span></label>
@@ -1348,12 +1379,16 @@
         <p>订阅页每个订阅地址旁都加了「二维码」按钮（主订阅、轻量版、各固定格式与额外客户端格式都有）；二维码按需加载本地打包的开源 <code>qrcode-generator</code>（MIT），不请求外部服务，手机扫码即可导入。定制订阅里的「包含 / 排除」可以切换成正则表达式，支持 <code>(?i)</code> 之外的 JavaScript 正则语法；重命名模板会按节点顺序套用，例如 <code>{flag}{region}-{index}</code> 或 <code>{region}-{speed}</code>，重名会自动追加序号。</p>
       </details>
       <details>
+        <summary>怎么并排对比两个节点？定制订阅能导出哪些客户端格式？</summary>
+        <p>节点页卡片和体检详情里都有「⇄ 对比」按钮：选第一个节点后会提示再选一个，选满 2 个自动弹出并排对比表；重复点已选节点的按钮可移出，弹窗底部可以清空对比，选择保存在当前浏览器（最多同时对比 2 个）。订阅页「定制订阅」现在除了 Clash / Mihomo YAML、sing-box JSON，还能按同样筛选、重命名模板和分流规则模板导出 Surge、Surfboard、Quantumult X、Loon、Shadowrocket、Stash、Egern、Xray JSON、URI 明文链接共 11 种格式，全部由本地打包的 submorph 引擎在浏览器内转换。</p>
+      </details>
+      <details>
         <summary>「/sub 智能订阅入口」是什么？分流失效/规则模板怎么改？</summary>
         <p>订阅页的 <code>/sub</code> 地址由 Cloudflare Worker 按客户端 User-Agent 自动返回对应格式：Clash / Mihomo / FlClash → <code>clash.yaml</code>，Surge → <code>surge.conf</code>，Shadowrocket → <code>shadowrocket.conf</code>，Stash → <code>stash.yaml</code>，Quantumult X → <code>quantumultx.conf</code>，Loon → <code>loon.conf</code>，sing-box / Karing / NekoBox → <code>singbox.json</code>，v2rayN / v2rayNG → <code>v2ray.txt</code>，Xray → <code>xray.json</code>；也可用 <code>?format=surge</code> 这类参数强制指定。定制订阅新增 4 种分流规则模板（国内直连默认、AI/流媒体明确走代理、仅 AI/流媒体走代理其余直连、全部走代理），并支持上传速度、丢包率、SSH 22、DNS 区域一致等筛选。</p>
       </details>
       <details>
         <summary>页面可以切换暗色主题吗？新增了哪些筛选？</summary>
-        <p>可以。顶栏的「◐ 暗色」按钮可切换亮色/暗色主题，选择保存在当前浏览器（默认亮色），暗色主题下卡片、弹窗、图表和二维码弹窗都会适配。节点页新增上传速度、丢包率、SSH 22 可连、DNS 区域一致四项筛选，并会写入可分享的地址栏 hash；节点卡片会显示下载/上传速度徽章，弹窗内可查看上传速度、丢包、SSH 22、DNS 区域，并对支持的协议生成「分享链接二维码」。单节点分享二维码与订阅二维码都使用本地打包的 MIT <code>qrcode-generator</code>，不请求外部服务。</p>
+        <p>可以。顶栏的「◐ 暗色」按钮可切换亮色/暗色主题，选择保存在当前浏览器（默认亮色），暗色主题下卡片、弹窗、图表和二维码弹窗都会适配。节点页新增上传速度、丢包率、SSH 22 可连、DNS 区域一致、采集延迟上限五项筛选，并会写入可分享的地址栏 hash；节点卡片可点「⇄ 对比」选两个节点打开并排对比弹窗（地区、延迟、纯净度、下载/上传、丢包、SSH 22、DNS、解锁、出口 IP 等 15 项）；节点卡片会显示下载/上传速度徽章，弹窗内可查看上传速度、丢包、SSH 22、DNS 区域，并对支持的协议生成「分享链接二维码」。单节点分享二维码与订阅二维码都使用本地打包的 MIT <code>qrcode-generator</code>，不请求外部服务。</p>
       </details>
       <details>
         <summary>什么是「历史召回」节点？</summary>
@@ -1515,7 +1550,7 @@
       <div class="sources" id="sources"></div>
     </div>
     <div class="footer-right">
-      <strong>NodePulse · v0.15.0</strong><br>
+      <strong>NodePulse · v0.16.0</strong><br>
       定时刷新 · 不做登录 · 不保存访客数据<br>
       免费公共节点有风险，请自行判断。
     </div>
@@ -1528,6 +1563,13 @@
     <button class="dlg-close" id="dlg-close" type="button" aria-label="关闭">×</button>
   </div>
   <div class="dlg-body" id="dlg-body"></div>
+</dialog>
+<dialog class="check-dialog compare-dialog" id="compare-dialog" aria-label="节点对比">
+  <div class="dlg-head">
+    <div class="dlg-title">节点对比</div>
+    <button class="dlg-close" id="compare-close" type="button" aria-label="关闭">×</button>
+  </div>
+  <div class="dlg-body" id="compare-body"></div>
 </dialog>
 <dialog class="check-dialog qr-dialog" id="qr-dialog" aria-label="订阅二维码">
   <div class="dlg-head">
@@ -1646,7 +1688,7 @@ const CHECK_SORTS = ["purity-desc", "purity-asc", "delay", "svc"];
 const REGION_SORTS = ["count", "est", "delay", "purity", "name"];
 let data = JSON.parse(document.getElementById("snapshot-data").textContent);
 let activeRegions = new Set(), activeTypes = new Set(), queryText = "", sortMode = "est", minStreak = 0, minGrade = "", activeService = "", activeScene = "";
-let minEst = 0, favOnly = false, activeUnlock = "", minSpeed = 0, minUpload = 0, maxLoss = -1, sshOnly = false, dnsOkOnly = false;
+let minEst = 0, maxDelay = 0, favOnly = false, activeUnlock = "", minSpeed = 0, minUpload = 0, maxLoss = -1, sshOnly = false, dnsOkOnly = false;
 let pageLimit = PAGE_SIZE;
 let checkGrade = "", checkService = "", checkMismatch = false, checkLimit = CHECK_PAGE_SIZE, checkSort = "purity-desc";
 let regionSort = "count";
@@ -1685,6 +1727,120 @@ function favButton(n, extra) {
   refreshFavButton(b, n);
   b.addEventListener("click", e => { e.stopPropagation(); toggleFav(n, b); });
   return b;
+}
+const COMPARE_KEY = "nodepulse:compare:v1";
+let compareKeys = (() => {
+  try {
+    const raw = JSON.parse(localStorage.getItem(COMPARE_KEY) || "[]");
+    return Array.isArray(raw) ? raw.filter(x => typeof x === "string" && x.includes("|")).slice(0, 2) : [];
+  } catch (_) { return []; }
+})();
+function saveCompareKeys() { try { localStorage.setItem(COMPARE_KEY, JSON.stringify(compareKeys)); } catch (_) {} }
+function isCompared(n) { return compareKeys.includes(nodeKey(n)); }
+function refreshCompareBtn(btn, n) {
+  const on = isCompared(n);
+  btn.classList.toggle("on", on);
+  btn.textContent = on ? "⇄ 已在对比" : "⇄ 对比";
+  btn.title = on ? "点击移出对比（最多同时对比 2 个节点）" : "加入对比（最多同时对比 2 个节点）";
+  btn.setAttribute("aria-pressed", on ? "true" : "false");
+}
+function toggleCompareNode(n) {
+  const k = nodeKey(n);
+  const idx = compareKeys.indexOf(k);
+  if (idx >= 0) compareKeys.splice(idx, 1);
+  else { if (compareKeys.length >= 2) compareKeys.shift(); compareKeys.push(k); }
+  saveCompareKeys();
+  renderNodes();
+  renderFilterSummary();
+  if (isCompared(n) && compareKeys.length === 2) {
+    if (el("node-dialog").open) el("node-dialog").close();
+    openCompareDialog();
+  } else {
+    showToast(isCompared(n) ? "已加入对比，再选一个节点即可并排查看" : "已移出对比");
+  }
+}
+function compareButton(n, extra) {
+  const b = document.createElement("button");
+  b.type = "button";
+  b.className = "fav-btn" + (extra ? " " + extra : "");
+  refreshCompareBtn(b, n);
+  b.addEventListener("click", e => { e.stopPropagation(); toggleCompareNode(n); refreshCompareBtn(b, n); });
+  return b;
+}
+function renderCompareDialog() {
+  const body = el("compare-body");
+  if (!body) return;
+  body.innerHTML = "";
+  const nodes = compareKeys.map(k => data.nodes.find(n => nodeKey(n) === k)).filter(Boolean);
+  if (nodes.length < 2) {
+    const empty = document.createElement("div"); empty.className = "empty";
+    empty.textContent = compareKeys.length
+      ? "当前只选中了 1 个节点，请再选择一个节点加入对比（最多同时对比 2 个）。"
+      : "还没有选择对比节点：在节点卡片或体检详情里点「⇄ 对比」，选满 2 个即可并排比较。";
+    body.appendChild(empty);
+  } else {
+    const grid = document.createElement("div"); grid.className = "compare-grid";
+    nodes.forEach(n => {
+      const col = document.createElement("div"); col.className = "compare-col";
+      const head = document.createElement("div"); head.className = "compare-head";
+      const title = document.createElement("span"); title.textContent = `${n.flag || "🌐"} ${n.name}`;
+      head.appendChild(title);
+      if (n.grade) {
+        const g = document.createElement("span"); g.className = `grade grade-${n.grade}`;
+        g.textContent = `纯净 ${n.purity} · ${n.grade}`; head.appendChild(g);
+      }
+      if (n.revived) {
+        const rv = document.createElement("span"); rv.className = "streak"; rv.textContent = "历史召回"; head.appendChild(rv);
+      }
+      col.appendChild(head);
+      const kv = document.createElement("dl"); kv.className = "kv";
+      const row = (k, v) => {
+        const dt = document.createElement("dt"); dt.textContent = k;
+        const dd = document.createElement("dd"); dd.textContent = v == null || v === "" ? "—" : String(v);
+        kv.append(dt, dd);
+      };
+      const uNames = n.unlock && typeof n.unlock === "object"
+        ? UNLOCK_PLATFORMS.filter(p => n.unlock[p.id]).map(p => unlockName(p.id))
+        : [];
+      const dnsText = n.dns_ip
+        ? `${n.dns_country_zh || n.dns_country || "未知"}${n.dns_asn ? " · " + n.dns_asn : ""}${n.dns_region_mismatch ? "（与出口不一致）" : "（与出口一致）"}`
+        : "未测到";
+      row("地区", `${n.region || "未知"}${n.region_code ? `（${n.region_code}）` : ""}`);
+      row("协议 / 服务器", `${n.type || "proxy"} · ${n.server}:${n.port}`);
+      row("采集延迟", `${n.delay_ms} ms（±${n.delay_jitter} ms · ${n.delay_ok}/${n.delay_tries} 次成功）`);
+      row("国内估算", n.delay_est_cn_ms == null ? "—" : `≈ ${n.delay_est_cn_ms} ms（区间 ${(n.delay_est_cn_range || []).join("–")} ms）`);
+      row("纯净度", n.purity == null ? "未测到" : `${n.purity} / 100 · ${GRADE_LABEL[n.grade] || n.grade}`);
+      row("下载 / 上传", speedText(n) || "未测到");
+      row("丢包率", typeof n.packet_loss_pct === "number" ? `${n.packet_loss_pct}%` : "未测到");
+      row("SSH 22", n.ssh22 == null ? "未检测" : (n.ssh22 ? "可连接" : "不可连接"));
+      row("DNS 解析区域", dnsText);
+      row("平台解锁", uNames.length ? `${uNames.length}/10 · ${uNames.join("、")}` : "未解锁/未测到");
+      row("可通服务", Array.isArray(n.svc) ? `${n.svc.length}/${SERVICES.length}` : "—");
+      row("连存 / 召回", `${n.streak || 1} 轮${n.revived ? " · 历史召回" : ""}`);
+      const hist = nodeHist(n);
+      row("近 24h 存活", hist ? `${(hist.match(/1/g) || []).length}/48 轮` : "—");
+      row("出口 IP", n.exit_ip || "未测到");
+      row("出口 ISP / ASN", [n.exit_isp, n.exit_asn].filter(Boolean).join(" · ") || "—");
+      col.appendChild(kv);
+      grid.appendChild(col);
+    });
+    body.appendChild(grid);
+  }
+  const actions = document.createElement("div"); actions.className = "compare-actions";
+  const clear = document.createElement("button"); clear.type = "button"; clear.className = "btn btn-plain btn-sm"; clear.textContent = "清空对比";
+  clear.addEventListener("click", () => {
+    compareKeys = []; saveCompareKeys(); renderNodes(); renderCompareDialog(); showToast("已清空对比");
+  });
+  const close = document.createElement("button"); close.type = "button"; close.className = "btn btn-primary btn-sm"; close.textContent = "关闭";
+  close.addEventListener("click", () => el("compare-dialog").close());
+  actions.append(clear, close);
+  body.appendChild(actions);
+}
+function openCompareDialog() {
+  const dlg = el("compare-dialog");
+  if (!dlg) return;
+  renderCompareDialog();
+  if (!dlg.open) dlg.showModal();
 }
 function showToast(msg) {
   const t = el("toast"); t.textContent = msg; t.classList.add("show");
@@ -1786,6 +1942,7 @@ function nodesHash() {
   if (minStreak) p.set("streak", String(minStreak));
   if (activeService) p.set("service", activeService);
   if (minEst) p.set("estmax", String(minEst));
+  if (maxDelay) p.set("delaymax", String(maxDelay));
   if (activeUnlock) p.set("unlock", activeUnlock);
   if (minSpeed) p.set("speed", String(minSpeed));
   if (minUpload) p.set("upload", String(minUpload));
@@ -1835,6 +1992,7 @@ function applyHashState(view, params) {
     minStreak = Math.max(0, Math.min(9, Number(params.get("streak")) || 0));
     activeService = SERVICES.some(s => s.id === params.get("service")) ? params.get("service") : "";
     minEst = [100, 150, 200, 300].includes(Number(params.get("estmax"))) ? Number(params.get("estmax")) : 0;
+    maxDelay = [100, 200, 300, 500].includes(Number(params.get("delaymax"))) ? Number(params.get("delaymax")) : 0;
     activeUnlock = UNLOCK_PLATFORMS.some(s => s.id === params.get("unlock")) ? params.get("unlock") : "";
     minSpeed = [300, 500, 1024, 2048, 5120].includes(Number(params.get("speed"))) ? Number(params.get("speed")) : 0;
     minUpload = [512, 1024, 2048].includes(Number(params.get("upload"))) ? Number(params.get("upload")) : 0;
@@ -2184,7 +2342,7 @@ function renderSceneBar() {
     b.innerHTML = `${label}${count != null ? ` <b>${count}</b>` : ""}`;
     b.addEventListener("click", () => {
       const next = id === "" || activeScene === id ? "" : id;
-      if (next) { activeRegions.clear(); activeTypes.clear(); minGrade = ""; minStreak = 0; activeService = ""; queryText = ""; minUpload = 0; maxLoss = -1; sshOnly = false; dnsOkOnly = false; }
+      if (next) { activeRegions.clear(); activeTypes.clear(); minGrade = ""; minStreak = 0; activeService = ""; queryText = ""; minUpload = 0; maxLoss = -1; sshOnly = false; dnsOkOnly = false; maxDelay = 0; }
       showNodes({ scene: next });
     });
     box.appendChild(b);
@@ -2199,7 +2357,7 @@ function renderSceneBar() {
     b.innerHTML = `${sc.name} <b>${n}</b>`;
     b.addEventListener("click", () => {
       const next = activeScene === sc.id ? "" : sc.id;
-      if (next) { activeRegions.clear(); activeTypes.clear(); minGrade = ""; minStreak = 0; activeService = ""; queryText = ""; minUpload = 0; maxLoss = -1; sshOnly = false; dnsOkOnly = false; }
+      if (next) { activeRegions.clear(); activeTypes.clear(); minGrade = ""; minStreak = 0; activeService = ""; queryText = ""; minUpload = 0; maxLoss = -1; sshOnly = false; dnsOkOnly = false; maxDelay = 0; }
       showNodes({ scene: next });
     });
     box.appendChild(b);
@@ -2314,6 +2472,7 @@ function syncFilterControls() {
   el("filter-grade").value = minGrade;
   el("filter-streak").value = String(minStreak);
   el("filter-estmax").value = String(minEst);
+  if (el("filter-delaymax")) el("filter-delaymax").value = String(maxDelay);
   if (el("filter-unlock")) el("filter-unlock").value = activeUnlock;
   if (el("filter-speed")) el("filter-speed").value = String(minSpeed);
   if (el("filter-upload")) el("filter-upload").value = String(minUpload);
@@ -2325,7 +2484,7 @@ function syncFilterControls() {
 }
 function resetNodeFilters() {
   activeScene = ""; activeRegions.clear(); activeTypes.clear(); minGrade = ""; minStreak = 0; activeService = ""; queryText = "";
-  minEst = 0; activeUnlock = ""; minSpeed = 0; minUpload = 0; maxLoss = -1; sshOnly = false; dnsOkOnly = false; favOnly = false;
+  minEst = 0; maxDelay = 0; activeUnlock = ""; minSpeed = 0; minUpload = 0; maxLoss = -1; sshOnly = false; dnsOkOnly = false; favOnly = false;
   pageLimit = PAGE_SIZE;
   syncFilterControls();
   renderSceneBar(); renderRegionChips(); renderQuality(); renderFilterSummary(); renderNodes();
@@ -2347,6 +2506,7 @@ function showNodes(patch) {
   if (patch && "loss" in patch) maxLoss = patch.loss;
   if (patch && "ssh" in patch) sshOnly = patch.ssh;
   if (patch && "dnsok" in patch) dnsOkOnly = patch.dnsok;
+  if (patch && "delaymax" in patch) maxDelay = patch.delaymax;
   pageLimit = PAGE_SIZE;
   syncFilterControls();
   renderSceneBar();
@@ -2367,6 +2527,7 @@ function renderFilterSummary() {
   if (minGrade) parts.push(`纯净度 ${minGrade} 级${minGrade === "A" ? "" : "及以上"}`);
   if (minStreak) parts.push(`连存 ≥ ${minStreak} 轮`);
   if (minEst) parts.push(`国内估算 ≤ ${minEst} ms`);
+  if (maxDelay) parts.push(`采集延迟 ≤ ${maxDelay} ms`);
   if (favOnly) parts.push(`只看收藏（${favKeys.size}）`);
   if (activeService) parts.push(`可通 ${serviceName(activeService)}`);
   if (activeUnlock) parts.push(`已解锁 ${unlockName(activeUnlock)}`);
@@ -2398,6 +2559,7 @@ function renderNodes() {
     if (minStreak && Number(n.streak || 1) < minStreak) return false;
     if (minGrade && (GRADE_RANK[n.grade] || 0) < GRADE_RANK[minGrade]) return false;
     if (minEst && cnEstMs(n) > minEst) return false;
+    if (maxDelay && !(Number(n.delay_ms || 99999) <= maxDelay)) return false;
     if (favOnly && !favKeys.has(nodeKey(n))) return false;
     if (activeService && !(Array.isArray(n.svc) && n.svc.includes(activeService))) return false;
     if (activeUnlock && !unlockAny(n, activeUnlock)) return false;
@@ -2497,6 +2659,7 @@ function renderNodes() {
       tags.appendChild(sp);
     }
     tags.appendChild(favButton(n));
+    tags.appendChild(compareButton(n));
     const server = document.createElement("span"); server.className = "server";
     server.textContent = `${n.server}:${n.port}`;
     bottom.appendChild(tags); bottom.appendChild(server);
@@ -2866,6 +3029,8 @@ function openNodeDialog(n) {
   row("协议 / 服务器", `${n.type || "proxy"} · ${n.server}:${n.port}`);
   body.appendChild(kv);
   const actions = document.createElement("div"); actions.className = "dlg-actions";
+  const cmpBtn = compareButton(n);
+  actions.appendChild(cmpBtn);
   const addCopyBtn = (label, build, okMsg, failPrefix) => {
     const btn = document.createElement("button"); btn.type = "button"; btn.className = "btn btn-ghost dlg-share"; btn.textContent = label;
     btn.addEventListener("click", async () => {
@@ -3265,7 +3430,7 @@ async function reloadData(manual = false) {
 }
 
 /* ===== 定制订阅（浏览器端生成 Clash YAML） ===== */
-let proxyCache = null, customOutput = "", customFilename = "nodepulse-custom.yaml", customLabel = "YAML", customExt = "yaml";
+let proxyCache = null, customOutput = "", customFilename = "nodepulse-custom.yaml", customLabel = "YAML", customExt = "yaml", customMime = "text/yaml;charset=utf-8";
 const cfRegionSel = new Set(), cfTypeSel = new Set();
 const YAML_LIB_URLS = [
   "./vendor/js-yaml.min.js",
@@ -3482,6 +3647,41 @@ async function buildCustomSingbox(proxies, metas, opts) {
     label: "sing-box JSON", ext: "json", mime: "application/json;charset=utf-8",
   };
 }
+const CUSTOM_FORMATS = {
+  surge: { target: "surge", label: "Surge", ext: "conf", filename: "nodepulse-custom-surge.conf", mime: "text/plain;charset=utf-8" },
+  surfboard: { target: "surfboard", label: "Surfboard", ext: "conf", filename: "nodepulse-custom-surfboard.conf", mime: "text/plain;charset=utf-8" },
+  quantumultx: { target: "quantumultx", label: "Quantumult X", ext: "conf", filename: "nodepulse-custom-quantumultx.conf", mime: "text/plain;charset=utf-8" },
+  loon: { target: "loon", label: "Loon", ext: "conf", filename: "nodepulse-custom-loon.conf", mime: "text/plain;charset=utf-8" },
+  shadowrocket: { target: "shadowrocket", label: "Shadowrocket", ext: "conf", filename: "nodepulse-custom-shadowrocket.conf", mime: "text/plain;charset=utf-8" },
+  stash: { target: "stash", label: "Stash", ext: "yaml", filename: "nodepulse-custom-stash.yaml", mime: "text/yaml;charset=utf-8" },
+  egern: { target: "egern", label: "Egern", ext: "yaml", filename: "nodepulse-custom-egern.yaml", mime: "text/yaml;charset=utf-8" },
+  xray: { target: "xray", label: "Xray", ext: "json", filename: "nodepulse-custom-xray.json", mime: "application/json;charset=utf-8" },
+  uri: { target: "uri", label: "URI 链接", ext: "txt", filename: "nodepulse-custom-uri.txt", mime: "text/plain;charset=utf-8" },
+};
+async function buildCustomExtra(proxies, metas, opts, key) {
+  const fmt = CUSTOM_FORMATS[key];
+  if (!fmt) throw new Error("不支持的导出格式");
+  const { cfg, names, chosenMeta } = buildCustomBase(proxies, metas, false, opts);
+  const res = await submorphConvert(cfg, fmt.target, {});
+  const kept = (res.nodes || []).filter(n => n.keptByTarget).map(n => n.name);
+  const keptSet = new Set(kept);
+  const keptMeta = chosenMeta.filter(m => keptSet.has(m.name));
+  const count = kept.length;
+  if (!count) throw new Error("符合筛选条件的节点没有办法转换成 " + fmt.label);
+  const regions = new Set(keptMeta.map(m => m.region_code || "XX")).size;
+  let text = String(res.output || "");
+  if (!text.trim()) throw new Error(fmt.label + " 输出为空");
+  if (fmt.ext !== "json") {
+    const stamp = new Date().toLocaleString("zh-CN", { hour12: false });
+    text = `# NodePulse 定制订阅（${fmt.label}）\n# 生成时间: ${stamp}\n# 节点: ${count} 个，覆盖 ${regions} 个地区\n# 来源: ${BASE_URL}/ · 公共节点仅供临时使用，不要登录敏感账号\n` + text;
+  }
+  if (!text.endsWith("\n")) text += "\n";
+  return {
+    text, count, regions, skipped: names.length - count,
+    filename: fmt.filename, label: fmt.label, ext: fmt.ext, mime: fmt.mime,
+  };
+}
+
 async function generateCustomSubscription() {
   const btn = el("cf-generate"), status = el("cf-status");
   const streak = Number(el("cf-streak").value || 0);
@@ -3495,6 +3695,7 @@ async function generateCustomSubscription() {
   const rulePreset = el("cf-rules") ? el("cf-rules").value : "china";
   const minUploadKbps = Number(el("cf-upload") ? el("cf-upload").value : 0) || 0;
   const maxLossPct = el("cf-loss") && el("cf-loss").value !== "" ? Number(el("cf-loss").value) : -1;
+  const maxDelayMs = Number(el("cf-delaymax") ? el("cf-delaymax").value : 0) || 0;
   const needSsh = !!(el("cf-ssh") && el("cf-ssh").checked);
   const needDnsOk = !!(el("cf-dns") && el("cf-dns").checked);
   const splitTerms = (v, regex) => regex
@@ -3532,6 +3733,7 @@ async function generateCustomSubscription() {
     if (unlockId && !unlockAny(n, unlockId)) return false;
     if (minUploadKbps && !(Number(n.upload_kbps || 0) >= minUploadKbps)) return false;
     if (maxLossPct >= 0 && !(typeof n.packet_loss_pct === "number" && n.packet_loss_pct <= maxLossPct)) return false;
+    if (maxDelayMs && !(Number(n.delay_ms || 99999) <= maxDelayMs)) return false;
     if (needSsh && n.ssh22 !== true) return false;
     if (needDnsOk && !(n.dns_ip && n.dns_region_mismatch === false)) return false;
     const lname = String(n.name || ""), lnameLower = lname.toLowerCase();
@@ -3549,17 +3751,21 @@ async function generateCustomSubscription() {
     status.textContent = "没有符合当前条件的节点，放宽门槛或减少勾选再试。";
     return;
   }
-  btn.disabled = true; status.textContent = "正在读取节点配置并拼接 " + (format === "singbox" ? "sing-box JSON" : "Clash YAML") + "…";
+  const formatLabel = format === "singbox" ? "sing-box JSON"
+    : (format === "clash" ? "Clash YAML" : (CUSTOM_FORMATS[format] ? CUSTOM_FORMATS[format].label : format));
+  btn.disabled = true; status.textContent = "正在读取节点配置并拼接 " + formatLabel + "…";
   try {
     const proxies = await loadProxies();
     const opts = { renameTemplate: renameTpl, rulePreset };
-    const out = format === "singbox" ? await buildCustomSingbox(proxies, nodes, opts) : await buildCustomClash(proxies, nodes, opts);
-    customOutput = out.text; customFilename = out.filename; customLabel = out.label; customExt = out.ext;
+    const out = format === "singbox" ? await buildCustomSingbox(proxies, nodes, opts)
+      : (format === "clash" ? await buildCustomClash(proxies, nodes, opts)
+        : await buildCustomExtra(proxies, nodes, opts, format));
+    customOutput = out.text; customFilename = out.filename; customLabel = out.label; customExt = out.ext; customMime = out.mime;
     el("cf-preview").value = out.text;
     const skipped = out.skipped ? ` · 跳过 ${out.skipped} 个不支持协议` : "";
     el("cf-summary").textContent = `已生成 ${out.count} 个节点 · 覆盖 ${out.regions} 个地区${skipped} · ${(new Blob([out.text]).size / 1024).toFixed(1)} KB`;
     el("cf-download").textContent = `下载 .${out.ext}`;
-    el("cf-copy").textContent = `复制 ${out.ext === "json" ? "JSON" : "YAML"}`;
+    el("cf-copy").textContent = `复制 ${out.label || out.ext.toUpperCase()}`;
     el("cf-out").hidden = false;
     status.textContent = `生成完成（${out.label}），可下载 .${out.ext} 或复制全文。`;
   } catch (e) {
@@ -3576,8 +3782,7 @@ function downloadCustomSubscription() {
     } catch (_) {}
   }
   try {
-    const mime = customExt === "json" ? "application/json;charset=utf-8" : "text/yaml;charset=utf-8";
-    const blob = new Blob([customOutput], { type: mime });
+    const blob = new Blob([customOutput], { type: customMime || (customExt === "json" ? "application/json;charset=utf-8" : "text/yaml;charset=utf-8") });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a"); a.href = url; a.download = customFilename;
     document.body.appendChild(a); a.click(); a.remove();
@@ -3685,6 +3890,7 @@ document.addEventListener("click", e => {
 el("filter-grade").addEventListener("change", e => { minGrade = e.target.value || ""; pageLimit = PAGE_SIZE; renderQuality(); renderFilterSummary(); renderNodes(); updateNodesHash(); });
 el("filter-streak").addEventListener("change", e => { minStreak = Number(e.target.value) || 0; pageLimit = PAGE_SIZE; renderFilterSummary(); renderNodes(); updateNodesHash(); });
 el("filter-estmax").addEventListener("change", e => { minEst = Number(e.target.value) || 0; pageLimit = PAGE_SIZE; renderFilterSummary(); renderNodes(); updateNodesHash(); });
+if (el("filter-delaymax")) el("filter-delaymax").addEventListener("change", e => { maxDelay = Number(e.target.value) || 0; pageLimit = PAGE_SIZE; renderFilterSummary(); renderNodes(); updateNodesHash(); });
 if (el("filter-unlock")) el("filter-unlock").addEventListener("change", e => { activeUnlock = e.target.value || ""; pageLimit = PAGE_SIZE; renderQuality(); renderFilterSummary(); renderNodes(); updateNodesHash(); });
 if (el("filter-speed")) el("filter-speed").addEventListener("change", e => { minSpeed = Number(e.target.value) || 0; pageLimit = PAGE_SIZE; renderFilterSummary(); renderNodes(); updateNodesHash(); });
 if (el("filter-upload")) el("filter-upload").addEventListener("change", e => { minUpload = Number(e.target.value) || 0; pageLimit = PAGE_SIZE; renderFilterSummary(); renderNodes(); updateNodesHash(); });
@@ -3733,6 +3939,8 @@ el("qv-copy").addEventListener("click", () => copyText(SUB_URL, "订阅链接已
 el("qv-copy-lite").addEventListener("click", () => copyText(LITE_URL, "轻量订阅链接已复制", "轻量订阅：" + LITE_URL));
 el("dlg-close").addEventListener("click", () => el("node-dialog").close());
 el("node-dialog").addEventListener("click", e => { if (e.target === el("node-dialog")) el("node-dialog").close(); });
+el("compare-close").addEventListener("click", () => el("compare-dialog").close());
+el("compare-dialog").addEventListener("click", e => { if (e.target === el("compare-dialog")) el("compare-dialog").close(); });
 el("qr-close").addEventListener("click", () => el("qr-dialog").close());
 el("qr-dialog").addEventListener("click", e => { if (e.target === el("qr-dialog")) el("qr-dialog").close(); });
 el("ip-run").addEventListener("click", runIpCheck);
@@ -3750,7 +3958,7 @@ el("fmt-copy-v2ray").addEventListener("click", () => copyText(V2RAY_URL, "通用
 el("fmt-copy-singbox").addEventListener("click", () => copyText(SINGBOX_URL, "sing-box 配置地址已复制", "sing-box 配置：" + SINGBOX_URL));
 el("cf-generate").addEventListener("click", generateCustomSubscription);
 el("cf-download").addEventListener("click", downloadCustomSubscription);
-el("cf-copy").addEventListener("click", () => { if (!customOutput) { showToast("请先生成定制配置"); return; } copyText(customOutput, `定制 ${customExt === "json" ? "JSON" : "YAML"} 已复制`, "复制失败，请在预览框里手动全选复制"); });
+el("cf-copy").addEventListener("click", () => { if (!customOutput) { showToast("请先生成定制配置"); return; } copyText(customOutput, `定制 ${customLabel} 已复制`, "复制失败，请在预览框里手动全选复制"); });
 function cmpSemver(a, b) {
   const pa = String(a || "").replace(/^v/, "").split(".").map(x => parseInt(x, 10) || 0);
   const pb = String(b || "").replace(/^v/, "").split(".").map(x => parseInt(x, 10) || 0);

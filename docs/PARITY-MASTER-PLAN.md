@@ -1,0 +1,63 @@
+# NodePulse 开源对标总计划与自主执行队列
+
+> 唯一真源：能力覆盖矩阵见 [REFERENCES-PARITY.md](REFERENCES-PARITY.md)，本文件记录已经交付的基线、未完成待办、版本队列与完成判定。每次推进先取本文件第一个未勾选的 P0/P1 项直接开工，完成后更新勾选、版本号、提交与线上验收，再继续下一项。
+
+## 0. 结论
+
+- 13 个参考项目已在功能/交互层面完成吸收；核心能力为参考项目的超集（见覆盖矩阵）。
+- 不照搬 GPL/AGPL 源码；Telegram Bot、Web 管理后台、原生 VPN/TUN、桌面客户端与数据库账户系统属于明确不采纳边界。
+- 当前基线：**v0.16.0**（2026-12-30）；已完成 v0.13.0 至 v0.16.0 四个批次。
+
+## 1. 已交付基线
+
+- [x] v0.13.0：10 平台解锁、下载测速、19 种订阅/数据输出、解锁/速度筛选与 UI 升级
+- [x] v0.14.0：上传测速、SSH 22、EDNS DNS 区域、丢包率、Asia/Fast 订阅、二维码、正则/重命名/排序定制、Android 壳 v0.14.0（分享+固定签名）
+- [x] v0.15.0：Worker `/sub` 按 UA 自动分发、历史回收池（上一轮 80 候选复测）、上传/丢包/SSH/DNS 筛选、4 种分流规则模板、13 占位符重命名、单节点分享二维码、亮/暗主题
+- [x] v0.16.0：节点并排对比（15 项指标，最多 2 个）、定制订阅 11 种导出格式（Clash/sing-box + 9 种 extra）、采集延迟上限筛选
+
+## 2. 自主推进规则
+
+1. 每轮直接取「第 4 节队列」第一个未勾选条目开工，不再等用户回复“继续”。
+2. 每个版本必须满足 Definition of Done（第 5 节）后才能勾选并写执行日志。
+3. 只把能落到代码、测试与线上验收的条目放进队列；明确不做的写入第 6 节边界。
+4. 只有缺少账号、凭据、权限等真实阻塞才请求用户介入。
+
+## 3. 参考项目覆盖矩阵
+
+见 [REFERENCES-PARITY.md](REFERENCES-PARITY.md)（13 个参考项目 × 核心能力 × NodePulse 对应 × 超出项）。
+
+## 4. 待办队列（按优先级顺序）
+
+| ID | 优先级 | 参考来源 | 能力 | 落点 | 验收标准 | 状态 |
+| --- | --- | --- | --- | --- | --- | --- |
+| NP-16-01 | P0 | 本轮增强 | 节点并排对比（15 项指标、最多 2 个、localStorage 保存、可清空） | `site/index.html` | 两张卡加入对比→自动弹窗；桌面/390px 截图正常；清空后无残留 | [x] v0.16.0 |
+| NP-16-02 | P0 | subconverter / Sub-Store | 定制订阅导出 11 种客户端格式（Clash、sing-box、Surge、Surfboard、Quantumult X、Loon、Shadowrocket、Stash、Egern、Xray JSON、URI） | `site/index.html` | 11 种格式生成成功、文件名/扩展名/复制文案正确、Xray JSON 可解析、YAML 可解析 | [x] v0.16.0 |
+| NP-16-03 | P0 | clash-speedtest `--max-latency` | 节点页与定制订阅新增采集延迟上限筛选 | `site/index.html` | 选择 100ms 时卡片全部 ≤100ms；写入 hash 并可恢复 | [x] v0.16.0 |
+| NP-17-01 | P1 | subs-check `keep-days` | 多轮历史回收池（从最近数个历史快照读取掉线节点，按时间/连存/纯净优先，仍受回收上限约束） | `collector/collect.py` + 单测 | 合成 git 历史或快照文件测试通过；单轮 refresh 时长不超 60 分钟；线上验收 | [ ] |
+| NP-17-02 | P1 | 站点增强 | 节点对比可分享链接（`#nodes?cmp=...` 或复制对比摘要） | `site/index.html` | 复制链接可在另一浏览器恢复相同两节点对比 | [ ] |
+| NP-17-03 | P2 | subs-check `shuffle-test-order` | 体检批次可复现打乱（避免相邻来源互相影响），输出仍按延迟排序 | `collector/collect.py` | 单测固定 seed 可复现；线上数据不劣化 | [ ] |
+| NP-17-04 | P2 | Sub-Store 脚本过滤 | 定制订阅支持简单 JS 脚本表达式过滤（受限语法或 RegExp 组合） | `site/index.html` | 示例脚本生效、错误提示清晰、默认不启用 | [ ] |
+| NP-18-01 | P2 | subs-check 通知渠道 | 可选 refresh 摘要 Webhook（环境变量配置，未配置时不发） | `.github/workflows/refresh.yml` / collector | 不配置时零影响；配置测试 Webhook 收到摘要 | [ ] |
+
+## 5. Definition of Done
+
+- 代码落到对应文件，错误场景有提示/降级；
+- collector 单测、ruff、`node --check` 全过；前端改动有本地+线上 Playwright 桌面与 390px 截图检查，0 console 报错、0 横向溢出；
+- 版本号语义化更新；CHANGELOG、README/翻译、能力矩阵同步；
+- 独立 commit 推送 GitHub / Gitee / GitCode 三端；线上检查新版本与快照生效；
+- 更新本文件勾选与执行日志。
+
+## 6. 明确不采纳边界
+
+- Telegram Bot / Web 管理后台 / 数据库账户系统（本站无账户、静态发布、不存访客数据）；
+- 原生 VPN/TUN、分应用代理、桌面托盘、WebDAV 等客户端功能（NodePulse 只做节点观测、体检、订阅生成与轻量 Android WebView 壳）；
+- 复制 GPL/AGPL 源码；整库搬迁参考项目。
+
+## 7. 执行日志
+
+| 日期 | 版本/提交 | 内容 | 验收 |
+| --- | --- | --- | --- |
+| 2026-12-30 | v0.13.0 `c734312` | 第一批对标：10 平台解锁、下载测速、19 输出、UI 升级 | refresh run `52584273761` success，线上 Playwright 通过 |
+| 2026-12-30 | v0.14.0 `0fe84c7` | 上传/SSH22/DNS/丢包、新订阅、QR、正则/重命名/排序、Android v0.14.0 | run `52619791920` success，Android Release v0.14.0 校验通过 |
+| 2026-12-30 | v0.15.0 `5f33513` | `/sub` UA 分发、历史回收池、筛选/规则模板/主题/单节点 QR | run `52648584726` success，alive 268、历史召回 79，线上验收通过 |
+| 2026-12-30 | v0.16.0 | 节点对比、11 种定制导出、采集延迟上限 | 待本版 refresh 后补记 |

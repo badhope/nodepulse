@@ -34,7 +34,7 @@
 | 고속 우선 | `https://nodepulse.badhope.top/clash-fast.yaml` | 다운로드 ≥ 1.5 MB/s |
 | sing-box | `https://nodepulse.badhope.top/singbox.json` | 고정 설정, mixed 인바운드 `127.0.0.1:2080` |
 | 범용 Base64 | `https://nodepulse.badhope.top/v2ray.txt` | v2rayN / Shadowrocket / NekoBox 등 |
-| 스마트 구독 `/sub` | Cloudflare Worker가 User-Agent에 따라 Clash / Surge / Shadowrocket / Stash / Quantumult X / Loon / sing-box / v2rayN / Xray를 자동 반환, `?format=` 지원. 이전 라운드 생존 재검사 풀(최대 80개) 포함. |
+| 스마트 구독 `/sub` | Cloudflare Worker가 User-Agent에 따라 Clash / Surge / Shadowrocket / Stash / Quantumult X / Loon / sing-box / v2rayN / Xray를 자동 반환, `?format=` 지원. 이전 라운드 생존 재검사 풀(최대 80개) 포함. 2개 노드 비교와 11가지 사용자 지정 내보내기 형식도 지원합니다. |
 | Android APK | <https://github.com/badhope/nodepulse/releases/latest/download/nodepulse-android.apk> | 고정 서명 APK, 설치 방법은 사이트의 Android 탭 참고 |
 
 ## 스크린샷

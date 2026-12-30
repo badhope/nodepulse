@@ -1,5 +1,13 @@
 # 更新记录
 
+### v0.16.0 · 2026-12-30
+
+- **节点并排对比**：节点卡与体检弹窗新增「⇄ 对比」按钮，最多同时选 2 个节点，选满自动弹出并排对比弹窗，逐项对照 15 个指标（地区、协议/服务器、采集延迟与 3 次成功数、国内估算、纯净度、下载/上传、丢包率、SSH 22、DNS 解析区域、10 平台解锁、12 项服务连通、连存/历史召回、近 24h 存活、出口 IP、出口 ISP/ASN）；对比选择保存在本机 localStorage，可一键清空，重复点击已选节点可移出。
+- **定制订阅 11 种导出格式**：定制订阅在 Clash / Mihomo YAML 与 sing-box JSON 之外，新增 Surge、Surfboard、Quantumult X、Loon、Shadowrocket、Stash、Egern、Xray JSON、URI 明文链接共 9 种导出，全部在浏览器内由 MIT submorph 引擎转换，沿用同一套地区/协议/门槛/解锁/上传/丢包/SSH/DNS/延迟/正则/重命名模板/分流规则模板筛选；下载扩展名与 MIME、复制文案按格式切换。
+- **采集延迟上限筛选**：节点页与定制订阅新增「采集延迟 ≤ 100/200/300/500ms」筛选，写入可分享 hash 并支持清空/恢复。
+- **文档与总计划**：新增 [docs/PARITY-MASTER-PLAN.md](docs/PARITY-MASTER-PLAN.md) 作为唯一真源计划书（已交付基线 v0.13–v0.16、剩余待办 ID/优先级/落点/验收、自主推进规则、Definition of Done、不采纳边界与执行日志），`README` 与 `docs/REFERENCES-PARITY.md` 同步链接；FAQ 增补节点对比与 11 种定制导出说明。
+- **测试**：本地 Playwright 验证节点对比弹窗（2 列 × 15 行指标）、清空对比、采集延迟筛选 hash、11 种定制格式生成（Xray JSON 可解析、YAML 可解析、各格式扩展名正确）；`node --check`、ruff 与 27 个 collector 单测通过。
+- **线上验收**：待本版 refresh run 完成后补记快照、页面验收与执行日志。
 ### v0.15.0 · 2026-12-30
 
 - **智能订阅入口 `/sub`**：扩展 Cloudflare Worker `nodepulse-scheduler`（新增路由 `nodepulse.badhope.top/sub*`），按客户端 `User-Agent` 自动分发对应订阅：Clash / Mihomo / FlClash / Verge → `clash.yaml`，Surge → `surge.conf`，Surfboard → `surfboard.conf`，Shadowrocket → `shadowrocket.conf`，Stash → `stash.yaml`，Egern → `egern.yaml`，Quantumult X → `quantumultx.conf`，Loon → `loon.conf`，sing-box / Karing / NekoBox → `singbox.json`，Xray → `xray.json`，v2rayN / v2rayNG / NekoRay → `v2ray.txt`；支持 `?format=clash|lite|stable|pure|ai|media|asia|fast|singbox|v2ray|surge|surfboard|quantumultx|loon|shadowrocket|stash|egern|xray|uri` 强制指定，`/sub/formats` 列出格式，浏览器直接打开重定向到订阅页；回源 `nodepulse.pages.dev`，响应带 `X-NodePulse-Format` / `X-NodePulse-File` 与 60 秒边缘缓存。Worker 已部署并实测 6 类 UA + 5 种显式格式均正确。

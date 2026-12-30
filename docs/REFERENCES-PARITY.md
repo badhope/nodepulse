@@ -1,4 +1,4 @@
-# 开源参考项目能力覆盖矩阵（v0.15.0）
+# 开源参考项目能力覆盖矩阵（v0.16.0）
 
 > 目标：参考仓已有的核心能力，NodePulse 要么已经覆盖、要么以更适合本站（无账户、静态发布 + GitHub Actions + Cloudflare）的方式等价实现，并保留/扩大 NodePulse 自有超出项。GPL / AGPL 项目只学习功能设计与接口行为，不复制源码。
 
@@ -7,10 +7,10 @@
 | beck-8/subs-check (GPL-3.0) | 订阅合并/去重、存活检测、测速、流媒体解锁、重命名、格式转换、通知渠道、Web 面板、Cron | 300+ 源合并去重、Mihomo 逐节点探测、严格 3 次延迟、10 平台解锁、下载+上传测速、重命名模板、19 种输出、上一轮存活回收池（最多 80 个重新体检）、Cloudflare Worker Cron 每 30 分钟、Actions 摘要 | 静态页面直接浏览/筛选节点、IP 自检、24h 节点存活与延迟历史、SSH22、EDNS DNS 区域、可分享筛选 hash、QR 码、暗色主题、节点/订阅二维码；通知/Web 管理面板按本站无账户静态定位不适用 |
 | faceair/clash-speedtest (GPL-3.0) | 延迟/丢包、下载/上传速度、解锁过滤、重命名模板、输出文件、Gist/Repo 上传、fast/download/full 模式 | 3 次严格延迟 + 丢包率、单连接 1.5MB 下载 + 512KB 上传、10 平台解锁筛选、模板重命名、19 种输出、上传速度/丢包筛选、分流规则模板、自动发布本站与 GitHub | 每个存活节点 10 平台实际解锁、纯净度/欺诈分、SSH22/DNS 区域、历史趋势、网页筛选与 QR；Gist/Repo 上传由本站自动发布替代 |
 | AirportR/fulltclash (BSD-2-Clause) | Netflix/YouTube/Disney+/Bilibili/OpenAI/Claude/Spotify/TikTok/Wikipedia 解锁、IP 欺诈度、DNS 区域、SSH22、延迟/下载、Telegram 机器人、绘图 | 10 平台实际解锁（另含 Gemini）、Scamalytics 纯净度、EDNS DNS 解析区域、SSH22、3 次延迟、下载+上传速度、Cloudflare Cron | 无需 Telegram/服务器、静态网页 + 多格式订阅 + 历史趋势 + 定制订阅；Telegram 交互/绘图按本站无账户定位不适用 |
-| sub-store-org/Sub-Store (AGPL-3.0) | 多格式解析/输出、过滤/正则、重命名、排序、脚本处理、远程订阅组合 | 19 种输出、浏览器端定制订阅（多选地区/协议/门槛/解锁/上传/丢包/SSH/DNS/包含排除 + 正则模式 + 7 种排序 + 12+ 占位符重命名模板 + 4 种分流规则模板）、固定子集订阅 | 无账户本地生成、预览/下载/复制、QR 码、固定公开订阅与 30 分钟自动刷新 |
+| sub-store-org/Sub-Store (AGPL-3.0) | 多格式解析/输出、过滤/正则、重命名、排序、脚本处理、远程订阅组合 | 19 种固定输出、浏览器端定制订阅可导出 11 种客户端格式（Clash、sing-box、Surge、Surfboard、Quantumult X、Loon、Shadowrocket、Stash、Egern、Xray JSON、URI；多选地区/协议/门槛/解锁/上传/丢包/SSH/DNS/采集延迟/包含排除 + 正则模式 + 7 种排序 + 13 占位符重命名模板 + 4 种分流规则模板）、固定子集订阅 | 无账户本地生成、预览/下载/复制、QR 码、固定公开订阅与 30 分钟自动刷新 |
 | realchendahuang/sub-store-cloudflare (AGPL-3.0) | Workers + D1 后端、订阅转换托管 | 静态 Cloudflare Pages + Worker 定时调度与 `/sub` 按 UA 自动分发 + GitHub Actions 采集；无状态、不存用户数据 | 零后端依赖、无数据库维护、公开节点自动体检与页面 |
 | lemonnova/free-clash-nodes (无 LICENSE，仅参考交互) | Clash/Surge/Shadowrocket/v2rayN 变体、亚洲/高速子集、二维码、分流配置、状态摘要 | `clash-asia.yaml`、`clash-fast.yaml`、`shadowrocket.txt`、`shadowrocket.conf`、`surge.conf`、`v2ray.txt`、订阅与单节点 QR 码、分流规则模板、源/状态摘要 | 19 种格式、10 平台解锁、上传/下载测速、SSH22/DNS、节点历史、IP 自检、定制订阅、安卓客户端；第三方转发地址按本站 CF 直连定位不采用 |
-| MetaCubeX/metacubexd (MIT) | Mihomo 仪表盘：搜索、排序、筛选、延迟测试、主题、连接/日志视图 | 搜索、多选筛选、7 种排序、场景 Top3、延迟/解锁/下载/上传/丢包/SSH/DNS 筛选、节点详情、IP 自检、可分享 hash、亮/暗主题切换 | 无需运行 Mihomo 控制端口；自动采集与体检、订阅生成、历史；实时连接/日志/规则面板不适用（本站不代理流量） |
+| MetaCubeX/metacubexd (MIT) | Mihomo 仪表盘：搜索、排序、筛选、延迟测试、主题、连接/日志视图 | 搜索、多选筛选、7 种排序、场景 Top3、延迟/解锁/下载/上传/丢包/SSH/DNS/采集延迟筛选、节点并排对比（15 项指标）、节点详情、IP 自检、可分享 hash、亮/暗主题切换 | 无需运行 Mihomo 控制端口；自动采集与体检、订阅生成、历史；实时连接/日志/规则面板不适用（本站不代理流量） |
 | MetaCubeX/ClashMetaForAndroid (GPL-3.0) | 安卓客户端、订阅导入、配置管理、VPN 服务 | 轻量 WebView 安卓壳 `v0.14.0`：一键唤起 Clash、系统分享订阅、保存定制配置、返回/离线重试、固定签名升级；网页本身适配手机 | 不申请 VPN/存储权限、不内置代理内核、网页内容自动更新；不复制 GPL 代码 |
 | concord-net/FlClash (GPL-3.0) | Flutter 多端客户端、订阅导入、主题、分应用代理、备份 | 安卓 WebView 壳 + 移动端响应式页面；订阅一键导入、QR 码、系统分享、离线重试 | 不打包代理内核；不复制 GPL 代码 |
 | clash-verge-rev/clash-verge-rev (GPL-3.0) | 桌面配置管理、Merge/Script、可视化规则、TUN、WebDAV | 网页端定制订阅、重命名模板、分流规则模板、固定子集订阅 | 无安装包、跨平台浏览器直接使用；桌面 TUN/WebDAV 属于客户端能力，不适用 |
@@ -23,3 +23,7 @@
 - Telegram Bot、Web 控制面板、通知渠道、用户账户与数据库（本站无账户、静态发布、零持久化访客数据）；
 - 安卓原生 VPN 服务、TUN、分应用代理、桌面托盘（NodePulse 定位是节点观测与订阅站，安卓壳只承载页面与下载）；
 - GPL / AGPL 源码复制或整库搬迁；所有参考项目只做功能/接口层对照，NodePulse 仍为 MIT。
+
+## 总计划与自主队列
+
+剩余待办、版本队列、Definition of Done 与执行日志见 [PARITY-MASTER-PLAN.md](PARITY-MASTER-PLAN.md)。
