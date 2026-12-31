@@ -1,49 +1,17 @@
 # NodePulse 亚洲高速订阅（亚洲节点且下载测速 ≥ 1.5 MB/s）
-# 生成时间: 2026-12-31T20:18:57+08:00
-# 节点: 1 个，覆盖 1 个地区
-# 策略组: PROXY(手动) / AUTO(自动测速) / 各地区分组
-# 来源: 公开订阅源（GitHub + 非 GitHub 网站/每日文章）；公共节点不要登录敏感账号、不要输入密码/验证码/绑卡。
+# 生成时间: 2026-12-31T21:21:47+08:00
+# 当前没有符合条件的节点（0 个）；这是合法的空配置，客户端更新后会拿到最新名单。
 mixed-port: 7890
 allow-lan: false
 bind-address: 127.0.0.1
 mode: rule
 log-level: warning
 ipv6: false
-unified-delay: true
-tcp-concurrent: true
-proxies:
-- name: JP-07
-  cipher: aes-256-gcm
-  password: ZRpgaBeGxtENIXgvhpkZBKz9GnWRS2dYcx9O+a2iwN4=
-  port: 19999
-  server: 136.176.200.18
-  sub_tag: F003-260618
-  type: ss
-  udp: true
+proxies: []
 proxy-groups:
 - name: PROXY
   type: select
   proxies:
-  - AUTO
-  - "\U0001F1EF\U0001F1F5 日本"
   - DIRECT
-- name: AUTO
-  type: url-test
-  url: https://www.gstatic.com/generate_204
-  interval: 300
-  timeout: 5000
-  tolerance: 80
-  proxies:
-  - JP-07
-- name: "\U0001F1EF\U0001F1F5 日本"
-  type: url-test
-  url: https://www.gstatic.com/generate_204
-  interval: 300
-  timeout: 5000
-  tolerance: 80
-  proxies:
-  - JP-07
 rules:
-- DOMAIN-SUFFIX,cn,DIRECT
-- GEOIP,CN,DIRECT
-- MATCH,PROXY
+- MATCH,DIRECT
