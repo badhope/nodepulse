@@ -1,5 +1,13 @@
 # 更新记录
 
+### v0.21.1 · 2026-12-31
+
+- **修复网页源漏采回归（P0，v0.21.0 线上审计发现）**：v0.21.0 拆分 `collector/sources.py` 时漏掉顶层 `SOURCES += load_web_sources()`，导致 `sources_web.json`（8 个手工源）与 `sources_web_auto.json`（9 个自动源）共 17 个网页源未进入采集目录（v0.21.0 线上快照 353 源 = 370 − 17）。已在 `load_web_sources()` 定义后恢复合并，恢复后本地 `SOURCES` 372 项（290 内置 + 65 自动 GitHub + 17 网页，URL 全部唯一），`discover_web.py` 的 `_web` 已知站点去重依据同步恢复；新增回归测试 `test_web_sources_are_merged_into_sources_catalog`（collector 单测 48 → 49）。
+- **新增独立 404 页面**：`site/404.html`（无外部资源、移动端自适应、返回首页入口）；Cloudflare Pages 对不存在路径返回真正的 404 页面，不再回退 `index.html` 200，也不再对已删除旧脚本路径返回 HTML/历史 JS。
+- **版本与文档**：`collector/version.py` → `v0.21.1`；新增 `docs/AUDIT-v0.21.1.md`；`docs/PARITY-MASTER-PLAN.md` 新增并勾选 NP-21-05、执行日志补记；`docs/REFERENCES-PARITY.md` 与 v0.21.0 审计文档同步补记该回归及修复；v0.21.0 的 8 模块页面、资源版本化、`/assets/*` 缓存规则、12 定制格式/6 规则模板全部沿用。
+- **本地验收**：49 个 collector 单测全部通过；`ruff check collector/` 通过；仓库快照 `selfcheck OK 22/22`；真实抓取 `web/v2rayfree.cc` 返回 60 行（ok=true，yaml）。
+- **线上验收**：refresh run `52892509500` success（2026-12-31 11:15→12:00 CST，refresh 43m15s + cloudflare 21s），bot `59e1c67`，Cloudflare Pages 部署 `461e6290`；快照 v0.21.1 / `2026-12-31T11:59:49+08:00`：**372/372 源全部 ok（17/17 网页源恢复）**、collected 200,986、alive 263、stable 174、history 48（new 89 / dropped 100）；quality checked 262、avg_purity 67（A125/B23/C43/D71）、mismatch 83、avg_est_cn_ms 232；speed 255（avg 2630 / max 11114 KB/s）、upload 244（avg 926 / max 7836 KB/s）、ssh22 64/262、dns 255（mismatch 73）、avg_loss 1%、revived 78；解锁 ChatGPT 251（full 244）、Claude 247、Gemini 221、YouTube 179、Netflix 246、Disney+ 231、Spotify 148、TikTok 61、Wikipedia 15、Bilibili 6。CI 日志 `singbox.json (262 nodes / 55 regions / skipped 1)`、`selfcheck: OK 22/22 outputs | ...` 与独立门禁 `selfcheck: OK 22/22 outputs validated`；线上下载全站复跑自检仍 `OK 22/22`；`/sub/formats` 21 项、`shadowrocket-txt` / `asia-fast` / `singbox` 端点 200；`/definitely-missing-np211` 返回 404 独立页面、旧 `/assets/nodepulse.js?cb=np211` 返回 404；线上 Playwright 1440×1000 与 390×844 全 8 视图 0 报错/0 >=400 请求/0 横向溢出，页脚与快照 v0.21.1，12 计数一致，12 格式/6 模板，默认 Clash 60 节点/8 地区/23.6 KB，v2ray + media-only 60 节点/8 地区/18.5 KB（18,901 字符）无注释头。三端 main 同步。
+
 ### v0.21.0 · 2026-12-31
 
 - **页面脚本模块化 + 资源版本化（NP-21-01）**：`site/assets/nodepulse.js`（2528 行）按职责拆为 8 个按顺序加载的 classic 模块：`nodepulse-core.js` / `overview` / `nodes` / `node` / `ip` / `status` / `custom` / `shell`，旧单文件删除；`collector/snapshot.py` 新增 `stamp_asset_versions()`，`inject_snapshot()` 每次自动把页面 `assets/*` 引用重写为 `?v=<快照版本>` 并同步页脚 `#footer-version`；`selfcheck.py` 校验每个本地资源存在且版本查询串与 `data.json` 一致（新增无版本/错版本失败用例）。

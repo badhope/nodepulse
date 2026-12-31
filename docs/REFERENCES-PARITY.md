@@ -1,4 +1,4 @@
-# 开源参考项目能力覆盖矩阵（v0.21.0）
+# 开源参考项目能力覆盖矩阵（v0.21.1）
 
 > 目标：参考仓已有的核心能力，NodePulse 要么已经覆盖、要么以更适合本站（无账户、静态发布 + GitHub Actions + Cloudflare）的方式等价实现，并保留/扩大 NodePulse 自有超出项。GPL / AGPL 项目只学习功能设计与接口行为，不复制源码。
 
@@ -19,6 +19,8 @@
 | lonelam/subconverter-rs (GPL-3.0) | Rust/WASM 订阅转换 | 采用同类 MIT 引擎 submorph 0.1.2（本地 WASM，前端按需加载） | 无 GPL 依赖；输出与 UI 一体化 |
 
 > v0.19.0 审计修正：固定订阅的 7 个配置类格式（Surge / Surfboard / Quantumult X / Loon / Shadowrocket / Stash / Egern）改为从完整 Clash 配置（含 PROXY/AUTO/地区策略组与 CN 直连→PROXY 规则）转换，不再输出空策略组或 `FINAL,DIRECT`；Xray 输出带 `AUTO` 负载均衡与 `DOMAIN,cn→DIRECT` 路由；`uri.txt` 保持纯分享链接。审计细节见 [AUDIT-v0.19.0.md](AUDIT-v0.19.0.md)。
+>
+> v0.21.1 回归修复：v0.21.0 拆分 `collector/sources.py` 时漏掉顶层 `SOURCES += load_web_sources()`，17 个手工/自动网页源未进入采集；已恢复合并并补回归测试（49 单测），源目录恢复 372 项（290 内置 + 65 自动 GitHub + 17 网页），并新增 `site/404.html` 让缺失路径返回真正的 404。线上刷新与最终数据见 [AUDIT-v0.21.1.md](AUDIT-v0.21.1.md)。
 >
 > v0.21.0 收口：页面脚本拆为 8 个按依赖顺序加载的 classic 模块并删除旧单文件，`index.html` 引用与页脚版本由注入阶段自动打 `?v=<快照版本>`；自检门禁新增本地资源版本查询串校验与缺失/过期失败用例；Cloudflare zone Cache Rule 纳入 `nodepulse.badhope.top/assets/*`，自定义域实测改为 60s+SWR（不再继承 4 小时静态资源 TTL）。`collector/collect.py` 二次模块化为 `regions / sources / normalize / probes / quality / history / snapshot` 七个职责模块并保留兼容门面；定制订阅新增 Base64 分享链接导出（共 12 格式）与仅流媒体/仅社交通信模板（共 6 模板），修复 URI/Base64 定制输出被注释头破坏的兼容性问题。详见 [AUDIT-v0.21.0.md](AUDIT-v0.21.0.md)。
 >
