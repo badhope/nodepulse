@@ -76,4 +76,15 @@
 - 本次不新增外部服务/账号依赖；新增依赖仅 `tldextract`（Python 包，内置 PSL 快照，不联网更新）。
 - 未引入参考项目里的 GPL/AGPL 代码；直接替换仅限已依赖的 `requests` 与 MIT 许可的 `tldextract`。
 - 静态扫描仍保留的 bandit Low 项为显式 `try/except pass`（网络探测容错）、`0.0.0.0` 本地测试绑定、`random` 探测顺序打乱等有意设计，不构成线上漏洞。
-- 全量刷新与线上验收结果见下一节（刷新后补记）。
+- 全量刷新与线上验收结果见下一节。
+
+## 6. 线上验收与三端同步
+
+- **刷新与部署**：刷新前先取消被 cron 触发、仍在运行旧 v0.21.1 代码的 run `52913381885`；push 触发 refresh run [`52918949903`](https://github.com/badhope/nodepulse/actions/runs/52918949903) **success**（2026-12-31 14:51→15:32 CST，refresh job 39m40s + cloudflare job 20s）。刷新 bot 提交 `00b2312`（三端 main 同步）；Cloudflare Pages 自动部署成功。
+- **CI 门禁**：日志确认 `Ran 66 tests in 0.889s / OK`、`singbox.json (265 nodes / 57 regions / skipped 3)`、`selfcheck: OK 22/22 outputs | ...`，独立门禁步骤 `selfcheck: OK 22/22 outputs validated`；Webhook 未配置按预期跳过。
+- **线上快照**：`data.json` 版本 `v0.22.0` / `2026-12-31T15:31:15+08:00`；**372/372 源全部 ok（17/17 网页源）**、collected 202,650、alive 268、stable 159、history 48（本轮 new 109 / dropped 113）；quality checked/graded 268、avg_purity 58（A89/B33/C38/D108）、mismatch 73、avg_est_cn_ms 247；下载测速 266（avg 2,135 / max 10,427 KB/s）、上传 254（avg 929 KB/s）、SSH22 44/268、DNS 261（mismatch 39）、avg_loss 1%、历史召回 78。解锁：ChatGPT 262（full 258）、Claude 260、Gemini 237、YouTube 160、Netflix 259、Disney+ 247、Spotify 142、TikTok 56、Wikipedia 7、Bilibili 5。
+- **线上产物真实计数**（`count + skipped == total == alive`）：clash 268、lite 30、stable 159、pure 122、ai 235、media 23、asia 14、fast 103、asia-fast 3、surge 268、surfboard 264、quantumultx 261、loon 268、shadowrocket.conf 267、stash 268、egern 265、xray 261、uri 268、v2ray 244、shadowrocket.txt 244、singbox 265、proxies 268。把线上 `data.json`、首页、9 个本地引用资源与 22 个产物下载到 `/tmp/np22-live-site` 后复跑 `collector/selfcheck.py` 仍为 `OK 22/22 outputs validated`。
+- **线上页面与资源**：首页 8 个脚本 + 样式引用全部为 `assets/nodepulse-*.js?v=v0.22.0` / `assets/nodepulse.css?v=v0.22.0`，无旧 `nodepulse.js`；`Cache-Control: public, max-age=60, stale-while-revalidate=300`；页脚与内嵌快照均为 `v0.22.0`。
+- **Worker / 404**：`/sub/formats` 返回 21 项；`/sub?format=shadowrocket-txt` 200（`shadowrocket.txt`，74,844 B）、`?format=asia-fast` 200（`clash-asia-fast.yaml`，2,189 B）、`?format=singbox` 200（`singbox.json`，116,469 B）；`/definitely-missing-np220` 返回 404 独立页面。
+- **线上 Playwright（1440×1000 与 390×844，`ignore_https_errors=True`，带 `?ts=` 绕过 HTML 边缘缓存）**：8 视图全部切换，0 console/page error、0 个 >=400 请求、无横向溢出；桌面验证场景切换清空 `fav/estmax`、对比弹窗关闭后 `cmp=` 从 hash 移除且切视图返回不复开、节点详情离开视图自动关闭、`reload` 刷新、定制区 12 格式 / 6 模板且 alive 268；手机 390px 全 8 视图无报错/无溢出。截图：`/tmp/np22_shots/live_desktop_subscribe.png`、`/tmp/np22_shots/live_mobile_subscribe.png`。
+- **三端同步**：代码 `51837eb`、刷新 bot `00b2312` 与本文档提交在 GitHub / Gitee / GitCode 的 `main` 对齐。

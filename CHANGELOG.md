@@ -7,7 +7,8 @@
 - **前端全模块加固**：`nodepulse-core.js` 新增 `normalizeSnapshot()` 统一补齐残缺快照（缺 `history/quality/...` 不再崩）；修复场景切换漏清 `minEst/minSpeed/activeUnlock/favOnly`、复制节点名未走 Android 兼容 `copyText()`、对比弹窗在普通筛选 hash 下反复自动弹出、非法时间 `NaN`、IP 自检 WebRTC 异步竞态、QR 加载重试、`cf-limit` 越界、详情/卡片字段空值崩溃、纯度条宽度越界等；`status.js` 补齐 `clash-ai.yaml` / `clash-media.yaml` fallback 计数与页脚版本兜底。
 - **其他修复**：`sources.resolve_web_source` 返回类型注解修正、Retry 补 429；`discover_web` 用 `hostname` 替代 `netloc`、候选 seen 顺序修正；`discover.py` 去全局；`selfcheck` 资源正则支持单引号；`outputs` v2ray 计数元数据缺失时解码兜底；`submorph_client` 管道空值保护；`.gitignore` 补齐 Python 工具缓存目录。
 - **测试与静态检查**：新增 `collector/tests/test_audit_v022.py`（17 测试 / 32 subtests），collector 测试 49 → **66**；`ruff check`、`mypy`（16 文件 0 error）、`compileall`、8 个前端 `node --check`、Worker 5 测试、`selfcheck OK 22/22` 全通过；本地 Playwright 正常快照与 `{}`/缺字段快照全 8 视图 0 报错，交互回归通过。
-- **文档**：新增 `docs/AUDIT-v0.22.0.md`，同步 `docs/PARITY-MASTER-PLAN.md`、`docs/REFERENCES-PARITY.md`；线上刷新与最终验收见审计文档。
+- **线上验收**：refresh run `52918949903` success（2026-12-31 14:51→15:32 CST，refresh 39m40s + CF deploy 20s），bot `00b2312`；快照 v0.22.0 / `2026-12-31T15:31:15+08:00`：372/372 源 ok（17 网页源）、collected 202,650、alive 268、stable 159；CI 与线上下载复跑 `selfcheck OK 22/22`；线上 Playwright 桌面+390px 全 8 视图 0 报错/0 溢出，场景清筛选、对比弹窗关闭不复开、详情离开自动关闭、12 格式/6 模板校验通过；三端 main 同步。
+- **文档**：新增 `docs/AUDIT-v0.22.0.md`，同步 `docs/PARITY-MASTER-PLAN.md`、`docs/REFERENCES-PARITY.md`。
 
 ### v0.21.1 · 2026-12-31
 
