@@ -1,5 +1,5 @@
 # NodePulse 亚洲订阅（香港 / 台湾 / 日本 / 韩国 / 新加坡 / 澳门）
-# 生成时间: 2026-12-31T22:09:16+08:00
+# 生成时间: 2026-12-31T23:18:37+08:00
 # 节点: 11 个，覆盖 5 个地区
 # 策略组: PROXY(手动) / AUTO(自动测速) / 各地区分组
 # 来源: 公开订阅源（GitHub + 非 GitHub 网站/每日文章）；公共节点不要登录敏感账号、不要输入密码/验证码/绑卡。
@@ -31,33 +31,30 @@ proxies:
   tls: true
   servername: xmfhlpy.com
   skip-cert-verify: true
-- name: JP-01
+- name: JP-02
   type: vmess
   server: 136.176.200.6
   port: 11371
   uuid: 5c040f1d-45db-43bd-8d46-e4950e433735
   alterId: 0
   cipher: auto
+  udp: true
   tls: true
-  servername: ''
   skip-cert-verify: true
-- client-fingerprint: random
-  flow: xtls-rprx-vision
-  name: JP-02
-  network: tcp
+  servername: None
+- name: JP-01
+  server: 136.176.200.7
   port: 52014
+  udp: true
+  type: vless
+  uuid: 652c1a22-1b2a-42f0-8b01-16de5ca99da3
+  flow: xtls-rprx-vision
+  tls: true
   reality-opts:
     public-key: JUkCK2CiHZ92Em3r49FEwQ8HXflDOnPXYWnrSmDG22s
     short-id: d4b7e8c1a9f2b3e5
-  server: 136.176.200.7
-  sub_tag: A004-260618
-  tls: true
-  type: vless
-  udp: true
-  uuid: 652c1a22-1b2a-42f0-8b01-16de5ca99da3
-  xudp: true
-  packet-encoding: xudp
   servername: cloudflare.com
+  client-fingerprint: random
 - name: JP-03
   type: vless
   server: 177.3.88.104
@@ -85,34 +82,55 @@ proxies:
     support-x25519mlkem768: true
   client-fingerprint: chrome
   network: tcp
+- name: SG-01
+  type: vmess
+  server: 95.134.118.17
+  port: 1270
+  uuid: 5c040f1d-45db-43bd-8d46-e4950e433735
+  alterId: 0
+  cipher: auto
+  tls: true
+  servername: xmfhlpy.com
+- name: SG-02
+  type: vmess
+  server: 155.117.215.15
+  port: 11371
+  uuid: 5c040f1d-45db-43bd-8d46-e4950e433735
+  alterId: 0
+  cipher: auto
+  udp: true
+  tls: true
+  skip-cert-verify: true
+  servername: ''
 - name: TW-02
-  server: 1.165.0.22
+  server: 130.94.36.68
   port: 443
   type: vless
-  uuid: 6fd67056-b936-4e7c-bf43-fc4b69c965d8
+  uuid: 1e95ba10-cae4-4ecc-b8c9-f170fb71e401
   udp: true
   tls: true
   flow: xtls-rprx-vision
-  servername: fastcdn.hoyoverse.com
+  servername: www.ubuntu.com
   reality-opts:
-    public-key: zgkTzXOw0NXuaQVKrsWDyMf63cnJ8vuXSctDRDWIYxg
-    short-id: 586d97f1697041
+    public-key: G45q_rRSLtVkkIbM8Uvgrzd1P0-vctdMIXH_--H93hs
+    short-id: 5d8f27f6f68c50ed
     support-x25519mlkem768: true
   client-fingerprint: chrome
   network: tcp
-- name: HK-01
-  server: hk3n.wxgqlfx.vip
-  port: 35193
-  udp: true
+- client-fingerprint: chrome
+  network: ws
+  port: 48826
+  server: 202.85.53.7
+  servername: 202.85.53.7
+  tls: false
   type: vless
-  uuid: 35cbae61-ee10-4cb9-abb8-4950b35e9851
-  flow: xtls-rprx-vision
-  tls: true
-  reality-opts:
-    public-key: d_pn_DMaIxhCkNh80h0Mc7nP94hrlN--I8liOIREDxE
-    short-id: e8daed2d
-  servername: www.apple.com
-  client-fingerprint: chrome
+  udp: true
+  uuid: c190fa36-269d-4de8-9a34-79125242f061
+  ws-opts:
+    headers:
+      Host: 202.85.53.7
+    path: /?ed=2560
+  name: HK-02
 - name: KR-01
   type: vless
   server: 141.164.34.105
@@ -126,32 +144,6 @@ proxies:
   reality-opts:
     public-key: JUkCK2CiHZ92Em3r49FEwQ8HXflDOnPXYWnrSmDG22s
     short-id: d4b7e8c1a9f2b3e5
-- name: SG-01
-  type: vmess
-  server: 147.136.86.8
-  port: 1270
-  uuid: 5c040f1d-45db-43bd-8d46-e4950e433735
-  alterId: 0
-  cipher: auto
-  network: tcp
-  tls: true
-  servername: xmfhlpy.com
-  skip-cert-verify: false
-  client-fingerprint: chrome
-  alpn:
-  - h2
-  - http/1.1
-- name: SG-02
-  server: 87.229.48.8
-  port: 1270
-  udp: true
-  type: vmess
-  uuid: 5c040f1d-45db-43bd-8d46-e4950e433735
-  alterId: 0
-  cipher: auto
-  tls: true
-  servername: xmfhlpy.com
-  skip-cert-verify: false
 proxy-groups:
 - name: PROXY
   type: select
@@ -172,15 +164,15 @@ proxy-groups:
   proxies:
   - JP-04
   - JP-05
-  - JP-01
   - JP-02
+  - JP-01
   - JP-03
   - TW-01
-  - TW-02
-  - HK-01
-  - KR-01
   - SG-01
   - SG-02
+  - TW-02
+  - HK-02
+  - KR-01
 - name: "\U0001F1ED\U0001F1F0 香港"
   type: url-test
   url: https://www.gstatic.com/generate_204
@@ -188,7 +180,7 @@ proxy-groups:
   timeout: 5000
   tolerance: 80
   proxies:
-  - HK-01
+  - HK-02
 - name: "\U0001F1F9\U0001F1FC 台湾"
   type: url-test
   url: https://www.gstatic.com/generate_204
@@ -207,8 +199,8 @@ proxy-groups:
   proxies:
   - JP-04
   - JP-05
-  - JP-01
   - JP-02
+  - JP-01
   - JP-03
 - name: "\U0001F1F8\U0001F1EC 新加坡"
   type: url-test
