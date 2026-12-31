@@ -1,6 +1,6 @@
 # NodePulse 流媒体全通订阅（Netflix + Disney+ 全解锁 + YouTube + TikTok 可用）
-# 生成时间: 2027-01-01T00:20:00+08:00
-# 节点: 22 个，覆盖 11 个地区
+# 生成时间: 2027-01-01T01:22:04+08:00
+# 节点: 22 个，覆盖 12 个地区
 # 策略组: PROXY(手动) / AUTO(自动测速) / 各地区分组
 # 来源: 公开订阅源（GitHub + 非 GitHub 网站/每日文章）；公共节点不要登录敏感账号、不要输入密码/验证码/绑卡。
 mixed-port: 7890
@@ -12,78 +12,39 @@ ipv6: false
 unified-delay: true
 tcp-concurrent: true
 proxies:
-- name: US-19
-  type: vless
-  server: 50.3.39.34
-  port: 52014
-  uuid: 652c1a22-1b2a-42f0-8b01-16de5ca99da3
-  flow: xtls-rprx-vision
-  packet-encoding: xudp
-  tls: true
-  servername: cloudflare.com
-  client-fingerprint: random
-  reality-opts:
-    public-key: JUkCK2CiHZ92Em3r49FEwQ8HXflDOnPXYWnrSmDG22s
-    short-id: d4b7e8c1a9f2b3e5
-- name: US-30
-  password: ''
+- name: US-04
+  type: hysteria2
+  server: 129.153.202.120
   port: 443
-  server: 172.64.69.89
+  password: 7afc60e328294e377a62701d4678e4d0
+  sni: maps.google.com
   skip-cert-verify: true
-  sub_tag: K001-260618
+- name: US-20
+  type: vmess
+  server: 45.86.48.15
+  port: 11371
+  uuid: 5c040f1d-45db-43bd-8d46-e4950e433735
+  cipher: auto
+  alterId: 0
   tls: true
-  type: http
-  username: ''
+  servername: xmfhlpy.com
+  skip-cert-verify: true
+  network: tcp
   udp: true
 - name: US-18
-  type: vmess
-  server: 50.3.39.33
-  port: 11371
+  cipher: aes-256-gcm
+  password: ZRpgaBeGxtENIXgvhpkZBKz9GnWRS2dYcx9O+a2iwN4=
+  port: 19999
+  server: 45.86.48.18
+  sub_tag: A004-260618
+  type: ss
   udp: true
-  uuid: 5c040f1d-45db-43bd-8d46-e4950e433735
-  alterId: 0
-  cipher: auto
-  tls: true
-  servername: xmfhlpy.com
-  skip-cert-verify: true
-- alterId: 0
-  cipher: auto
-  name: US-20
-  network: tcp
-  port: 11371
-  server: 45.86.48.15
-  servername: xmfhlpy.com
-  skip-cert-verify: false
-  tls: true
-  type: vmess
-  udp: true
-  uuid: 5c040f1d-45db-43bd-8d46-e4950e433735
-- name: US-13
-  type: vless
-  server: 45.86.48.16
-  port: 52014
-  uuid: 652c1a22-1b2a-42f0-8b01-16de5ca99da3
-  flow: xtls-rprx-vision
-  tls: true
-  servername: cloudflare.com
-  client-fingerprint: firefox
-  reality-opts:
-    public-key: JUkCK2CiHZ92Em3r49FEwQ8HXflDOnPXYWnrSmDG22s
-    short-id: d4b7e8c1a9f2b3e5
-- name: US-22
+- name: US-21
   type: ss
   server: 67.220.73.27
   port: 19999
   cipher: aes-256-gcm
   password: ZRpgaBeGxtENIXgvhpkZBKz9GnWRS2dYcx9O+a2iwN4=
-  udp: true
-- name: US-29
-  cipher: aes-256-gcm
-  password: ZRpgaBeGxtENIXgvhpkZBKz9GnWRS2dYcx9O+a2iwN4=
-  port: 19999
-  server: 67.220.73.139
-  sub_tag: A004-260618
-  type: ss
   udp: true
 - name: US-24
   cipher: aes-256-gcm
@@ -93,48 +54,117 @@ proxies:
   sub_tag: A004-260618
   type: ss
   udp: true
-- name: CA-25
-  server: 178.93.212.162
+- name: US-29
+  cipher: aes-256-gcm
+  password: ZRpgaBeGxtENIXgvhpkZBKz9GnWRS2dYcx9O+a2iwN4=
+  port: 19999
+  server: 67.220.73.139
+  sub_tag: A004-260618
   type: ss
-  country: "\U0001F1FA\U0001F1E6UA"
+  udp: true
+- name: CA-09
+  type: vless
+  server: 178.93.212.133
+  port: 52014
+  uuid: 652c1a22-1b2a-42f0-8b01-16de5ca99da3
+  udp: true
+  flow: xtls-rprx-vision
+  tls: true
+  servername: cloudflare.com
+  client-fingerprint: random
+  reality-opts:
+    public-key: JUkCK2CiHZ92Em3r49FEwQ8HXflDOnPXYWnrSmDG22s
+    short-id: d4b7e8c1a9f2b3e5
+- name: CA-38
+  type: hysteria2
+  server: 66.70.179.198
+  port: 8444
+  password: capadm0121188a:7GwCxrA3X6hhmf5ivbcHqNUl
+  obfs: salamander
+  obfs-password: KCxd7iT2uwrrWvLM
+  sni: vpn.local
+  skip-cert-verify: true
+- name: JP-18
+  server: 149.88.103.207
+  type: ss
+  country: "\U0001F1EE\U0001F1F1 IL"
   port: 19999
   password: ZRpgaBeGxtENIXgvhpkZBKz9GnWRS2dYcx9O+a2iwN4=
   cipher: aes-256-gcm
-- name: CA-37
-  server: 209.200.246.148
-  port: 443
+- name: CL-03
+  type: ss
+  server: 207.210.103.18
+  port: 19999
+  cipher: aes-256-gcm
+  password: ZRpgaBeGxtENIXgvhpkZBKz9GnWRS2dYcx9O+a2iwN4=
+  udp: true
+- name: CH-02
+  server: 82.153.233.79
+  port: 52014
   udp: true
   type: vless
-  uuid: ca52e2b6-fb9f-4dac-b6dc-49da9923f251
+  uuid: 652c1a22-1b2a-42f0-8b01-16de5ca99da3
   flow: xtls-rprx-vision
   tls: true
   reality-opts:
-    public-key: uTmb-ytXsx8p0fkBz7A76SHpWk7_oVutIA4LGTE8BQk
-    short-id: f98843107912e782
-  servername: www.cloudflare.com
-  client-fingerprint: firefox
-- name: AU-01
-  type: vmess
-  server: 158.173.18.8
-  port: 1270
-  uuid: 5c040f1d-45db-43bd-8d46-e4950e433735
-  alterId: 0
-  cipher: auto
+    public-key: JUkCK2CiHZ92Em3r49FEwQ8HXflDOnPXYWnrSmDG22s
+    short-id: d4b7e8c1a9f2b3e5
+  servername: cloudflare.com
+  client-fingerprint: random
+- name: SE-01
+  server: 144.31.179.119
+  port: 443
+  type: vless
+  uuid: f1922178-9f16-4084-ba86-a4c36831e439
   udp: true
   tls: true
-  skip-cert-verify: true
-  servername: ''
-- name: CH-02
-  server: 82.153.233.42
+  flow: xtls-rprx-vision
+  servername: api.orechkin.store
+  reality-opts:
+    public-key: Zrh8lk7L4wkWip7j92LIEjnymNQJpyolDl_9-CqPtUk
+    short-id: a010989006a71b7d
+  client-fingerprint: chrome
+  network: tcp
+- alterId: 0
+  cipher: auto
+  name: DK-02
+  network: tcp
   port: 11371
-  udp: true
+  server: 31.77.118.6
+  servername: xmfhlpy.com
+  skip-cert-verify: true
+  tls: true
   type: vmess
+  udp: true
   uuid: 5c040f1d-45db-43bd-8d46-e4950e433735
+- name: FI-01
+  type: vmess
+  server: 185.212.149.7
+  port: 52080
+  uuid: ec3c8b97-f308-4fee-aa16-95e2c7595acd
   alterId: 0
   cipher: auto
+  network: http
+  http-opts:
+    path:
+    - /3x
+    headers:
+      Host:
+      - down-cdn.dingtalk.com
+- name: FI-02
+  server: 77.83.247.149
+  port: 443
+  type: vless
+  uuid: 22ddd10f-c3c9-5f31-a315-1b8928b4a38c
+  udp: true
   tls: true
-  servername: xmfhlpy.com
-  skip-cert-verify: false
+  flow: xtls-rprx-vision
+  servername: www.cloudflare.com
+  reality-opts:
+    public-key: RBmcBDC4gj5zS6ow-9FruHxjNWY1oGDymnROUusT_AA
+    short-id: 1b430b2d
+  client-fingerprint: chrome
+  network: tcp
 - name: SE-03
   type: vless
   server: 138.124.86.230
@@ -150,18 +180,6 @@ proxies:
   alpn:
   - h2
   - http/1.1
-- alterId: 0
-  cipher: auto
-  name: DK-02
-  network: tcp
-  port: 11371
-  server: 31.77.118.6
-  servername: xmfhlpy.com
-  skip-cert-verify: true
-  tls: true
-  type: vmess
-  udp: true
-  uuid: 5c040f1d-45db-43bd-8d46-e4950e433735
 - port: 443
   server: fan.240104.xyz
   skip-cert-verify: true
@@ -183,28 +201,6 @@ proxies:
       asn: AS10753
     is_residential: false
   client-fingerprint: chrome
-- name: PE-03
-  cipher: aes-256-gcm
-  password: ZRpgaBeGxtENIXgvhpkZBKz9GnWRS2dYcx9O+a2iwN4=
-  port: 19999
-  server: 79.127.176.65
-  sub_tag: A004-260618
-  type: ss
-  udp: true
-- client-fingerprint: chrome
-  network: ws
-  port: 48826
-  server: 202.85.53.7
-  servername: 202.85.53.7
-  tls: false
-  type: vless
-  udp: true
-  uuid: c190fa36-269d-4de8-9a34-79125242f061
-  ws-opts:
-    headers:
-      Host: 202.85.53.7
-    path: /?ed=2560
-  name: HK-02
 - name: GR-01
   type: vless
   server: 85.90.197.220
@@ -218,7 +214,7 @@ proxies:
   reality-opts:
     public-key: biNcdU5mywtNw-KyPpLHindBxdEyAolT1WJ26N0b7y4
     short-id: 94acb54627612d43
-- name: RO-01
+- name: RO-05
   type: vmess
   server: 172.111.130.6
   port: 11371
@@ -227,22 +223,18 @@ proxies:
   cipher: auto
   tls: true
   servername: xmfhlpy.com
-- name: GR-02
-  server: 217.12.194.217
-  port: 443
-  type: vless
-  uuid: b15a7cb2-c3eb-4334-8050-f08e7c5dc4a5
+- name: RO-02
+  type: vmess
+  server: 172.111.130.15
+  port: 11371
+  uuid: 5c040f1d-45db-43bd-8d46-e4950e433735
+  alterId: 0
+  cipher: auto
   udp: true
   tls: true
-  flow: xtls-rprx-vision
-  servername: www.ubuntu.com
-  reality-opts:
-    public-key: vZO734nnntJznVMUaKMXOVWp5g7MMb2qAX0HSSYlZxg
-    short-id: f4f407b71158930d
-    support-x25519mlkem768: true
-  client-fingerprint: chrome
-  network: tcp
-- name: RO-02
+  skip-cert-verify: true
+  servername: None
+- name: RO-04
   server: 172.111.130.8
   port: 1270
   type: vmess
@@ -253,34 +245,36 @@ proxies:
   tls: true
   servername: xmfhlpy.com
   network: tcp
-- name: RU-01
+- name: ZA-02
   type: vless
-  server: russia-tcp.h1.vpnprime.ru
-  port: 443
-  uuid: 70dbe40d-1974-49ab-a293-cf6063298321
+  server: 102.209.116.7
+  port: 52014
+  uuid: 652c1a22-1b2a-42f0-8b01-16de5ca99da3
+  udp: true
+  flow: xtls-rprx-vision
   tls: true
-  servername: 90ac46t.msk1.safetunn.shop
-  skip-cert-verify: false
-  client-fingerprint: firefox
+  servername: cloudflare.com
+  client-fingerprint: random
   reality-opts:
-    public-key: Xvy11cxX-uOLKEGpc7l-UMGuyNDPqh7xfknjsurMs24
-    short-id: ec25ece1e3a2ca63
+    public-key: JUkCK2CiHZ92Em3r49FEwQ8HXflDOnPXYWnrSmDG22s
+    short-id: d4b7e8c1a9f2b3e5
 proxy-groups:
 - name: PROXY
   type: select
   proxies:
   - AUTO
   - "\U0001F1ED\U0001F1F0 香港"
+  - "\U0001F1EF\U0001F1F5 日本"
   - "\U0001F1FA\U0001F1F8 美国"
   - "\U0001F1E8\U0001F1E6 加拿大"
-  - "\U0001F1E6\U0001F1FA 澳大利亚"
-  - "\U0001F1F7\U0001F1FA 俄罗斯"
   - "\U0001F1F8\U0001F1EA 瑞典"
   - "\U0001F1E8\U0001F1ED 瑞士"
-  - "\U0001F1EC\U0001F1F7 希腊"
+  - "\U0001F1EB\U0001F1EE 芬兰"
   - "\U0001F1F7\U0001F1F4 罗马尼亚"
+  - "\U0001F1E8\U0001F1F1 智利"
   - "\U0001F1E9\U0001F1F0 丹麦"
-  - "\U0001F1F5\U0001F1EA 秘鲁"
+  - "\U0001F1EC\U0001F1F7 希腊"
+  - "\U0001F1FF\U0001F1E6 南非"
   - DIRECT
 - name: AUTO
   type: url-test
@@ -289,28 +283,28 @@ proxy-groups:
   timeout: 5000
   tolerance: 80
   proxies:
-  - US-19
-  - US-30
-  - US-18
+  - US-04
   - US-20
-  - US-13
-  - US-22
-  - US-29
+  - US-18
+  - US-21
   - US-24
-  - CA-25
-  - CA-37
-  - AU-01
+  - US-29
+  - CA-09
+  - CA-38
+  - JP-18
+  - CL-03
   - CH-02
-  - SE-03
+  - SE-01
   - DK-02
+  - FI-01
+  - FI-02
+  - SE-03
   - HK-01
-  - PE-03
-  - HK-02
   - GR-01
-  - RO-01
-  - GR-02
+  - RO-05
   - RO-02
-  - RU-01
+  - RO-04
+  - ZA-02
 - name: "\U0001F1ED\U0001F1F0 香港"
   type: url-test
   url: https://www.gstatic.com/generate_204
@@ -319,7 +313,14 @@ proxy-groups:
   tolerance: 80
   proxies:
   - HK-01
-  - HK-02
+- name: "\U0001F1EF\U0001F1F5 日本"
+  type: url-test
+  url: https://www.gstatic.com/generate_204
+  interval: 300
+  timeout: 5000
+  tolerance: 80
+  proxies:
+  - JP-18
 - name: "\U0001F1FA\U0001F1F8 美国"
   type: url-test
   url: https://www.gstatic.com/generate_204
@@ -327,14 +328,12 @@ proxy-groups:
   timeout: 5000
   tolerance: 80
   proxies:
-  - US-19
-  - US-30
-  - US-18
+  - US-04
   - US-20
-  - US-13
-  - US-22
-  - US-29
+  - US-18
+  - US-21
   - US-24
+  - US-29
 - name: "\U0001F1E8\U0001F1E6 加拿大"
   type: url-test
   url: https://www.gstatic.com/generate_204
@@ -342,24 +341,8 @@ proxy-groups:
   timeout: 5000
   tolerance: 80
   proxies:
-  - CA-25
-  - CA-37
-- name: "\U0001F1E6\U0001F1FA 澳大利亚"
-  type: url-test
-  url: https://www.gstatic.com/generate_204
-  interval: 300
-  timeout: 5000
-  tolerance: 80
-  proxies:
-  - AU-01
-- name: "\U0001F1F7\U0001F1FA 俄罗斯"
-  type: url-test
-  url: https://www.gstatic.com/generate_204
-  interval: 300
-  timeout: 5000
-  tolerance: 80
-  proxies:
-  - RU-01
+  - CA-09
+  - CA-38
 - name: "\U0001F1F8\U0001F1EA 瑞典"
   type: url-test
   url: https://www.gstatic.com/generate_204
@@ -367,6 +350,7 @@ proxy-groups:
   timeout: 5000
   tolerance: 80
   proxies:
+  - SE-01
   - SE-03
 - name: "\U0001F1E8\U0001F1ED 瑞士"
   type: url-test
@@ -376,15 +360,15 @@ proxy-groups:
   tolerance: 80
   proxies:
   - CH-02
-- name: "\U0001F1EC\U0001F1F7 希腊"
+- name: "\U0001F1EB\U0001F1EE 芬兰"
   type: url-test
   url: https://www.gstatic.com/generate_204
   interval: 300
   timeout: 5000
   tolerance: 80
   proxies:
-  - GR-01
-  - GR-02
+  - FI-01
+  - FI-02
 - name: "\U0001F1F7\U0001F1F4 罗马尼亚"
   type: url-test
   url: https://www.gstatic.com/generate_204
@@ -392,8 +376,17 @@ proxy-groups:
   timeout: 5000
   tolerance: 80
   proxies:
-  - RO-01
+  - RO-05
   - RO-02
+  - RO-04
+- name: "\U0001F1E8\U0001F1F1 智利"
+  type: url-test
+  url: https://www.gstatic.com/generate_204
+  interval: 300
+  timeout: 5000
+  tolerance: 80
+  proxies:
+  - CL-03
 - name: "\U0001F1E9\U0001F1F0 丹麦"
   type: url-test
   url: https://www.gstatic.com/generate_204
@@ -402,14 +395,22 @@ proxy-groups:
   tolerance: 80
   proxies:
   - DK-02
-- name: "\U0001F1F5\U0001F1EA 秘鲁"
+- name: "\U0001F1EC\U0001F1F7 希腊"
   type: url-test
   url: https://www.gstatic.com/generate_204
   interval: 300
   timeout: 5000
   tolerance: 80
   proxies:
-  - PE-03
+  - GR-01
+- name: "\U0001F1FF\U0001F1E6 南非"
+  type: url-test
+  url: https://www.gstatic.com/generate_204
+  interval: 300
+  timeout: 5000
+  tolerance: 80
+  proxies:
+  - ZA-02
 rules:
 - DOMAIN-SUFFIX,cn,DIRECT
 - GEOIP,CN,DIRECT
