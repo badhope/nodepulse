@@ -67,7 +67,7 @@
 | 採集與清洗 | 並行拉取 GitHub 倉庫、網頁直鏈與每日文章源；支援 Clash YAML、Base64 訂閱、`vless` / `vmess` / `trojan` / `ss` / `hysteria2` / `tuic` 分享連結；去重、過濾私網位址、清洗外掛與列舉欄位。 |
 | 實測與篩選 | 逐節點延遲探測；按出口國家歸類（不是按節點名）；地區保底 + 軟配額，避免單一地區刷屏；記錄 `streak` 連存輪數；每輪最多保留 200 個節點。 |
 | 節點體檢 | 出口 IP / 地區、ISP / ASN、IP 類型、純淨度 A/B/C/D、12 項服務連通、10 項平台實際解鎖（含地區與全解鎖/部分等級）、1.5MB 下載與 512KB POST 上傳測速、3 次延遲丟包率、SSH 22、EDNS DNS 解析區域，以及地區一致性。 |
-| 訂閱與匯出 | `clash.yaml`、`clash-lite.yaml`、`clash-stable.yaml`、`clash-pure.yaml`、`clash-ai.yaml`、`clash-media.yaml`、`clash-asia.yaml`、`clash-fast.yaml`、`clash-asia-fast.yaml`、`v2ray.txt`、`shadowrocket.txt`、`surge.conf`、`surfboard.conf`、`quantumultx.conf`、`loon.conf`、`shadowrocket.conf`、`stash.yaml`、`egern.yaml`、`xray.json`、`uri.txt`、`singbox.json`、`proxies.json`；頁面「自訂訂閱」可按地區、協定、連存、純淨度、平台解鎖、名稱包含/排除關鍵詞、數量匯出 Clash / Mihomo 或 sing-box JSON。 |
+| 訂閱與匯出 | `clash.yaml`、`clash-lite.yaml`、`clash-stable.yaml`、`clash-pure.yaml`、`clash-ai.yaml`、`clash-media.yaml`、`clash-asia.yaml`、`clash-fast.yaml`、`clash-asia-fast.yaml`、`v2ray.txt`、`shadowrocket.txt`、`surge.conf`、`surfboard.conf`、`quantumultx.conf`、`loon.conf`、`shadowrocket.conf`、`stash.yaml`、`egern.yaml`、`xray.json`、`uri.txt`、`singbox.json`、`proxies.json`；頁面「自訂訂閱」可按地區、協定、連存、純淨度、平台解鎖、名稱包含/排除關鍵詞、6 種分流規則範本與數量匯出 12 種用戶端格式（含 Clash / Mihomo、sing-box JSON、v2ray / Shadowrocket Base64 分享連結），URI 與 Base64 輸出保持純連結／純 Base64。 |
 | 頁面 | 8 個視圖：總覽、節點、地區、體檢、訂閱、IP 自檢、安卓端、問答；多選篩選、情境預設（AI 助手 / 看串流 / 社群 / 高純淨 / 穩定 / 低延遲 / 本輪新增）、節點彈窗、24 小時存活條、可分享篩選 hash。 |
 | 自動發現 | GitHub 倉庫 / 程式碼搜尋 + 非 GitHub 站點、Bing 搜尋與外鏈；候選來源要經過同一套解析與 Mihomo 抽樣實測，存活率達標才入庫；停更或失效的自動網頁源會自動清掉。 |
 | 安卓端 | 獨立 WebView 用戶端 v0.14.0：一鍵喚起 Clash、系統分享訂閱、儲存自訂設定、離線重試與殼版本更新提示；v0.11.0 起使用固定發布簽章，可直接覆蓋升級。 |
@@ -117,9 +117,11 @@ python3 -m unittest discover -s collector/tests -v
 
 ```text
 collector/                    採集、清洗、測速、體檢、自動發現
-  collect.py                  採集主流程與訂閱產生
+  collect.py                  採集入口與相容門面
+  regions.py / sources.py / normalize.py / probes.py / quality.py / history.py / snapshot.py
+                              地區判定、抓取/解析、正規化、延遲探測、深度體檢、歷史/回收池、快照與資源版本注入
   outputs.py                  22 個固定產物產生、共用策略組/規則與真實計數
-  selfcheck.py                產物自檢門禁（解析、策略組/規則、數量、快照一致）
+  selfcheck.py                產物自檢門禁（解析、策略組/規則、數量、快照/資源版本一致）
   sources_builtin.json        290 個內建 GitHub 訂閱源
   submorph_client.py          常駐 Node/submorph 轉換用戶端
   version.py                  版本號單一真源
@@ -128,7 +130,7 @@ collector/                    採集、清洗、測速、體檢、自動發現
   submorph_bridge.mjs         常駐 Node 橋（呼叫內建 submorph 引擎）
   tests/                      離線單元測試
 site/                         靜態站點與產生產物（index.html、data.json、訂閱）
-  assets/                     頁面樣式與腳本（nodepulse.css / nodepulse.js）
+  assets/                     頁面樣式與 8 個依序載入的 classic 腳本模組（core/overview/nodes/node/ip/status/custom/shell），index.html 引用自動加上 ?v=<快照版本>
   vendor/submorph/            內建開源轉換引擎（MIT，WASM）
   _headers                    Cloudflare Pages 快取與安全回應標頭
 android/                      安卓 WebView 用戶端（Gradle + Java）

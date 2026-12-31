@@ -35,7 +35,7 @@
 | 아시아 고속 | `https://nodepulse.badhope.top/clash-asia-fast.yaml` | 아시아 노드 및 다운로드 ≥ 1.5 MB/s |
 | sing-box | `https://nodepulse.badhope.top/singbox.json` | 고정 설정, mixed 인바운드 `127.0.0.1:2080` |
 | 범용 Base64 | `https://nodepulse.badhope.top/v2ray.txt` | v2rayN / Shadowrocket / NekoBox 등 |
-| 스마트 구독 `/sub` | Cloudflare Worker가 User-Agent에 따라 Clash / Surge / Shadowrocket / Stash / Quantumult X / Loon / sing-box / v2rayN / Xray를 자동 반환, `?format=` 지원. 이전 라운드 생존 재검사 풀(최대 80개) 포함. 2개 노드 비교와 11가지 사용자 지정 내보내기 형식도 지원합니다. 사용자 지정 JS 필터 표현식과 선택적 새로 고침 Webhook도 지원합니다. |
+| 스마트 구독 `/sub` | Cloudflare Worker가 User-Agent에 따라 Clash / Surge / Shadowrocket / Stash / Quantumult X / Loon / sing-box / v2rayN / Xray를 자동 반환, `?format=` 지원. 이전 라운드 생존 재검사 풀(최대 80개) 포함. 2개 노드 비교, 12가지 사용자 지정 내보내기 형식과 6가지 라우팅 규칙 프리셋도 지원합니다. 사용자 지정 JS 필터 표현식과 선택적 새로 고침 Webhook도 지원합니다. |
 | Android APK | <https://github.com/badhope/nodepulse/releases/latest/download/nodepulse-android.apk> | 고정 서명 APK, 설치 방법은 사이트의 Android 탭 참고 |
 
 ## 스크린샷
@@ -129,7 +129,7 @@ collector/                    수집, 정리, 측정, 상태 점검, 자동 탐�
   submorph_bridge.mjs         내장 엔진을 호출하는 상주 Node 브리지
   tests/                      오프라인 단위 테스트
 site/                         정적 사이트와 생성 결과물
-  assets/                     page stylesheet and script (nodepulse.css / nodepulse.js)
+  assets/                     page stylesheet and 8 ordered classic script modules (core/overview/nodes/node/ip/status/custom/shell); index.html references auto-stamped with ?v=<snapshot version>
   vendor/submorph/            내장 오픈소스 변환 엔진(MIT, WASM)
   _headers                    Cloudflare Pages 캐시·보안 헤더
 android/                      Android WebView 클라이언트(Gradle + Java)

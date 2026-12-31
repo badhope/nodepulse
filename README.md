@@ -68,12 +68,12 @@
 | 采集与清洗 | 并发拉取 GitHub 仓库、网页直链与每日文章源；支持 Clash YAML、Base64 订阅、`vless` / `vmess` / `trojan` / `ss` / `hysteria2` / `tuic` 分享链接；去重、过滤私网地址、清洗插件与枚举字段。 |
 | 实测与筛选 | 逐节点延迟探测；按出口国家归类（不是按节点名）；地区保底 + 软配额，避免单一地区刷屏；记录 `streak` 连存轮数；每轮最多保留 200 个节点。 |
 | 节点体检 | 出口 IP / 地区、ISP / ASN、IP 类型、欺诈分换算的纯净度（A/B/C/D）、Google / YouTube / GitHub / ChatGPT / Claude / Gemini / Netflix / Disney+ / TikTok / Spotify / Telegram / X 共 12 项连通、ChatGPT / Netflix / Disney+ / YouTube / Claude / Gemini / Spotify / TikTok / Wikipedia / Bilibili 共 10 项实际解锁判定（含地区与全解锁/部分等级）、单连接 1.5MB 下载速度、512KB POST 上传速度、3 次延迟丢包率、SSH 22 回连检测、EDNS DNS 解析区域，以及地区一致性。 |
-| 订阅与导出 | `clash.yaml`、`clash-lite.yaml`、`clash-stable.yaml`、`clash-pure.yaml`、`clash-ai.yaml`、`clash-media.yaml`、`clash-asia.yaml`、`clash-fast.yaml`、`clash-asia-fast.yaml`、`v2ray.txt`、`shadowrocket.txt`、`surge.conf`、`surfboard.conf`、`quantumultx.conf`、`loon.conf`、`shadowrocket.conf`、`stash.yaml`、`egern.yaml`、`xray.json`、`uri.txt`、`singbox.json`、`proxies.json`（固定配置格式内置 PROXY/AUTO/地区策略组与 CN 直连规则）；页面「定制订阅」可按地区、协议、连存、纯净度、平台解锁、名称包含/排除关键词（可切正则表达式）、上传/丢包/SSH 22/DNS 区域门槛、7 种排序、13 个占位符重命名模板、4 种分流规则模板与数量组合导出 Clash / Mihomo 或 sing-box JSON，转换在浏览器本地完成。 |
+| 订阅与导出 | `clash.yaml`、`clash-lite.yaml`、`clash-stable.yaml`、`clash-pure.yaml`、`clash-ai.yaml`、`clash-media.yaml`、`clash-asia.yaml`、`clash-fast.yaml`、`clash-asia-fast.yaml`、`v2ray.txt`、`shadowrocket.txt`、`surge.conf`、`surfboard.conf`、`quantumultx.conf`、`loon.conf`、`shadowrocket.conf`、`stash.yaml`、`egern.yaml`、`xray.json`、`uri.txt`、`singbox.json`、`proxies.json`（固定配置格式内置 PROXY/AUTO/地区策略组与 CN 直连规则）；页面「定制订阅」可按地区、协议、连存、纯净度、平台解锁、名称包含/排除关键词（可切正则表达式）、上传/丢包/SSH 22/DNS 区域门槛、7 种排序、13 个占位符重命名模板、6 种分流规则模板（国内直连 / AI·流媒体·社交分流 / 仅 AI 类 / 仅流媒体 / 仅社交通信 / 全局）与数量组合导出 12 种客户端格式，转换在浏览器本地完成。 |
 | 页面 | 8 个视图：总览、节点、地区、体检、订阅、IP 自检、安卓端、问答；多选筛选 + 平台解锁/下载/上传/丢包/SSH 22/DNS 区域筛选、场景预设（AI 全通 / 看流媒体 / 社交 / 高纯净 / 稳定 / 低延迟 / 高速优先 / 本轮新增）、亮/暗主题切换、节点弹窗（含下载/上传速度、丢包、SSH 22、DNS 解析区域、单节点分享二维码与平台解锁明细）、订阅二维码（本地打包 MIT `qrcode-generator`）、24 小时存活条、可分享筛选 hash。 |
 | 自动发现 | GitHub 仓库 / 代码搜索 + 非 GitHub 站点、Bing 搜索与外链；候选源要经过同一套解析与 Mihomo 抽样实测，存活率达标才入库；停更或失效的自动网页源会自动清掉。 |
 | 智能订阅 `/sub` | Cloudflare Worker 按客户端 User-Agent 自动分发 Clash / Surge / Shadowrocket / Stash / Quantumult X / Loon / sing-box / v2rayN / Xray 等 21 种固定订阅文件，支持 `?format=` 指定（含 `shadowrocket-txt` 直出 `shadowrocket.txt`）与浏览器打开重定向。 |
 | 节点对比 | 节点卡/弹窗点「⇄ 对比」，最多并排对比 2 个节点的 15 项指标（延迟、纯净度、下载/上传、丢包、SSH 22、DNS 区域、解锁、出口 IP 等），保存在本机浏览器，也可复制 `#nodes?cmp=...` 对比链接分享。 |
-| 定制导出 | 定制订阅支持 11 种客户端格式：Clash / Mihomo YAML、sing-box JSON、Surge、Surfboard、Quantumult X、Loon、Shadowrocket、Stash、Egern、Xray JSON、URI 明文；浏览器本地转换。 |
+| 定制导出 | 定制订阅支持 12 种客户端格式：Clash / Mihomo YAML、sing-box JSON、Surge、Surfboard、Quantumult X、Loon、Shadowrocket、Stash、Egern、Xray JSON、URI 明文、v2ray / Shadowrocket Base64 分享链接；URI 与 Base64 输出保持纯链接/纯 Base64，不插入注释头以免破坏客户端解析；浏览器本地转换。 |
 | 自定义过滤脚本 | 定制订阅可选 JS 过滤表达式（节点对象 `n`，返回真值保留），例如 `n.region_code === "US" && n.delay_ms <= 200`；浏览器本地执行，默认留空不启用，语法/运行错误直接提示。 |
 | 可选刷新 Webhook | GitHub Actions Secrets 配 `REFRESH_WEBHOOK_URL` 后，每轮刷新提交同步完推送摘要，支持通用 JSON / 飞书 / Discord；不配置零影响、发送失败不阻断刷新。 |
 | 生成后自检 | 每轮发布前运行 `collector/selfcheck.py`：校验全部 22 个固定产物的 JSON/YAML 可解析、策略组与规则完整、真实节点/链接数量与 `data.json` 元数据一致、页面内嵌快照与 `data.json` 一致；异常直接阻断提交与部署。订阅页展示的是每轮实际 kept 数量，不再按协议类型估算。 |
@@ -127,9 +127,16 @@ python3 collector/selfcheck.py --site site
 
 ```text
 collector/                    采集、清洗、测速、体检、自动发现与产物校验
-  collect.py                  采集/探测/体检主流程
+  collect.py                  采集入口与兼容门面（原单文件已按职责拆分）
+  regions.py                  国家/地区命名、节点名地区推断与 IP 地理定位
+  sources.py                  来源目录加载、抓取、网页/文章源解析与分享链接解析
+  normalize.py                节点清洗、字段规范化与去重
+  probes.py                   Mihomo 探测生命周期、延迟复测与出口国家检查
+  quality.py                  出口 IP/欺诈分/纯净度、解锁、测速、SSH/DNS 体检与汇总
+  history.py                  地区配额挑选、历史回收池与 48 轮节点历史
+  snapshot.py                 快照构建、HTML 注入与静态资源版本查询串/页脚版本打标
   outputs.py                  22 个固定产物生成、共享策略组/规则与真实计数元数据
-  selfcheck.py                生成后自检门禁（解析、策略组/规则、数量、快照一致性）
+  selfcheck.py                生成后自检门禁（解析、策略组/规则、数量、快照/资源版本一致性）
   sources_builtin.json        290 个内置 GitHub 订阅源目录
   submorph_client.py          常驻 Node/submorph 转换客户端
   version.py                  版本号单一真源
@@ -139,7 +146,7 @@ collector/                    采集、清洗、测速、体检、自动发现�
   submorph_bridge.mjs         常驻 Node 桥（调用内置 submorph 引擎）
   tests/                      离线单测（含自检门禁与输出契约测试）
 site/                         静态站点与生成产物（index.html、data.json、订阅）
-  assets/                     页面样式与脚本（nodepulse.css / nodepulse.js）
+  assets/                     页面样式与 8 个按顺序加载的 classic 脚本模块（core / overview / nodes / node / ip / status / custom / shell），index.html 引用自动带 ?v=<快照版本>
   vendor/submorph/            内置开源转换引擎（MIT，WASM）
   _headers                    Cloudflare Pages 缓存与安全响应头
 android/                      安卓 WebView 客户端（Gradle + Java）

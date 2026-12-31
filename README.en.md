@@ -24,7 +24,7 @@ No traffic resale, no paid airport referrals, no node hosting — just the usabl
 | Entry | URL | Notes |
 | --- | --- | --- |
 | Website | <https://nodepulse.badhope.top/> | Primary Cloudflare Pages site; mirror <https://nodepulse.pages.dev/> |
-| Smart `/sub` | `https://nodepulse.badhope.top/sub` | Auto-selects format by client User-Agent; override with `?format=surge` etc. Also supports two-node comparison and 11 custom export formats. Also supports custom JS filter expressions and an optional refresh webhook. |
+| Smart `/sub` | `https://nodepulse.badhope.top/sub` | Auto-selects format by client User-Agent; override with `?format=surge` etc. Also supports two-node comparison, 12 custom export formats and 6 routing rule presets. Also supports custom JS filter expressions and an optional refresh webhook. |
 | Clash / Mihomo | `https://nodepulse.badhope.top/clash.yaml` | Grouped by measured exit region, with `PROXY` / `AUTO` |
 | Lite profile | `https://nodepulse.badhope.top/clash-lite.yaml` | 30 lowest-latency nodes |
 | Stable profile | `https://nodepulse.badhope.top/clash-stable.yaml` | Alive for at least 2 consecutive rounds |
@@ -69,7 +69,7 @@ No traffic resale, no paid airport referrals, no node hosting — just the usabl
 | Collection & cleanup | Concurrently pulls GitHub repos, direct web subscriptions and daily-article sources; supports Clash YAML, Base64 subscriptions and `vless` / `vmess` / `trojan` / `ss` / `hysteria2` / `tuic` share links; deduplicates, drops private addresses and normalizes plugin and enum fields. |
 | Probing & selection | Per-node latency probing; regions come from real exit countries, not names; per-region floor and soft quota; tracks `streak` alive rounds; keeps up to 200 nodes per round. |
 | Health check | Exit IP / country, ISP / ASN, IP type, purity score from a fraud score (A/B/C/D), 12-service connectivity across Google / YouTube / GitHub / ChatGPT / Claude / Gemini / Netflix / Disney+ / TikTok / Spotify / Telegram / X, single-connection 1.5 MB download, 512 KB upload, 3-sample packet loss, SSH 22, EDNS DNS resolver region and claimed-vs-exit consistency. |
-| Subscriptions & export | `clash.yaml`, `clash-lite.yaml`, `clash-stable.yaml`, `clash-pure.yaml`, `clash-ai.yaml`, `clash-media.yaml`, `clash-asia.yaml`, `clash-fast.yaml`, `clash-asia-fast.yaml`, `v2ray.txt`, `shadowrocket.txt`, `surge.conf`, `surfboard.conf`, `quantumultx.conf`, `loon.conf`, `shadowrocket.conf`, `stash.yaml`, `egern.yaml`, `xray.json`, `uri.txt`, `singbox.json`, `proxies.json`; the in-page Custom Subscription builder exports Clash / Mihomo or sing-box JSON by region, protocol, streak, purity, platform unlock, name include/exclude keywords (with regex mode), 7 sort modes, rename template and count, entirely in the browser. |
+| Subscriptions & export | `clash.yaml`, `clash-lite.yaml`, `clash-stable.yaml`, `clash-pure.yaml`, `clash-ai.yaml`, `clash-media.yaml`, `clash-asia.yaml`, `clash-fast.yaml`, `clash-asia-fast.yaml`, `v2ray.txt`, `shadowrocket.txt`, `surge.conf`, `surfboard.conf`, `quantumultx.conf`, `loon.conf`, `shadowrocket.conf`, `stash.yaml`, `egern.yaml`, `xray.json`, `uri.txt`, `singbox.json`, `proxies.json`; the in-page Custom Subscription builder filters by region, protocol, streak, purity, platform unlock, name include/exclude keywords (with regex mode), upload/loss/SSH 22/DNS thresholds, 7 sort modes, rename template and count, offers 6 routing presets (CN direct / AI·media·social / AI-only / media-only / social-only / global), and exports 12 client formats (Clash / Mihomo, sing-box, Surge, Surfboard, Quantumult X, Loon, Shadowrocket, Stash, Egern, Xray, URI, v2ray / Shadowrocket Base64 links) entirely in the browser; URI and Base64 exports stay raw so clients can parse them. |
 | Web app | Eight views: Overview, Nodes, Regions, Check, Subscribe, IP Check, Android, FAQ; multi-select filters, scenario presets (AI assistants / streaming / social / high purity / stable / low latency / new), upload/loss/SSH 22/DNS region filters, light/dark theme toggle, node details dialog (download/upload speed, loss, SSH 22, DNS region, single-node share QR), local MIT `qrcode-generator` QR codes, 24-hour alive strips and shareable filter hashes. |
 | Auto discovery | GitHub repo and code search plus non-GitHub sites, Bing results and outbound links; candidates must pass the same parser and sampled Mihomo probing; stale or broken auto-discovered article sources are pruned automatically. |
 | Output self-check | Before every publish, `collector/selfcheck.py` parses all 22 fixed artifacts, verifies policy groups/rules, compares real kept node/link counts with `data.json` metadata, and checks that the embedded page snapshot equals `data.json`; any failure blocks commit and deploy. Subscription cards show actual kept counts instead of protocol estimates. |
@@ -121,9 +121,16 @@ If every source fails or no node passes probing, the script keeps the previous s
 
 ```text
 collector/                    collection, cleanup, probing, health checks, discovery, output validation
-  collect.py                  main collection / probing / health-check pipeline
+  collect.py                  collector entry point and compatibility facade
+  regions.py                  country/region names, name-based region guessing and IP geolocation
+  sources.py                  source catalog loading, fetching, web/article resolution and share-link parsing
+  normalize.py                proxy sanitising, field normalization and de-duplication
+  probes.py                   Mihomo probe lifecycle, latency retest and exit-country check
+  quality.py                  exit IP/fraud/purity, unlock, speed, SSH/DNS checks and summaries
+  history.py                  region-quota selection, revival pool and 48-round node history
+  snapshot.py                 snapshot building, HTML injection, asset/footer version stamping
   outputs.py                  22 fixed artifact writers, shared policy/rule builder and real-count metadata
-  selfcheck.py                post-generation gate (parsing, policies/rules, counts, snapshot consistency)
+  selfcheck.py                post-generation gate (parsing, policies/rules, counts, snapshot/asset-version consistency)
   sources_builtin.json        290 built-in GitHub source entries
   submorph_client.py          persistent Node/submorph client
   version.py                  single source of truth for the release version
@@ -132,7 +139,7 @@ collector/                    collection, cleanup, probing, health checks, disco
   submorph_bridge.mjs         persistent Node bridge to the bundled engine
   tests/                      offline unit tests (including self-check contract tests)
 site/                         static site and generated output
-  assets/                     page stylesheet and script (nodepulse.css / nodepulse.js)
+  assets/                     page stylesheet and 8 ordered classic script modules (core/overview/nodes/node/ip/status/custom/shell); index.html references are auto-stamped with ?v=<snapshot version>
   vendor/submorph/            bundled open-source converter (MIT, WASM)
   _headers                    Cloudflare Pages cache and security headers
 android/                      Android WebView client (Gradle + Java)

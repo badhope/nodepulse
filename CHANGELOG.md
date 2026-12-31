@@ -1,5 +1,16 @@
 # 更新记录
 
+### v0.21.0 · 2026-12-31
+
+- **页面脚本模块化 + 资源版本化（NP-21-01）**：`site/assets/nodepulse.js`（2528 行）按职责拆为 8 个按顺序加载的 classic 模块：`nodepulse-core.js` / `overview` / `nodes` / `node` / `ip` / `status` / `custom` / `shell`，旧单文件删除；`collector/snapshot.py` 新增 `stamp_asset_versions()`，`inject_snapshot()` 每次自动把页面 `assets/*` 引用重写为 `?v=<快照版本>` 并同步页脚 `#footer-version`；`selfcheck.py` 校验每个本地资源存在且版本查询串与 `data.json` 一致（新增无版本/错版本失败用例）。
+- **Cloudflare 缓存治理（NP-21-01）**：zone `badhope.top` Cache Rule 仅枚举 25 个固定路径，漏掉 `/assets/*`，自定义域脚本/样式此前继承 4 小时浏览器 TTL；规则表达式追加 `starts_with(http.request.uri.path, "/assets/")`，保留 `respect_origin` + `edge_ttl=60 override_origin`，自定义域 `/assets/*` 实测改为 `public, max-age=60, stale-while-revalidate=300` 且二次请求 HIT。
+- **collector 二次模块化（NP-21-02）**：`collector/collect.py` 2263 → 377 行（入口 + 兼容门面 `C.*`），拆出 `regions.py`（地区命名/定位/出口国家）、`sources.py`（源目录/抓取/网页文章源/分享链接解析）、`normalize.py`（清洗去重）、`probes.py`（Mihomo 探测/延迟）、`quality.py`（纯净度/解锁/测速/SSH/DNS 体检）、`history.py`（地区配额/回收池/48 轮历史）、`snapshot.py`（快照构建与注入）；新增 `collector/tests/test_modules.py` 验证门面与模块身份。
+- **定制订阅增强与修复（NP-21-03）**：`#cf-format` 新增 `v2ray / Shadowrocket 分享链接 (.txt Base64)`，定制格式 11→12 种；分流规则拆为 `AI_RULES` / `MEDIA_RULES` / `SOCIAL_RULES` 并扩为 6 种模板（`china` / `ai-media` / `ai-only` / `media-only` / `social-only` / `global`）；修复 `buildCustomExtra()` 给 URI 与 Base64 输出错误前置 `# NodePulse` 注释头的真实缺陷（新增 `raw: true`，保持纯链接/纯 Base64）。
+- **文档统一（NP-21-04）**：六语言 README、`docs/REFERENCES-PARITY.md`、`docs/references/{Sub-Store,clash-verge-rev,free-clash-nodes,subconverter}.md` 更新为 12 格式/6 模板/8 脚本模块/7 collector 模块/资源版本化；新增 `docs/AUDIT-v0.21.0.md`。
+- **本地验收**：collector 48 个单测、`ruff check`、8 个 JS `node --check`、Worker 5 个路由测试、refresh workflow YAML 解析、CLI `--help` 全部通过；离线验收站点 `selfcheck: OK 22/22 outputs validated`；本地 Playwright 1440×900 与 390×844 全 8 视图 0 console 报错/0 个 >=400 请求/0 横向溢出，12 种定制格式逐一生成成功，v2ray 预览 Base64 解码 60 条链接且无注释头，6 种规则模板断言通过。
+- **线上验收**：refresh run `52885188787` success（2026-12-31 10:18→11:05 CST，refresh 45m43s + cloudflare 17s），bot `816b6e2`，Cloudflare Pages 部署 `9cff88e1`；快照 v0.21.0 / `2026-12-31T11:03:45+08:00`（353 GitHub 源，collected 197,813，alive 274，stable 180）；CI 与线上拉站复跑自检均 `OK 22/22`，线上 `/sub/formats` 21 项、3 个 `/sub?format=` 端点 200；线上 Playwright 桌面+390px 0 报错/0 溢出、12 计数一致、12 格式/6 模板、v2ray+media-only 生成 60 节点 18.3 KB 无注释头。
+- **验收后审计发现（转 v0.21.1 修复）**：对比 v0.20 与 v0.21 源清单发现 17 个网页源未进入本版采集（353 = 370 − 17），根因是拆分 `sources.py` 时漏掉顶层 `SOURCES += load_web_sources()`；v0.21.0 快照数据保留为历史记录，网页源恢复与 404 页面在 v0.21.1 交付。
+
 ### v0.20.0 · 2026-12-31
 
 - **生成后自检门禁（NP-20-01）**：新增 `collector/selfcheck.py`，校验 22 个固定产物（21 个固定订阅文件 + `proxies.json`）的 JSON/YAML 可解析、策略组/规则完整（Clash/Stash/Egern 策略组与 MATCH、Surge/Surfboard/Loon/Shadowrocket `FINAL,PROXY*`、Quantumult X `static=...AUTO` 与 `final, PROXY_*`、Xray AUTO 路由、sing-box selector/urltest/路由、分享链接 Base64 解码）、实际节点/链接数量与 `data.json["outputs"]` 一致、`proxies.json` 与节点集合/版本/时间一致、页面内嵌快照与 `data.json` 一致、页面引用本地资源存在；`collect.py` 生成后自动执行并失败返回非零，refresh workflow 新增独立「Validate generated subscriptions」门禁。新增 `collector/tests/test_selfcheck.py` 9 个契约与故障注入测试。

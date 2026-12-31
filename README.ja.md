@@ -35,7 +35,7 @@
 | アジア高速 | `https://nodepulse.badhope.top/clash-asia-fast.yaml` | アジアノードかつダウンロード ≥ 1.5 MB/s |
 | sing-box | `https://nodepulse.badhope.top/singbox.json` | 固定設定、mixed 入力 `127.0.0.1:2080` |
 | Base64 リンク | `https://nodepulse.badhope.top/v2ray.txt` | v2rayN / Shadowrocket / NekoBox など |
-| スマート購読 `/sub` | Cloudflare Worker が User-Agent に応じて Clash / Surge / Shadowrocket / Stash / Quantumult X / Loon / sing-box / v2rayN / Xray を自動返却、`?format=` で強制指定可能。前ラウンド存活の再検査プール（最大 80 件）も搭載。 2 ノード比較と 11 種類のカスタム出力にも対応。 カスタム JS フィルター式とオプションの更新 Webhook にも対応。 |
+| スマート購読 `/sub` | Cloudflare Worker が User-Agent に応じて Clash / Surge / Shadowrocket / Stash / Quantumult X / Loon / sing-box / v2rayN / Xray を自動返却、`?format=` で強制指定可能。前ラウンド存活の再検査プール（最大 80 件）も搭載。 2 ノード比較、12 種類のカスタム出力と 6 種類のルールプリセットにも対応。 カスタム JS フィルター式とオプションの更新 Webhook にも対応。 |
 | Android APK | <https://github.com/badhope/nodepulse/releases/latest/download/nodepulse-android.apk> | 固定署名 APK。手順はサイトの Android タブへ |
 
 ## スクリーンショット
@@ -68,7 +68,7 @@
 | 収集と正規化 | GitHub リポジトリ、Web の直接購読、日次記事ソースを並列取得。Clash YAML・Base64 購読・`vless` / `vmess` / `trojan` / `ss` / `hysteria2` / `tuic` の共有リンクに対応。重複除去、プライベート IP の除外、プラグインや enum の正規化を行います。 |
 | 実測と選別 | ノード単位の遅延計測。地域は名前ではなく実際の出口国から判定。地域ごとの最低枠と上限枠、`streak` の連続生存ラウンド数を記録し、1 ラウンド最大 200 ノードを保持します。 |
 | ヘルスチェック | 出口 IP / 国、ISP / ASN、IP 種別、不正スコアから算出した純度（A/B/C/D）、Google / YouTube / GitHub / ChatGPT / Claude / Gemini / Netflix / Disney+ / TikTok / Spotify / Telegram / X の 12 サービス疎通、申告地域との一致チェック。 |
-| 購読と出力 | `clash.yaml`、`clash-lite.yaml`、`clash-stable.yaml`、`clash-pure.yaml`、`clash-ai.yaml`、`clash-media.yaml`、`clash-asia.yaml`、`clash-fast.yaml`、`clash-asia-fast.yaml`、`v2ray.txt`、`singbox.json`、`proxies.json`。ページ内の「カスタム購読」では地域・プロトコル・連続生存・純度・件数を指定して Clash / Mihomo または sing-box JSON をブラウザー内で生成できます。 |
+| 購読と出力 | `clash.yaml`、`clash-lite.yaml`、`clash-stable.yaml`、`clash-pure.yaml`、`clash-ai.yaml`、`clash-media.yaml`、`clash-asia.yaml`、`clash-fast.yaml`、`clash-asia-fast.yaml`、`v2ray.txt`、`shadowrocket.txt`、`surge.conf`、`surfboard.conf`、`quantumultx.conf`、`loon.conf`、`shadowrocket.conf`、`stash.yaml`、`egern.yaml`、`xray.json`、`uri.txt`、`singbox.json`、`proxies.json`。ページ内の「カスタム購読」は地域・プロトコル・連続生存・純度・名前条件・6 種類のルールプリセット・件数を指定し、Clash / Mihomo、sing-box JSON を含む 12 種類のクライアント形式にブラウザー内で出力できます。 |
 | Web 画面 | 概要・ノード・地域・チェック・購読・IP チェック・Android・FAQ の 8 ビュー。複数選択フィルター、用途別プリセット（AI アシスタント / 動画配信 / SNS / 高純度 / 安定 / 低遅延 / 新規）、ノード詳細ダイアログ、24 時間生存バー、共有可能なフィルターハッシュ。 |
 | 自動探索 | GitHub のリポジトリ / コード検索と、非 GitHub サイト・Bing 検索結果・外部リンクを巡回。候補は同じパーサーと Mihomo のサンプル実測を通ったものだけを採用し、更新停止や壊れた記事ソースは自動で削除します。 |
 | Android | 独立した WebView クライアント v0.14.0：Clash ワンタップ起動、Android 共有シート、カスタム設定保存、オフライン再試行、シェル更新通知。v0.11.0 以降は固定署名のため上書きインストール可能です。 |
@@ -129,7 +129,7 @@ collector/                    収集、正規化、実測、ヘルスチェッ�
   submorph_bridge.mjs         同梱エンジンを呼ぶ常駐 Node ブリッジ
   tests/                      オフライン単体テスト
 site/                         静的サイトと生成物
-  assets/                     ページ CSS / JS（nodepulse.css / nodepulse.js）
+  assets/                     ページ CSS と 8 つの順次読込 classic JS モジュール（core/overview/nodes/node/ip/status/custom/shell）、index.html の参照には ?v=<スナップショット版> を自動付与
   vendor/submorph/            同梱オープンソース変換エンジン（MIT、WASM）
   _headers                    Cloudflare Pages のキャッシュ・セキュリティヘッダー
 android/                      Android WebView クライアント（Gradle + Java）

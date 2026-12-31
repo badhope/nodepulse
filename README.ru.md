@@ -35,7 +35,7 @@
 | Азия быстрая | `https://nodepulse.badhope.top/clash-asia-fast.yaml` | Азиатские узлы со скоростью загрузки ≥ 1.5 MB/s |
 | sing-box | `https://nodepulse.badhope.top/singbox.json` | Готовый конфиг, mixed-вход `127.0.0.1:2080` |
 | Универсальный Base64 | `https://nodepulse.badhope.top/v2ray.txt` | v2rayN / Shadowrocket / NekoBox и другие |
-| Умная подписка `/sub` | Cloudflare Worker по User-Agent возвращает Clash / Surge / Shadowrocket / Stash / Quantumult X / Loon / sing-box / v2rayN / Xray, можно указать `?format=`; пул перепроверки до 80 нод прошлого раунда. Также поддерживает сравнение двух нод и 11 форматов пользовательского экспорта. Также поддерживает пользовательские JS-фильтры и опциональный webhook обновлений. |
+| Умная подписка `/sub` | Cloudflare Worker по User-Agent возвращает Clash / Surge / Shadowrocket / Stash / Quantumult X / Loon / sing-box / v2rayN / Xray, можно указать `?format=`; пул перепроверки до 80 нод прошлого раунда. Также поддерживает сравнение двух нод, 12 форматов пользовательского экспорта и 6 шаблонов правил маршрутизации. Также поддерживает пользовательские JS-фильтры и опциональный webhook обновлений. |
 | Android APK | <https://github.com/badhope/nodepulse/releases/latest/download/nodepulse-android.apk> | APK с постоянной подписью; инструкция на вкладке «Android» |
 
 ## Скриншоты
@@ -129,7 +129,7 @@ collector/                    сбор, очистка, замеры, диагн
   submorph_bridge.mjs         постоянный Node-мост к встроенному движку
   tests/                      офлайн-юнит-тесты
 site/                         статический сайт и сгенерированные файлы
-  assets/                     page stylesheet and script (nodepulse.css / nodepulse.js)
+  assets/                     page stylesheet and 8 ordered classic script modules (core/overview/nodes/node/ip/status/custom/shell); index.html references auto-stamped with ?v=<snapshot version>
   vendor/submorph/            встроенный открытый конвертер (MIT, WASM)
   _headers                    кеш- и security-заголовки Cloudflare Pages
 android/                      Android WebView-клиент (Gradle + Java)
