@@ -4,12 +4,10 @@ from __future__ import annotations
 
 import concurrent.futures
 import ipaddress
-import json
 import re
 import socket
 import sys
 import time
-import urllib.request
 from datetime import datetime, timedelta, timezone
 
 import pycountry
@@ -24,7 +22,7 @@ CST = timezone(timedelta(hours=8))
 _ZH = Locale.parse("zh_Hans")
 _ZH_HANT = Locale.parse("zh_Hant")
 _EN = Locale.parse("en")
-COUNTRY_CODES = frozenset(k for k in _ZH.territories if len(k) == 2 and k.isalpha())
+COUNTRY_CODES = frozenset(k for k in _ZH.territories if isinstance(k, str) and len(k) == 2 and k.isalpha())
 # CLDR 的官方全称偏长（如「中国香港特别行政区」「阿拉伯联合酋长国」），界面沿用更短的常用叫法。
 _COUNTRY_ZH_OVERRIDES = {
     "HK": "香港", "MO": "澳门", "AE": "阿联酋", "BA": "波黑", "DO": "多米尼加", "ID": "印尼",
@@ -43,10 +41,12 @@ def _iso3(code: str) -> str:
     return c.alpha_3 if c else ""
 
 
-# 参与「按节点名猜地区」的常用地区（顺序即优先级）；其余国家交给 geo / 出口实测，避免把英文常用词误判成国家。
+# 参与「按节点名猜地区」的国家/地区：常用地区按 REGION_ORDER 排前面，其余 CLDR 国家随后补全，
+# 避免尼日利亚、多米尼加等不在常用表里的节点永远落进「其他」，也用最长词优先避免 Niger/Nigeria、
+# India/Indonesia、Dominica/Dominican Republic、Canada/dominican 这类子串误判。
 # 城市与俗称属于业务补充词，其余别名由 CLDR 中英文名 + ISO alpha-3 自动生成。
 _EXTRA_REGION_WORDS = {
-    "HK": ("香港", "Hong Kong"),
+    "HK": ("香港", "Hong Kong", "HongKong"),
     "JP": ("东京", "大阪", "Tokyo", "Osaka"),
     "SG": ("狮城",),
     "US": ("洛杉矶", "纽约", "西雅图", "硅谷", "Los Angeles", "New York", "Seattle"),
@@ -60,6 +60,14 @@ _EXTRA_REGION_WORDS = {
 }
 
 
+# ISO alpha-3 里有一批本身也是常用英文词/技术缩写（can/and/are/per/col/pan/est/fin/nor…），
+# 不做 loose 子串/整词识别，避免 "can you"、"PER GB"、"NIC" 这类节点名被误判成国家；完整国名仍会命中。
+_AMBIGUOUS_ISO3 = {
+    "AND", "ARE", "ARM", "BEN", "CAN", "COL", "COM", "EST", "FIN", "FSM", "GEO", "GIN",
+    "GUY", "MAR", "MUS", "NIC", "NOR", "PAN", "PER", "POL", "PRY", "SEN", "TON", "VAT",
+}
+
+
 def _region_words(code: str) -> tuple[str, ...]:
     words: set[str] = set()
     for loc in (_ZH, _ZH_HANT, _EN):
@@ -68,7 +76,7 @@ def _region_words(code: str) -> tuple[str, ...]:
             words.add(name)
     words.add(country_name_zh(code))
     iso3 = _iso3(code)
-    if iso3:
+    if iso3 and iso3 not in _AMBIGUOUS_ISO3:
         words.add(iso3)
     for w in _EXTRA_REGION_WORDS.get(code, ()):
         words.add(w)
@@ -77,7 +85,52 @@ def _region_words(code: str) -> tuple[str, ...]:
     return tuple(sorted(usable, key=len, reverse=True))
 
 
-REGION_ALIASES: list[tuple[str, tuple[str, ...]]] = [(code, _region_words(code)) for code in REGION_ORDER]
+# CLDR 里带「未知地区/联合国/欧盟」等伪国家码不当成真实节点地区，避免名字里出现 EU/UN 被乱认。
+_EXCLUDED_REGION_CODES = {"ZZ", "EU", "UN", "QO", "XA", "XB"}
+_REGION_CODES = list(REGION_ORDER) + sorted(
+    c for c in COUNTRY_CODES if c not in REGION_ORDER and c not in _EXCLUDED_REGION_CODES
+)
+_REGION_RANK = {c: i for i, c in enumerate(_REGION_CODES)}
+REGION_ALIASES: list[tuple[str, tuple[str, ...]]] = [(code, _region_words(code)) for code in _REGION_CODES]
+
+
+def _has_cjk(text: str) -> bool:
+    return any("\u3400" <= ch <= "\u9fff" or "\uf900" <= ch <= "\ufaff" for ch in text)
+
+
+def _build_region_matchers():
+    """预编译中英文别名与两字母国家码匹配器：长词优先，拉丁词按整词边界匹配。"""
+    alias_to_code: dict[str, str] = {}
+    for code in _REGION_CODES:
+        for word in _region_words(code):
+            # 同一个别名（如 Congo）只归入优先级最高的国家，避免后出现的国家覆盖常用地区的判定。
+            alias_to_code.setdefault(word, code)
+    latin = sorted(
+        ((w, c) for w, c in alias_to_code.items() if not _has_cjk(w)),
+        key=lambda x: (-len(x[0]), _REGION_RANK.get(x[1], 9999), x[0]),
+    )
+    cjk = sorted(
+        ((w, c) for w, c in alias_to_code.items() if _has_cjk(w)),
+        key=lambda x: (-len(x[0]), _REGION_RANK.get(x[1], 9999), x[0]),
+    )
+    latin_map = {w.lower(): c for w, c in latin}
+    cjk_map = {w: c for w, c in cjk}
+    latin_re = re.compile(
+        r"(?<![a-z0-9])(?:" + "|".join(re.escape(w) for w, _ in latin) + r")(?![a-z0-9])",
+        re.I,
+    ) if latin else None
+    cjk_re = re.compile("|".join(re.escape(w) for w, _ in cjk)) if cjk else None
+    code_re = re.compile(r"(?<![A-Za-z])([A-Za-z]{2})(?![A-Za-z])")
+    return latin_re, latin_map, cjk_re, cjk_map, code_re
+
+
+_LATIN_ALIAS_RE, _LATIN_ALIAS_TO_CODE, _CJK_ALIAS_RE, _CJK_ALIAS_TO_CODE, _CODE_TOKEN_RE = _build_region_matchers()
+# 节点名里常见但非 ISO 两位码的写法（UK -> GB）；两字母代码被前面的长度过滤排除，单独在这里归一。
+_CODE_TOKEN_ALIASES = {"UK": "GB"}
+# 协议/技术缩写常与两位国家码撞车（SS=South Sudan/Shadowsocks，WS=Samoa/WebSocket），不作为裸两位码识别；
+# 完整国名（South Sudan / Samoa）仍能通过别名匹配。
+_AMBIGUOUS_CODE_TOKENS = {"SS", "WS"}
+_INDEX_AFTER_RE = re.compile(r"[-_ ]?\d")
 
 
 def now_cst() -> datetime:
@@ -98,18 +151,36 @@ def flag_from_name(name: str) -> str | None:
 
 def detect_region(name: str) -> tuple[str, str, str]:
     code = flag_from_name(name)
-    low = name.lower()
     if not code:
-        for c, words in REGION_ALIASES:
-            if any(w in low for w in words):
-                code = c
-                break
+        matches: list[tuple[int, str]] = []
+        if _CJK_ALIAS_RE is not None:
+            m = _CJK_ALIAS_RE.search(name)
+            if m:
+                matches.append((len(m.group(0)), _CJK_ALIAS_TO_CODE[m.group(0)]))
+        if _LATIN_ALIAS_RE is not None:
+            m = _LATIN_ALIAS_RE.search(name)
+            if m:
+                matches.append((len(m.group(0)), _LATIN_ALIAS_TO_CODE[m.group(0).lower()]))
+        if matches:
+            # 同一个名字里出现多个国家词时取最长匹配（例如 Papua New Guinea 优先于 Guinea）。
+            code = max(matches, key=lambda x: (x[0], -_REGION_RANK.get(x[1], 9999)))[1]
     if not code:
-        # Avoid matching short codes inside unrelated words.
-        for c in REGION_ORDER:
-            if re.search(rf"(?<![A-Za-z]){re.escape(c)}(?![A-Za-z])", name, re.I):
-                code = c
-                break
+        # 两字母国家码要求大写（或紧邻数字的 us01/hk02 形式），避免把英文单词 in/no/my 当成国家；
+        # 多命中时按常用地区优先级取第一个。
+        tokens: list[str] = []
+        for m in _CODE_TOKEN_RE.finditer(name):
+            token = m.group(1)
+            after = name[m.end():]
+            if not token.isupper() and not _INDEX_AFTER_RE.match(after):
+                continue
+            up = token.upper()
+            if up in _AMBIGUOUS_CODE_TOKENS:
+                continue
+            up = _CODE_TOKEN_ALIASES.get(up, up)
+            if up in _REGION_RANK:
+                tokens.append(up)
+        if tokens:
+            code = min(tokens, key=lambda c: _REGION_RANK.get(c, 9999))
     if not code:
         return "其他", "XX", "🌐"
     zh = country_name_zh(code)
@@ -152,13 +223,15 @@ def ip_api_batch(ips: list[str], fields: str, timeout: int = 10) -> list[dict]:
         last_err: Exception | None = None
         for attempt in range(2):
             try:
-                req = urllib.request.Request(
-                    f"http://ip-api.com/batch?fields={fields}&lang=zh-CN",
-                    data=json.dumps(chunk).encode("utf-8"),
-                    headers={"Content-Type": "application/json", "User-Agent": f"NodePulse/{VERSION}"},
+                r = requests.post(
+                    "http://ip-api.com/batch",
+                    params={"fields": fields, "lang": "zh-CN"},
+                    json=chunk,
+                    timeout=timeout,
+                    headers={"User-Agent": f"NodePulse/{VERSION}"},
                 )
-                with urllib.request.urlopen(req, timeout=timeout) as r:
-                    rows = json.loads(r.read().decode("utf-8"))
+                r.raise_for_status()
+                rows = r.json()
                 if isinstance(rows, list) and len(rows) == len(chunk):
                     out.extend(row if isinstance(row, dict) else {} for row in rows)
                     ok = True
@@ -245,13 +318,13 @@ def ipwho_lookup(
 def locate_ips(ips: list[str], fields: str) -> list[dict]:
     """ip-api batch first; whatever it fails to answer is retried through ipwho.is."""
     rows = ip_api_batch(ips, fields)
-    missing = [ip for ip, row in zip(ips, rows) if row.get("status") != "success"]
+    missing = [ip for ip, row in zip(ips, rows, strict=True) if row.get("status") != "success"]
     if missing:
         fb = ipwho_lookup(missing)
         print(f"ip-api missed {len(missing)}/{len(ips)} IPs, ipwho.is answered {len(fb)}")
         rows = [
             (fb.get(ip) or row) if row.get("status") != "success" else row
-            for ip, row in zip(ips, rows)
+            for ip, row in zip(ips, rows, strict=True)
         ]
     return rows
 

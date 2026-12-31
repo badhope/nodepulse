@@ -1,7 +1,7 @@
 /* NodePulse page 出口 IP 自检模块：直连第三方接口对比出口、WebRTC 检测。
  * 由 site/index.html 按顺序加载；共享 classic script 全局作用域，构建/版本由注入阶段统一打 ?v= 查询串。 */
 /* ===== 出口 IP 自检（纯浏览器直连第三方接口） ===== */
-let ipState = null, lastWebrtc = null, __regionNames = null;
+let ipState = null, lastWebrtc = null, __regionNames = null, ipRunSeq = 0;
 function intlRegionName(code) {
   code = String(code || "").toUpperCase();
   if (!/^[A-Z]{2}$/.test(code)) return "";
@@ -31,14 +31,15 @@ function populateIpCompare() {
   const sel = el("ip-compare");
   if (!sel) return;
   const cur = sel.value;
+  const nodes = Array.isArray(data.nodes) ? data.nodes : [];
   sel.innerHTML = '<option value="">不和节点对比</option>';
-  data.nodes.forEach(n => {
+  nodes.forEach(n => {
     const o = document.createElement("option");
     o.value = n.name;
     o.textContent = `${n.flag || "🌐"} ${n.name} · ${n.region || "其他"} · ${n.ip_kind || "未知"}${n.grade ? ` · 纯净 ${n.purity} ${n.grade}` : ""}`;
     sel.appendChild(o);
   });
-  if (cur && data.nodes.some(n => n.name === cur)) sel.value = cur;
+  if (cur && nodes.some(n => n.name === cur)) sel.value = cur;
 }
 async function fetchJsonTimeout(url, ms = 10000) {
   const ctrl = new AbortController();
@@ -89,7 +90,8 @@ function ipVerdictHtml() {
   const r = ipState;
   if (!r) return "";
   const sel = el("ip-compare");
-  const node = data.nodes.find(n => n.name === (sel ? sel.value : ""));
+  const nodes = Array.isArray(data.nodes) ? data.nodes : [];
+  const node = nodes.find(n => n.name === (sel ? sel.value : ""));
   if (!node) {
     return { cls: "", text: "如果这里显示的地区 / ISP 和你本地不同，说明流量已经走了代理。选一个节点对照，可以进一步确认是不是从它出去的。" };
   }
@@ -175,6 +177,7 @@ function parseCandidateIps(pc, set) {
         if (/^(10\.|192\.168\.|127\.|169\.254\.|0\.)/.test(ip)) return;
         const p2 = ip.split(".").map(Number);
         if (p2[0] === 172 && p2[1] >= 16 && p2[1] <= 31) return;
+        if (p2[0] === 100 && p2[1] >= 64 && p2[1] <= 127) return;
         set.add(ip);
       });
       const parts = s.trim().split(/\s+/);
@@ -196,30 +199,37 @@ function parseCandidateIps(pc, set) {
   });
 }
 async function runWebrtcCheck() {
-  if (!window.RTCPeerConnection) { lastWebrtc = { supported: false, ips: [] }; return; }
+  if (!window.RTCPeerConnection) return { supported: false, ips: [] };
   const ips = new Set();
   try {
     const pc = new RTCPeerConnection({ iceServers: [{ urls: "stun:stun.cloudflare.com:3478" }] });
     await parseCandidateIps(pc, ips);
-    lastWebrtc = { supported: true, ips: [...ips] };
-  } catch (_) { lastWebrtc = { supported: false, ips: [] }; }
+    return { supported: true, ips: [...ips] };
+  } catch (_) { return { supported: false, ips: [] }; }
 }
 async function runIpCheck() {
   const btn = el("ip-run"), status = el("ip-status");
   if (btn.disabled) return;
+  const seq = ++ipRunSeq;
   btn.disabled = true; btn.textContent = "正在检测…";
   status.textContent = "正在请求出口信息（ipwho.is → ipapi.is）…";
   lastWebrtc = null;
   try {
-    ipState = await lookupExitIp();
+    const state = await lookupExitIp();
+    if (seq !== ipRunSeq) return;
+    ipState = state;
     status.textContent = `检测完成 · ${new Date().toLocaleTimeString("zh-CN", { hour12: false })} · 数据来自 ${ipState.provider}`;
     renderIpResult();
     el("ip-leak").textContent = "WebRTC：检测中…";
-    runWebrtcCheck().then(() => { if (ipState) renderWebrtcSummary(); });
+    const r = await runWebrtcCheck();
+    if (seq !== ipRunSeq || !ipState) return;
+    lastWebrtc = r;
+    renderWebrtcSummary();
   } catch (e) {
-    ipState = null;
+    if (seq !== ipRunSeq) return;
+    ipState = null; lastWebrtc = null;
     el("ip-result").hidden = true; el("ip-empty").hidden = false;
     el("ip-empty").textContent = "检测失败：第三方接口可能被你当前的网络或代理拦截了，或者被限流。可以关掉代理再试一次，或稍后重试。";
     status.textContent = "检测失败：" + (e.message || "请稍后重试");
-  } finally { btn.disabled = false; btn.textContent = "重新检测出口 IP"; }
+  } finally { if (seq === ipRunSeq) { btn.disabled = false; btn.textContent = "重新检测出口 IP"; } }
 }

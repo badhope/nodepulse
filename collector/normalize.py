@@ -47,7 +47,9 @@ def normalize_proxies(rows_by_source: list[list[dict]], limit: int = 230000) -> 
             port = p.get("port")
             if typ not in SUPPORTED_TYPES or not server or not is_public_server(server):
                 continue
-            if any(ch in server for ch in " []'\"{}"):
+            if any(ch in server for ch in " []'\"{}\\/?#") or any(ch.isspace() for ch in server):
+                continue
+            if port is None:
                 continue
             try:
                 port = int(port)
@@ -101,7 +103,8 @@ def normalize_proxies(rows_by_source: list[list[dict]], limit: int = 230000) -> 
                 plugin = str(clean.get("plugin") or "").strip()
                 if plugin:
                     clean["plugin"] = plugin
-                    po = clean.get("plugin-opts") if isinstance(clean.get("plugin-opts"), dict) else {}
+                    raw_po = clean.get("plugin-opts")
+                    po: dict = raw_po if isinstance(raw_po, dict) else {}
                     if plugin == "obfs":
                         mode = str(po.get("mode") or "http").strip().lower()
                         if mode not in ("http", "tls"):
@@ -122,8 +125,9 @@ def normalize_proxies(rows_by_source: list[list[dict]], limit: int = 230000) -> 
                 if cipher not in ("auto", "aes-128-gcm", "chacha20-poly1305", "none", "zero"):
                     clean["cipher"] = "auto"
                 # 部分源里的 vmess 节点没写 alterId，Mihomo 会报 `has unset fields: alterId` 拒绝启动。
+                raw_alter = clean.get("alterId")
                 try:
-                    clean["alterId"] = int(clean.get("alterId") if clean.get("alterId") is not None else 0)
+                    clean["alterId"] = max(0, int(raw_alter) if raw_alter is not None else 0)
                 except (TypeError, ValueError):
                     clean["alterId"] = 0
             elif typ == "vless":
@@ -159,12 +163,9 @@ def normalize_proxies(rows_by_source: list[list[dict]], limit: int = 230000) -> 
                     if not raw:
                         return None
                     try:
-                        key = base64.b64decode(raw + "=" * (-len(raw) % 4), validate=True)
+                        key = base64.b64decode(raw + "=" * (-len(raw) % 4), altchars=b"-_", validate=True)
                     except Exception:
-                        try:
-                            key = base64.urlsafe_b64decode(raw + "=" * (-len(raw) % 4))
-                        except Exception:
-                            return None
+                        return None
                     return base64.b64encode(key).decode("ascii") if len(key) == 32 else None
 
                 priv = _wg_key32(clean.get("private-key"))
@@ -202,9 +203,10 @@ def normalize_proxies(rows_by_source: list[list[dict]], limit: int = 230000) -> 
             # 像 "cloudflare-ech.com+udp://1.1.1.1" 这类 URI 写法会让整个配置拒绝启动，非法时去掉该字段（节点仍可普通 TLS 使用）。
             if "ech-opts" in clean:
                 ech = clean.get("ech-opts")
-                valid_ech = isinstance(ech, dict)
-                if valid_ech and ech.get("enable"):
-                    raw_cfg = str(ech.get("config") or "").strip()
+                ech_dict: dict = ech if isinstance(ech, dict) else {}
+                valid_ech = bool(ech_dict)
+                if valid_ech and ech_dict.get("enable"):
+                    raw_cfg = str(ech_dict.get("config") or "").strip()
                     try:
                         valid_ech = bool(raw_cfg) and len(base64.b64decode(raw_cfg + "=" * (-len(raw_cfg) % 4), validate=True)) > 0
                     except Exception:
@@ -230,7 +232,9 @@ def normalize_proxies(rows_by_source: list[list[dict]], limit: int = 230000) -> 
                 # REALITY 的 public-key 必须是 32 字节 base64url；分享链接里偶尔解析出乱码，留着会让 Mihomo 整体拒绝启动。
                 pbk = str(ro.get("public-key") or "").strip()
                 try:
-                    ok_pbk = bool(pbk) and len(base64.urlsafe_b64decode(pbk + "=" * (-len(pbk) % 4))) == 32
+                    ok_pbk = bool(pbk) and len(
+                        base64.b64decode(pbk + "=" * (-len(pbk) % 4), altchars=b"-_", validate=True)
+                    ) == 32
                 except Exception:
                     ok_pbk = False
                 if not ok_pbk:
@@ -261,7 +265,7 @@ def normalize_proxies(rows_by_source: list[list[dict]], limit: int = 230000) -> 
                 {k: v for k, v in clean.items() if k != "name"},
                 ensure_ascii=False, sort_keys=True, default=str,
             )
-            digest = hashlib.sha1(fingerprint.encode("utf-8")).hexdigest()
+            digest = hashlib.sha256(fingerprint.encode("utf-8")).hexdigest()
             if digest in seen:
                 continue
             seen.add(digest)

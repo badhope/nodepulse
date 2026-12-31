@@ -2,11 +2,14 @@
  * 由 site/index.html 按顺序加载；共享 classic script 全局作用域，构建/版本由注入阶段统一打 ?v= 查询串。 */
 /* ===== 总览 ===== */
 function renderOverview() {
-  const all = data.nodes;
+  const all = Array.isArray(data.nodes) ? data.nodes : [];
+  const history = Array.isArray(data.history) ? data.history : [];
+  const sources = Array.isArray(data.sources) ? data.sources : [];
   const total = Number(data.total_collected);
-  const alive = Number(data.alive);
+  const alive = Number(data.alive ?? all.length);
   const regions = regionStats().slice().sort((a, b) => b.count - a.count || (a.avg_est_cn == null ? 9999 : a.avg_est_cn) - (b.avg_est_cn == null ? 9999 : b.avg_est_cn) || a.region.localeCompare(b.region, "zh"));
-  const q = data.quality;
+  const q = (data.quality && typeof data.quality === "object") ? data.quality : {};
+  const grades = (q.grades && typeof q.grades === "object") ? q.grades : {};
   const stable = Number(data.stable);
   const maxStreak = all.reduce((m, n) => Math.max(m, Number(n.streak || 1)), 1);
   const delays = all.map(n => Number(n.delay_ms || 0)).filter(v => v > 0);
@@ -16,24 +19,24 @@ function renderOverview() {
 
   el("ov-title").innerHTML = alive ? `今天有 <em>${alive}</em> 个节点还在呼吸` : "节点总览";
   el("kpi-alive").innerHTML = `${alive}<small>个</small>`;
-  const lastHist = data.history[data.history.length - 1];
+  const lastHist = history[history.length - 1];
   const churn = lastHist && lastHist.new != null ? ` · 本轮 +${lastHist.new} / -${lastHist.dropped}` : "";
   el("kpi-alive-foot").textContent = total ? `存活率 ${(alive * 100 / total).toFixed(1)}% · 累计收集 ${total.toLocaleString()}${churn}` : "通过延迟探测";
   el("kpi-stable").innerHTML = `${stable}<small>个</small>`;
   el("kpi-stable-foot").textContent = `最长连存 ${maxStreak} 轮`;
   el("kpi-purity").innerHTML = q.avg_purity == null ? "—" : `${q.avg_purity}<small>/100</small>`;
-  el("kpi-purity-foot").textContent = q.graded ? `A ${q.grades.A || 0} · B ${q.grades.B || 0} · C ${q.grades.C || 0} · D ${q.grades.D || 0}` : "等下一轮体检";
+  el("kpi-purity-foot").textContent = q.graded ? `A ${grades.A || 0} · B ${grades.B || 0} · C ${grades.C || 0} · D ${grades.D || 0}` : "等下一轮体检";
   el("kpi-region").innerHTML = `${regions.length}<small>个</small>`;
   el("kpi-region-foot").textContent = regions.length ? `最热：${regions.slice(0, 2).map(r => `${r.flag} ${r.region} ${r.count}`).join(" · ")}` : "按节点归属统计";
   el("kpi-delay").innerHTML = avgDelay == null ? "—" : `${avgDelay}<small>ms</small>`;
-  const ests = all.map(n => n.delay_est_cn_ms).filter(v => typeof v === "number");
+  const ests = all.map(n => n.delay_est_cn_ms).filter(v => typeof v === "number" && Number.isFinite(v));
   const avgEst = ests.length ? Math.round(ests.reduce((a, b) => a + b, 0) / ests.length) : null;
   el("kpi-delay-foot").textContent = delays.length
     ? `海外采集机 3 次中位 · 国内估算均 ≈ ${avgEst == null ? "—" : avgEst} ms`
     : "海外采集机到 generate_204";
   el("tab-count-nodes").textContent = alive ? String(alive) : "";
   renderCleanList(all);
-  renderFacts(q, total, alive);
+  renderFacts(q, total, alive, sources, history);
 }
 function renderCleanList(all) {
   const box = el("clean-list");
@@ -54,15 +57,17 @@ function renderCleanList(all) {
     box.appendChild(row);
   });
 }
-function renderFacts(q, total, alive) {
+function renderFacts(q, total, alive, sources, history) {
   const box = el("facts"); box.innerHTML = "";
+  sources = Array.isArray(sources) ? sources : (Array.isArray(data.sources) ? data.sources : []);
+  history = Array.isArray(history) ? history : (Array.isArray(data.history) ? data.history : []);
   const rows = [
     ["快照生成", formatTime(data.generated_at) || "—"],
     ["累计收集", total ? `${total.toLocaleString()} 个节点` : "—"],
     ["存活率", total ? `${(alive * 100 / total).toFixed(1)}%` : "—"],
-    ["历史采样", `${data.history.length} 次`],
+    ["历史采样", `${history.length} 次`],
     ["已测出口", q.checked ? `${q.checked} 个（${q.graded || 0} 个有分）` : "—"],
-    ["源健康", `${data.sources.filter(s => s.ok).length} / ${data.sources.length} 正常${data.sources.some(s => !s.ok) ? `（${data.sources.filter(s => !s.ok).length} 个失败）` : ""}`],
+    ["源健康", `${sources.filter(s => s.ok).length} / ${sources.length} 正常${sources.some(s => !s.ok) ? `（${sources.filter(s => !s.ok).length} 个失败）` : ""}`],
     ["延迟口径", "海外采集机 · 3 次中位"],
     ["测速结果", q.speed_checked ? `下载 ${q.speed_checked} 个 · 均 ${fmtSpeed(q.avg_speed_kbps)} · 峰值 ${fmtSpeed(q.max_speed_kbps)}；上传 ${q.upload_checked || 0} 个${q.avg_upload_kbps != null ? ` · 均 ${fmtSpeed(q.avg_upload_kbps)}` : ""}` : "—"],
     ["SSH 22 / DNS", `SSH 22 可连 ${q.ssh22_ok || 0}/${q.ssh22_checked || 0} · DNS 已测 ${q.dns_checked || 0}（与出口不一致 ${q.dns_mismatch || 0}）`],
@@ -97,7 +102,7 @@ function renderRegionChips() {
 }
 function renderSpark() {
   const box = el("spark"), meta = el("trend-meta");
-  const hist = data.history;
+  const hist = Array.isArray(data.history) ? data.history : [];
   box.innerHTML = "";
   if (hist.length < 2) {
     box.innerHTML = '<div class="spark-empty">下一轮刷新后开始记录趋势。</div>';
@@ -118,11 +123,12 @@ function renderSpark() {
   meta.textContent = `${hist.length} 次采样 · 最高 ${max} · 最低 ${min} · 当前 ${vals[vals.length - 1]}${churn}`;
 }
 function renderQuality() {
-  const q = data.quality;
+  const q = (data.quality && typeof data.quality === "object") ? data.quality : {};
   const box = el("grade-bars");
   box.innerHTML = "";
-  const total = Number(data.alive);
-  const counts = q.grades;
+  const total = Number(data.alive ?? (Array.isArray(data.nodes) ? data.nodes.length : 0));
+  const counts = (q.grades && typeof q.grades === "object") ? q.grades : {};
+  const services = Array.isArray(q.services) ? q.services : [];
   const maxCount = Math.max(1, ...["A", "B", "C", "D"].map(g => Number(counts[g] || 0)));
   ["A", "B", "C", "D"].forEach(g => {
     const count = Number(counts[g] || 0);
@@ -148,7 +154,7 @@ function renderQuality() {
     : "还没有体检数据，等下一轮采集刷新后再来看。";
   const svcBox = el("svc-chips");
   svcBox.innerHTML = "";
-  q.services.forEach(s => {
+  services.forEach(s => {
     const b = document.createElement("button");
     b.type = "button";
     b.className = "chip" + (activeService === s.id ? " active" : "");
@@ -191,15 +197,18 @@ function renderQuality() {
 /* ===== 地区视图 ===== */
 function regionStats() {
   const acc = {};
-  data.nodes.forEach(n => {
+  const nodes = Array.isArray(data.nodes) ? data.nodes : [];
+  nodes.forEach(n => {
     const key = n.region || "其他";
     let s = acc[key];
-    if (!s) s = acc[key] = { region: key, code: n.region_code || "XX", flag: n.flag || "🌐", count: 0, delay_sum: 0, min_delay: null, est_sum: 0, est_n: 0, purity_sum: 0, purity_n: 0, a: 0, svc_sum: 0, svc_n: 0, mismatch: 0, new: 0 };
+    if (!s) s = acc[key] = { region: key, code: n.region_code || "XX", flag: n.flag || "🌐", count: 0, delay_sum: 0, delay_n: 0, min_delay: null, est_sum: 0, est_n: 0, purity_sum: 0, purity_n: 0, a: 0, svc_sum: 0, svc_n: 0, mismatch: 0, new: 0 };
     s.count++;
     if (Number(n.streak || 1) === 1) s.new++;
-    if (Number(n.delay_ms)) {
-      s.delay_sum += Number(n.delay_ms);
-      s.min_delay = s.min_delay == null ? Number(n.delay_ms) : Math.min(s.min_delay, Number(n.delay_ms));
+    if (Number(n.delay_ms) > 0) {
+      const d = Number(n.delay_ms);
+      s.delay_sum += d;
+      s.delay_n++;
+      s.min_delay = s.min_delay == null ? d : Math.min(s.min_delay, d);
     }
     if (typeof n.delay_est_cn_ms === "number") { s.est_sum += n.delay_est_cn_ms; s.est_n++; }
     if (typeof n.purity === "number") { s.purity_sum += n.purity; s.purity_n++; }
@@ -209,7 +218,7 @@ function regionStats() {
   });
   return Object.values(acc).map(s => ({
     region: s.region, code: s.code, flag: s.flag, count: s.count,
-    avg_delay: s.delay_sum && s.count ? Math.round(s.delay_sum / s.count) : null,
+    avg_delay: s.delay_n ? Math.round(s.delay_sum / s.delay_n) : null,
     min_delay: s.min_delay,
     avg_est_cn: s.est_n ? Math.round(s.est_sum / s.est_n) : null,
     avg_purity: s.purity_n ? Math.round(s.purity_sum / s.purity_n) : null,
@@ -239,7 +248,7 @@ function renderRegions() {
   const cards = [
     { label: "覆盖地区", value: String(stats.length), unit: "个", foot: `共 ${totalNodes} 个存活节点` },
     { label: "节点最多", value: `${byCount[0].flag} ${byCount[0].region}`, foot: `${byCount[0].count} 个节点 · 采集均 ${byCount[0].avg_delay == null ? "—" : byCount[0].avg_delay + " ms"}${byCount[0].avg_est_cn == null ? "" : ` · 国内估≈${byCount[0].avg_est_cn} ms`}`, text: true },
-    { label: "国内估算最低", value: byEst[0] ? `${byEst[0].flag} ${byEst[0].region}` : "—", foot: byEst[0] ? `国内估算均 ≈ ${byEst[0].avg_est_cn} ms · 采集机均 ${byEst[0].avg_delay} ms` : "暂无估算数据", text: true },
+    { label: "国内估算最低", value: byEst[0] ? `${byEst[0].flag} ${byEst[0].region}` : "—", foot: byEst[0] ? `国内估算均 ≈ ${byEst[0].avg_est_cn} ms · 采集机均 ${byEst[0].avg_delay == null ? "—" : byEst[0].avg_delay + " ms"}` : "暂无估算数据", text: true },
     { label: "纯净分最高", value: byPurity[0] ? `${byPurity[0].flag} ${byPurity[0].region}` : "—", foot: byPurity[0] ? `平均 ${byPurity[0].avg_purity} 分 · A 级 ${byPurity[0].a_count} 个` : "暂无体检数据", text: true },
   ];
   cards.forEach(c => {
@@ -259,7 +268,7 @@ function renderRegions() {
     purity: (a, b) => (b.avg_purity == null ? -1 : b.avg_purity) - (a.avg_purity == null ? -1 : a.avg_purity),
     name: (a, b) => a.region.localeCompare(b.region, "zh"),
   };
-  const list = stats.slice().sort(cmp[regionSort]);
+  const list = stats.slice().sort(cmp[regionSort] || cmp.count);
   el("region-head-meta").textContent = `数据来自 ${formatTime(data.generated_at)}`;
   el("region-meta").textContent = `共 ${list.length} 个地区 · 点卡片查看该地区的节点`;
   list.forEach(st => {

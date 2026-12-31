@@ -5,33 +5,28 @@ function renderSceneBar() {
   const box = el("scene-bar");
   if (!box) return;
   box.innerHTML = "";
-  const all = data.nodes;
-  const addBtn = (id, label, count) => {
+  const all = Array.isArray(data.nodes) ? data.nodes : [];
+  const clearOtherFilters = () => {
+    activeRegions.clear(); activeTypes.clear(); minGrade = ""; minStreak = 0; activeService = "";
+    queryText = ""; minEst = 0; maxDelay = 0; favOnly = false; activeUnlock = "";
+    minSpeed = 0; minUpload = 0; maxLoss = -1; sshOnly = false; dnsOkOnly = false;
+  };
+  const addSceneBtn = (id, label, count, title) => {
     const b = document.createElement("button");
     b.type = "button";
     b.className = "scene-btn" + (activeScene === id ? " active" : "");
     b.innerHTML = `${label}${count != null ? ` <b>${count}</b>` : ""}`;
+    if (title) b.title = title;
     b.addEventListener("click", () => {
       const next = id === "" || activeScene === id ? "" : id;
-      if (next) { activeRegions.clear(); activeTypes.clear(); minGrade = ""; minStreak = 0; activeService = ""; queryText = ""; minUpload = 0; maxLoss = -1; sshOnly = false; dnsOkOnly = false; maxDelay = 0; }
+      if (next) clearOtherFilters();
       showNodes({ scene: next });
     });
     box.appendChild(b);
   };
-  addBtn("", "全部节点", all.length);
+  addSceneBtn("", "全部节点", all.length);
   SCENES.forEach(sc => {
-    const n = all.filter(sc.match).length;
-    const b = document.createElement("button");
-    b.type = "button";
-    b.className = "scene-btn" + (activeScene === sc.id ? " active" : "");
-    b.title = sc.need;
-    b.innerHTML = `${sc.name} <b>${n}</b>`;
-    b.addEventListener("click", () => {
-      const next = activeScene === sc.id ? "" : sc.id;
-      if (next) { activeRegions.clear(); activeTypes.clear(); minGrade = ""; minStreak = 0; activeService = ""; queryText = ""; minUpload = 0; maxLoss = -1; sshOnly = false; dnsOkOnly = false; maxDelay = 0; }
-      showNodes({ scene: next });
-    });
-    box.appendChild(b);
+    addSceneBtn(sc.id, sc.name, all.filter(sc.match).length, sc.need);
   });
 }
 function renderSceneTop(list) {
@@ -59,7 +54,8 @@ function renderSceneTop(list) {
     const rk = document.createElement("div"); rk.className = "sc-rank"; rk.textContent = `NO.${i + 1}`;
     const nm = document.createElement("div"); nm.className = "sc-name"; nm.textContent = `${n.flag || "🌐"} ${n.name}`;
     const meta = document.createElement("div"); meta.className = "sc-meta";
-    meta.textContent = `${n.region} · ${n.type} · 采集 ${n.delay_ms} ms ±${n.delay_jitter} · 国内≈${n.delay_est_cn_ms} ms · 连存 ${n.streak} 轮`;
+    const est = n.delay_est_cn_ms == null ? "—" : `${n.delay_est_cn_ms} ms`;
+    meta.textContent = `${n.region || "未知"} · ${n.type || "proxy"} · 采集 ${n.delay_ms == null ? "—" : n.delay_ms + " ms"} ±${n.delay_jitter == null ? "—" : n.delay_jitter} · 国内≈${est} · 连存 ${n.streak || 1} 轮`;
     const line = document.createElement("div"); line.className = "sc-line";
     if (n.grade) {
       const g = document.createElement("span"); g.className = `grade grade-${n.grade}`;
@@ -81,8 +77,7 @@ function renderSceneTop(list) {
     const cp = document.createElement("button"); cp.type = "button"; cp.className = "sc-copy"; cp.textContent = "复制节点名";
     cp.addEventListener("click", async (e) => {
       e.stopPropagation();
-      try { await navigator.clipboard.writeText(n.name); showToast(`已复制节点名 ${n.name}`); }
-      catch (_) { showToast(`节点名：${n.name}`); }
+      await copyText(n.name, `已复制节点名 ${n.name}`, `节点名：${n.name}`);
     });
     line.appendChild(cp);
     c.append(rk, nm, meta, line);
@@ -256,7 +251,7 @@ function renderNodes() {
     "purity": (a, b) => (b.purity == null ? -1 : b.purity) - (a.purity == null ? -1 : a.purity) || (a.delay_ms || 99999) - (b.delay_ms || 99999),
     "speed": (a, b) => Number(b.speed_kbps || 0) - Number(a.speed_kbps || 0) || (a.delay_ms || 99999) - (b.delay_ms || 99999) || (b.purity == null ? -1 : b.purity) - (a.purity == null ? -1 : a.purity),
   }[sortMode];
-  filtered.sort(cmp);
+  filtered.sort(cmp || (() => 0));
   renderSceneTop(filtered);
   const shown = Math.min(filtered.length, pageLimit);
   el("visible-count").textContent = `${filtered.length} / ${all.length} 个节点` + (filtered.length > shown ? ` · 已显示前 ${shown} 个` : "");
@@ -292,17 +287,18 @@ function renderNodes() {
     }
     name.title = "点击复制节点名";
     name.addEventListener("click", async () => {
-      try { await navigator.clipboard.writeText(n.name); showToast(`已复制节点名 ${n.name}`); }
-      catch (_) { showToast(`节点名：${n.name}`); }
+      await copyText(n.name, `已复制节点名 ${n.name}`, `节点名：${n.name}`);
     });
     const region = document.createElement("div"); region.className = "node-region";
-    region.textContent = `${n.region} · ${n.type} · 3 次中位 ±${n.delay_jitter}ms`;
+    region.textContent = `${n.region || "未知"} · ${n.type || "proxy"} · 3 次中位 ±${n.delay_jitter == null ? "—" : n.delay_jitter}ms`;
     left.appendChild(name); left.appendChild(region);
     const delay = document.createElement("span"); delay.className = "delay " + delayClass(n.delay_ms || 9999);
-    delay.textContent = `${n.delay_ms} ms`;
-    const sm = document.createElement("small"); sm.textContent = `国内≈${n.delay_est_cn_ms}ms`;
+    delay.textContent = n.delay_ms == null ? "未测到" : `${n.delay_ms} ms`;
+    const sm = document.createElement("small"); sm.textContent = n.delay_est_cn_ms == null ? "国内≈—" : `国内≈${n.delay_est_cn_ms}ms`;
     delay.appendChild(sm);
-    delay.title = `海外采集机 3 次探测：${n.delay_samples.join(" / ")} ms；中位 ${n.delay_ms} ms，波动 ${n.delay_jitter} ms（${n.delay_ok}/${n.delay_tries} 次成功）；国内估算约 ${n.delay_est_cn_ms} ms（区间 ${n.delay_est_cn_range.join("–")} ms，按出口地区经验值 + 波动修正，非本地实测）`;
+    const samplesText = Array.isArray(n.delay_samples) && n.delay_samples.length ? n.delay_samples.join(" / ") : "无";
+    const rangeText = Array.isArray(n.delay_est_cn_range) && n.delay_est_cn_range.length ? n.delay_est_cn_range.join("–") : "—";
+    delay.title = `海外采集机 3 次探测：${samplesText} ms；中位 ${n.delay_ms == null ? "—" : n.delay_ms} ms，波动 ${n.delay_jitter == null ? "—" : n.delay_jitter} ms（${n.delay_ok == null ? "—" : n.delay_ok}/${n.delay_tries == null ? "—" : n.delay_tries} 次成功）；国内估算约 ${n.delay_est_cn_ms == null ? "—" : n.delay_est_cn_ms} ms（区间 ${rangeText} ms，按出口地区经验值 + 波动修正，非本地实测）`;
     top.appendChild(left); top.appendChild(delay);
     const bottom = document.createElement("div"); bottom.className = "node-bottom";
     const tags = document.createElement("div"); tags.className = "node-tags";
@@ -392,18 +388,24 @@ function renderNodes() {
 
 /* ===== 体检视图 ===== */
 function renderCheck() {
-  const all = data.nodes;
-  const q = data.quality;
-  const total = Number(data.alive);
-  el("ck-exit").innerHTML = `${q.checked}<small>个</small>`;
+  const all = Array.isArray(data.nodes) ? data.nodes : [];
+  const q = (data.quality && typeof data.quality === "object") ? data.quality : {};
+  const grades = (q.grades && typeof q.grades === "object") ? q.grades : {};
+  const services = Array.isArray(q.services) ? q.services : [];
+  const total = Number(data.alive || all.length || 0);
+  const checked = Number(q.checked || 0);
+  const graded = Number(q.graded || 0);
+  const gradeA = Number(grades.A || 0);
+  const mismatch = Number(q.mismatch || 0);
+  el("ck-exit").innerHTML = `${checked}<small>个</small>`;
   el("ck-avg").innerHTML = q.avg_purity == null ? "—" : `${q.avg_purity}<small>/100</small>`;
-  el("ck-a").innerHTML = `${q.grades.A}<small>个</small>`;
-  el("ck-a-foot").textContent = q.graded ? `占已测 ${Math.round(q.grades.A * 100 / q.graded)}% · 共 ${q.graded} 个有分` : "分数 ≥ 80";
-  el("ck-mismatch").innerHTML = `${q.mismatch}<small>个</small>`;
+  el("ck-a").innerHTML = `${gradeA}<small>个</small>`;
+  el("ck-a-foot").textContent = graded ? `占已测 ${Math.round(gradeA * 100 / graded)}% · 共 ${graded} 个有分` : "分数 ≥ 80";
+  el("ck-mismatch").innerHTML = `${mismatch}<small>个</small>`;
 
   const bars = el("svc-bars");
   bars.innerHTML = "";
-  q.services.forEach(s => {
+  services.forEach(s => {
     const ok = Number(s.ok || 0);
     const pct = total ? Math.round(ok * 100 / total) : 0;
     const b = document.createElement("button");
@@ -437,7 +439,7 @@ function renderCheck() {
     "delay": (a, b) => (a.delay_ms || 99999) - (b.delay_ms || 99999) || (b.purity == null ? -1 : b.purity) - (a.purity == null ? -1 : a.purity),
     "svc": (a, b) => (Array.isArray(b.svc) ? b.svc.length : -1) - (Array.isArray(a.svc) ? a.svc.length : -1) || (b.purity == null ? -1 : b.purity) - (a.purity == null ? -1 : a.purity),
   };
-  list.sort(checkCmp[checkSort]);
+  list.sort(checkCmp[checkSort] || checkCmp["purity-desc"]);
   const shown = Math.min(list.length, checkLimit);
   el("check-count").textContent = `${list.length} / ${total} 个节点` + (list.length > shown ? ` · 已显示前 ${shown} 个` : "");
   const box = el("check-list");
@@ -482,7 +484,7 @@ function buildRankRow(n, i) {
   } else {
     const g = document.createElement("span"); g.className = `grade grade-${n.grade}`; g.textContent = n.grade;
     const bar = document.createElement("span"); bar.className = "bar";
-    const fill = document.createElement("i"); fill.style.width = `${Math.max(2, n.purity)}%`; bar.appendChild(fill);
+    const fill = document.createElement("i"); fill.style.width = `${Math.min(100, Math.max(2, Number(n.purity) || 0))}%`; bar.appendChild(fill);
     const val = document.createElement("b"); val.textContent = String(n.purity);
     purity.append(g, bar, val);
   }

@@ -189,7 +189,7 @@ def main() -> int:
 
     # raw.githubusercontent.com 在大量并发/共享出口时偶发 `503 Backend.max_conn reached`；
     # 首轮失败的源按顺序带短暂间隔重试一次，避免把瞬时 503 当成死源（刷新耗时足够覆盖这几十秒）。
-    failed = [(i, s) for i, (s, info) in enumerate(zip(SOURCES, source_infos)) if not info["ok"]]
+    failed = [(i, s) for i, (s, info) in enumerate(zip(SOURCES, source_infos, strict=True)) if not info["ok"]]
     if failed:
         print(f"retrying {len(failed)} failed sources once sequentially…", flush=True)
         recovered = 0

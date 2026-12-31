@@ -25,6 +25,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import requests
+import tldextract
 from bs4 import BeautifulSoup
 
 HERE = Path(__file__).resolve().parent
@@ -73,6 +74,9 @@ SEARCH_QUERIES = [
 ]
 
 FILE_CACHE: dict[str, tuple[int, str, str]] = {}
+# 用 tldextract 自带的 Public Suffix List 快照（suffix_list_urls=() 不联网）替代手写「取最后两段」，
+# 正确识别 co.uk / com.cn / com.au 等二级公共后缀，避免把不同站点的 root domain 误合并。
+_TLD_EXTRACT = tldextract.TLDExtract(suffix_list_urls=())
 
 
 def now_cst() -> datetime:
@@ -80,18 +84,27 @@ def now_cst() -> datetime:
 
 
 def root_domain(host: str) -> str:
-    host = (host or "").strip().lower().rstrip(".")
-    if host.startswith("www."):
-        host = host[4:]
-    parts = [p for p in host.split(".") if p]
-    if len(parts) >= 2:
-        return ".".join(parts[-2:])
-    return host
+    raw = (host or "").strip().lower()
+    if not raw:
+        return ""
+    # 调用方可能传 urlparse().netloc（带端口/用户信息），也兼容纯 host 参数。
+    if "://" in raw:
+        parsed = urllib.parse.urlparse(raw)
+        hostname = parsed.hostname or ""
+    elif any(ch in raw for ch in "/@:?#"):
+        hostname = urllib.parse.urlsplit("//" + raw).hostname or ""
+    else:
+        hostname = raw
+    hostname = hostname.strip().lower().rstrip(".")
+    if not hostname:
+        return ""
+    ext = _TLD_EXTRACT(hostname)
+    return ext.top_domain_under_public_suffix or ext.domain or hostname
 
 
 def url_root(url: str) -> str:
     try:
-        return root_domain(urllib.parse.urlparse(url).netloc)
+        return root_domain(urllib.parse.urlparse(url).hostname or "")
     except Exception:
         return ""
 
@@ -210,7 +223,7 @@ def derive_fresh_article_spec(listing_url: str, listing_text: str, min_valid: in
             score += 3
         if ARTICLE_HINT_RE.search(u):
             score += 2
-        if path.endswith((".htm", ".html", ".php")) or path.endswith("/"):
+        if path.endswith((".htm", ".html", ".php", "/")):
             score += 1
         if score < 3:
             continue
@@ -257,8 +270,8 @@ def derive_fresh_article_spec(listing_url: str, listing_text: str, min_valid: in
         if err or not resolved_subs:
             continue
         # Confirm the latest matched article still points at our live subscription URL host/path family.
-        if not any(u == chosen_sub or root_domain(urllib.parse.urlparse(u).netloc) == root_domain(urllib.parse.urlparse(chosen_sub).netloc)
-                   for u in resolved_subs):
+        chosen_root = url_root(chosen_sub)
+        if not any(u == chosen_sub or url_root(u) == chosen_root for u in resolved_subs):
             continue
         return {"spec": spec, "rows": chosen_rows, "sub_url": chosen_sub, "article_url": arts[0] if arts else art_url}
     return None
@@ -310,7 +323,7 @@ def prune_dead_auto_web(existing: list[dict], dry_run: bool = False) -> list[dic
     kept: list[dict] = []
     dropped = 0
     for src in existing:
-        subs, _arts, err = C.resolve_web_source(src, timeout=15)
+        _subs, _arts, err = C.resolve_web_source(src, timeout=15)
         stale = bool(err) and (
             "stale article" in err or "no article link matched" in err
             or "404" in err or "410" in err or "missing " in err
@@ -356,7 +369,7 @@ def collect_link_candidates(manual_and_auto: list[dict], known_roots: set[str], 
             continue
         for u in extract_links(text, final_url)[:200]:
             p = urllib.parse.urlparse(u)
-            host = p.netloc.lower()
+            host = (p.hostname or "").lower()
             root = root_domain(host)
             if not root or root in seen or BAD_HOST_RE.search(host):
                 continue
@@ -365,7 +378,7 @@ def collect_link_candidates(manual_and_auto: list[dict], known_roots: set[str], 
             seen.add(root)
             homepage = f"{p.scheme}://{p.netloc}/"
             listing = u if re.search(r"free[-_]?node|node|clash|v2ray", p.path, re.I) else homepage
-            out.append((listing, f"outbound from {root_domain(urllib.parse.urlparse(page_url).netloc)}"))
+            out.append((listing, f"outbound from {url_root(page_url)}"))
             if len(out) >= limit:
                 return out
     return out
@@ -382,7 +395,7 @@ def collect_search_candidates(known_roots: set[str], limit: int = 15) -> list[tu
     }
     for q in SEARCH_QUERIES:
         try:
-            r = requests.get("https://www.bing.com/search", params={"q": q, "count": 30}, headers=headers, timeout=12)
+            r = requests.get("https://www.bing.com/search", params={"q": q, "count": 30}, headers=headers, timeout=12)  # type: ignore[arg-type]
             if r.status_code != 200:
                 continue
             text = r.text or ""
@@ -393,14 +406,14 @@ def collect_search_candidates(known_roots: set[str], limit: int = 15) -> list[tu
             if not u.startswith(("http://", "https://")):
                 continue
             p = urllib.parse.urlparse(u)
-            host = p.netloc.lower()
+            host = (p.hostname or "").lower()
             root = root_domain(host)
             if not root or root in seen or BAD_HOST_RE.search(host) or PLATFORM_HOST_RE.search(host):
                 continue
-            seen.add(root)
             path = p.path or "/"
             if not re.search(r"clash|v2ray|node|proxy|shadowrocket|机场|节点|free[-_]?nodes?", host + path, re.I):
                 continue
+            seen.add(root)
             if path == "/":
                 cand = f"{p.scheme}://{p.netloc}/"
             else:

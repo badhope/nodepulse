@@ -23,7 +23,7 @@ from probes import (
     STRICT_LATENCY_MIN_OK,
     STRICT_LATENCY_SAMPLES,
     UNLOCK_TIMEOUT,
-    free_port,
+    free_ports,
     probe_config,
     trace_exit,
     wait_controller,
@@ -60,7 +60,7 @@ def lookup_exit_info(ips: list[str]) -> dict[str, dict]:
         return {}
     fields = "status,country,countryCode,isp,org,as,asname,proxy,hosting,mobile,query"
     out: dict[str, dict] = {}
-    for ip, row in zip(ips, locate_ips(ips, fields)):
+    for ip, row in zip(ips, locate_ips(ips, fields), strict=True):
         if row.get("status") == "success":
             out[ip] = row
     return out
@@ -140,8 +140,8 @@ def estimate_cn_latency(
     penalty = 0
     if jitter is not None:
         penalty += min(70, max(0, int(round(int(jitter) * 1.2))))
-    if delay_ok and delay_tries and int(delay_ok) < int(delay_tries):
-        penalty += 35  # 复测中有失败：稳定性差，国内晚高峰波动通常更大
+    if delay_ok is not None and delay_tries and int(delay_tries) > 0 and int(delay_ok) < int(delay_tries):
+        penalty += 35  # 复测中有失败（含 0/3 全失败）：稳定性差，国内晚高峰波动通常更大
     if delay_ms is not None and int(delay_ms) > 300:
         penalty += min(100, int(round((int(delay_ms) - 300) * 0.35)))
     return int(base + penalty), [int(lo + penalty), int(hi + penalty)]
@@ -269,15 +269,14 @@ def collect_quality(
     def run_pass(pool: list[dict], trace_timeout: float = 10.0) -> None:
         for start in range(0, len(pool), QUALITY_BATCH):
             batch = pool[start:start + QUALITY_BATCH]
-            ctrl_port = free_port()
-            ports = [free_port() for _ in batch]
+            ctrl_port, mixed_port, *ports = free_ports(len(batch) + 2)
             tmpdir = Path(tempfile.mkdtemp(prefix="nodepulse-q-"))
             cfg_path = tmpdir / "quality.yaml"
-            cfg = probe_config(batch, ctrl_port, free_port())
+            cfg = probe_config(batch, ctrl_port, mixed_port)
             # 每个节点一个本地 mixed 监听口，固定走该节点，用来取真实出口信息
             cfg["listeners"] = [
                 {"name": f"npq{i}", "type": "mixed", "port": port, "listen": "127.0.0.1", "proxy": p["name"]}
-                for i, (p, port) in enumerate(zip(batch, ports))
+                for i, (p, port) in enumerate(zip(batch, ports, strict=True))
             ]
             cfg["rules"] = ["MATCH,DIRECT"]
             cfg_path.write_text(dump_yaml(cfg), encoding="utf-8")
@@ -302,7 +301,7 @@ def collect_quality(
                         try:
                             r = requests.get(
                                 delay_url,
-                                params={"timeout": timeout_ms, "url": STRICT_LATENCY_URL},
+                                params={"timeout": timeout_ms, "url": STRICT_LATENCY_URL},  # type: ignore[arg-type]
                                 timeout=timeout_ms / 1000 + 3.0,
                             )
                             if r.status_code == 200:
@@ -315,7 +314,7 @@ def collect_quality(
                         try:
                             r = requests.get(
                                 delay_url,
-                                params={"timeout": timeout_ms, "url": svc["url"]},
+                                params={"timeout": timeout_ms, "url": svc["url"]},  # type: ignore[arg-type]
                                 timeout=timeout_ms / 1000 + 3.0,
                             )
                             if r.status_code == 200 and (r.json().get("delay") or 0) > 0:
@@ -350,7 +349,7 @@ def collect_quality(
                     return name, tr, ok, samples, unlock_res, speed_kbps, upload_kbps, ssh22, dns_geo
 
                 with concurrent.futures.ThreadPoolExecutor(max_workers=min(workers, len(batch))) as ex:
-                    futs = [ex.submit(check_one, p, port) for p, port in zip(batch, ports)]
+                    futs = [ex.submit(check_one, p, port) for p, port in zip(batch, ports, strict=True)]
                     for fut in concurrent.futures.as_completed(futs):
                         try:
                             name, tr, ok, samples, unlock_res, speed_kbps, upload_kbps, ssh22, dns_geo = fut.result()

@@ -6,6 +6,7 @@ and the page's count display one source of truth.
 """
 from __future__ import annotations
 
+import base64
 import json
 import re
 import shutil
@@ -77,7 +78,7 @@ _YAML_AMBIGUOUS = re.compile(
 _YAML_DUMPER_BASE = getattr(yaml, "CSafeDumper", yaml.SafeDumper)
 
 
-class _SafeDumper(_YAML_DUMPER_BASE):
+class _SafeDumper(_YAML_DUMPER_BASE):  # type: ignore[misc, valid-type]
     pass
 
 
@@ -262,8 +263,19 @@ def write_v2ray_subscription(alive_proxies: list[dict], dest: Path) -> int:
     except SubmorphError:
         dest.write_text("", encoding="utf-8")
         return 0
-    dest.write_text(resp.get("output") or "", encoding="utf-8")
-    return sum(1 for n in (resp.get("nodes") or []) if n.get("keptByTarget"))
+    output = resp.get("output") or ""
+    dest.write_text(output, encoding="utf-8")
+    nodes = resp.get("nodes") or []
+    if nodes:
+        return sum(1 for n in nodes if n.get("keptByTarget"))
+    # Older bridge metadata without per-node rows: count decoded share links instead of reporting 0.
+    if not output.strip():
+        return 0
+    try:
+        raw = base64.b64decode(output + "=" * (-len(output) % 4)).decode("utf-8", "replace")
+        return sum(1 for line in raw.splitlines() if line.strip() and not line.lstrip().startswith("#"))
+    except Exception:
+        return len(chosen)
 
 
 def write_subset_subscription(

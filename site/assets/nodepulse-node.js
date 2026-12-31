@@ -117,7 +117,12 @@ function openNodeDialog(n) {
   row("下载速度", n.speed_kbps == null ? "未测到" : fmtSpeed(n.speed_kbps), n.speed_kbps == null ? "" : "单连接 · 1.5MB 截断测速，仅作相对参考");
   row("上传速度", n.upload_kbps == null ? "未测到" : fmtSpeed(n.upload_kbps), n.upload_kbps == null ? "" : "单连接 · 512KB POST 测速，仅作相对参考");
   const lossText = typeof n.packet_loss_pct === "number" ? ` · 丢包 ${n.packet_loss_pct}%` : "";
-  row("延迟（3 次中位）", `${n.delay_ms} ms`, `样本 ${n.delay_samples.join(" / ")} ms · 波动 ${n.delay_jitter} ms · ${n.delay_ok}/${n.delay_tries} 次成功${lossText}`);
+  const sampleText = Array.isArray(n.delay_samples) && n.delay_samples.length ? n.delay_samples.join(" / ") : "无";
+  row(
+    "延迟（3 次中位）",
+    n.delay_ms == null ? "未测到" : `${n.delay_ms} ms`,
+    `样本 ${sampleText} ms · 波动 ${n.delay_jitter == null ? "—" : n.delay_jitter} ms · ${n.delay_ok == null ? "—" : n.delay_ok}/${n.delay_tries == null ? "—" : n.delay_tries} 次成功${lossText}`,
+  );
   row("SSH 22", n.ssh22 == null ? "未检测" : (n.ssh22 ? "可连接" : "不可连接 / 被拦截"), n.ssh22 == null ? "" : "经节点 SOCKS5 连接出口 IP 的 22 端口，收到 SSH banner 才算可连");
   if (n.dns_ip) {
     const dnsLabel = [n.dns_country_zh ? `${n.dns_country_zh}（${n.dns_country || "?"}）` : (n.dns_country || ""), n.dns_asn || n.dns_geo || ""].filter(Boolean).join(" · ");
@@ -125,7 +130,10 @@ function openNodeDialog(n) {
   } else {
     row("DNS 解析区域", "未测到", "通过 EDNS 回显接口探测节点实际使用的 DNS 解析器");
   }
-  row("国内估算延迟", `≈ ${n.delay_est_cn_ms} ms`, `区间 ${n.delay_est_cn_range[0]}–${n.delay_est_cn_range[1]} ms · 按出口地区经验值 + 复测波动/失败次数修正，非本地实测`);
+  const estRange = Array.isArray(n.delay_est_cn_range) && n.delay_est_cn_range.length >= 2
+    ? `${n.delay_est_cn_range[0]}–${n.delay_est_cn_range[1]} ms`
+    : "—";
+  row("国内估算延迟", n.delay_est_cn_ms == null ? "未测到" : `≈ ${n.delay_est_cn_ms} ms`, `区间 ${estRange} · 按出口地区经验值 + 复测波动/失败次数修正，非本地实测`);
   row("连续存活", `${n.streak || 1} 轮`, n.revived ? "上一轮存活，本轮通过历史回收池复测保留" : "");
   const hist = nodeHist(n);
   if (hist) {
@@ -137,7 +145,7 @@ function openNodeDialog(n) {
   if (latVals.length) {
     const lmin = Math.min(...latVals), lmax = Math.max(...latVals);
     const lavg = Math.round(latVals.reduce((a, b) => a + b, 0) / latVals.length);
-    const dd = row("近 24h 延迟趋势", `${latVals.length} / 48 个采样点`, `当前 ${n.delay_ms} ms · 最低 ${lmin} · 平均 ${lavg} · 最高 ${lmax} ms`);
+    const dd = row("近 24h 延迟趋势", `${latVals.length} / 48 个采样点`, `当前 ${n.delay_ms == null ? "—" : n.delay_ms} ms · 最低 ${lmin} · 平均 ${lavg} · 最高 ${lmax} ms`);
     dd.appendChild(document.createElement("br")); dd.appendChild(latBar(n));
     if (latVals.length < 8) {
       const hint = document.createElement("small");
@@ -160,8 +168,8 @@ function openNodeDialog(n) {
         if (!p) throw new Error("缺少节点配置");
         const text = await build(p);
         if (!text) throw new Error("当前协议无法生成");
-        await copyText(text, okMsg, "复制失败，请手动复制");
-        btn.textContent = "已复制";
+        const ok = await copyText(text, okMsg, "复制失败，请手动复制");
+        btn.textContent = ok ? "已复制" : (label + "（未复制）");
         setTimeout(() => { btn.textContent = label; btn.disabled = false; }, 1200);
       } catch (e) {
         showToast(`${failPrefix}：` + (e.message || "请稍后重试"));
@@ -230,5 +238,6 @@ function openNodeDialog(n) {
   const note = document.createElement("p"); note.className = "dlg-note";
   note.textContent = "体检在每轮采集时通过该节点实际请求完成，只代表当轮结果；服务「可通」仅说明这个站能打开；平台解锁是实际访问对应站点判断的可用状态，但平台政策、账号与地区限制会变化，不保证会员权益。下载速度是单连接 1.5MB 截断测速、上传速度是 512KB POST 测速，只作相对参考。SSH 22 是经节点回连出口 IP 的 22 端口是否返回 SSH banner；DNS 解析区域通过 EDNS 回显探测节点实际使用的 DNS 解析器，仅作广播 IP / DNS 分流参考。延迟由 GitHub Actions 海外采集机连续测 3 次取中位数，只用于横向比较，不等于你本地的连接延迟。";
   body.appendChild(note);
+  if (dlg.open) dlg.close();
   dlg.showModal();
 }

@@ -49,6 +49,7 @@ const UNLOCK_PLATFORMS = [
   { id: "bilibili", name: "Bilibili", short: "BL" },
 ];
 const SHARE_TYPES = new Set(["vless", "vmess", "trojan", "ss", "hysteria2", "tuic"]);
+const SINGBOX_TYPES = new Set(["vless", "vmess", "trojan", "ss", "hysteria2", "tuic", "http", "socks5", "anytls", "wireguard", "snell"]);
 const GRADE_RANK = { A: 4, B: 3, C: 2, D: 1 };
 const GRADE_LABEL = { A: "A 级 · 纯净", B: "B 级 · 良好", C: "C 级 · 一般", D: "D 级 · 较差" };
 const VIEWS = ["overview", "nodes", "regions", "check", "subscribe", "ipcheck", "download", "faq"];
@@ -102,7 +103,24 @@ const SCENES = [
 const REGION_ORDER_JS = ["HK","TW","JP","SG","US","GB","DE","FR","NL","CA","AU","KR","RU","IN","TR","BR","UA","ES","IT","PL","MX","SE","CH","FI","AR","VN","TH","MY","PH","ID","AE","CN","XX"];
 const CHECK_SORTS = ["purity-desc", "purity-asc", "delay", "svc"];
 const REGION_SORTS = ["count", "est", "delay", "purity", "name"];
-let data = JSON.parse(document.getElementById("snapshot-data").textContent);
+function normalizeSnapshot(raw) {
+  const d = (raw && typeof raw === "object" && !Array.isArray(raw)) ? raw : {};
+  const objects = (list) => (Array.isArray(list) ? list.filter(x => x && typeof x === "object" && !Array.isArray(x)) : []);
+  d.nodes = objects(d.nodes);
+  d.history = objects(d.history);
+  d.sources = objects(d.sources);
+  if (!d.quality || typeof d.quality !== "object" || Array.isArray(d.quality)) d.quality = {};
+  if (!d.quality.grades || typeof d.quality.grades !== "object" || Array.isArray(d.quality.grades)) d.quality.grades = {};
+  d.quality.services = objects(d.quality.services);
+  d.quality.unlock = objects(d.quality.unlock);
+  if (!d.outputs || typeof d.outputs !== "object" || Array.isArray(d.outputs)) d.outputs = {};
+  if (!d.outputs.formats || typeof d.outputs.formats !== "object" || Array.isArray(d.outputs.formats)) d.outputs.formats = {};
+  d.alive = Number.isFinite(Number(d.alive)) ? Number(d.alive) : d.nodes.length;
+  d.total_collected = Number.isFinite(Number(d.total_collected)) ? Number(d.total_collected) : 0;
+  d.stable = Number.isFinite(Number(d.stable)) ? Number(d.stable) : 0;
+  return d;
+}
+let data = normalizeSnapshot(JSON.parse(document.getElementById("snapshot-data").textContent));
 let activeRegions = new Set(), activeTypes = new Set(), queryText = "", sortMode = "est", minStreak = 0, minGrade = "", activeService = "", activeScene = "";
 let minEst = 0, maxDelay = 0, favOnly = false, activeUnlock = "", minSpeed = 0, minUpload = 0, maxLoss = -1, sshOnly = false, dnsOkOnly = false;
 let pageLimit = PAGE_SIZE;
@@ -152,6 +170,13 @@ let compareKeys = (() => {
   } catch (_) { return []; }
 })();
 function saveCompareKeys() { try { localStorage.setItem(COMPARE_KEY, JSON.stringify(compareKeys)); } catch (_) {} }
+function pruneCompareKeys() {
+  const valid = new Set((Array.isArray(data.nodes) ? data.nodes : []).map(nodeKey));
+  const next = compareKeys.filter(k => valid.has(k)).slice(0, 2);
+  const changed = next.length !== compareKeys.length || next.some((k, i) => k !== compareKeys[i]);
+  if (changed) { compareKeys = next; saveCompareKeys(); }
+  return changed;
+}
 function isCompared(n) { return compareKeys.includes(nodeKey(n)); }
 function refreshCompareBtn(btn, n) {
   const on = isCompared(n);
@@ -224,8 +249,10 @@ function renderCompareDialog() {
         : "未测到";
       row("地区", `${n.region || "未知"}${n.region_code ? `（${n.region_code}）` : ""}`);
       row("协议 / 服务器", `${n.type || "proxy"} · ${n.server}:${n.port}`);
-      row("采集延迟", `${n.delay_ms} ms（±${n.delay_jitter} ms · ${n.delay_ok}/${n.delay_tries} 次成功）`);
-      row("国内估算", n.delay_est_cn_ms == null ? "—" : `≈ ${n.delay_est_cn_ms} ms（区间 ${(n.delay_est_cn_range || []).join("–")} ms）`);
+      const jitter = n.delay_jitter == null ? "—" : `${n.delay_jitter} ms`;
+      const tries = n.delay_ok != null && n.delay_tries != null ? `${n.delay_ok}/${n.delay_tries} 次成功` : "未复测";
+      row("采集延迟", n.delay_ms == null ? "—" : `${n.delay_ms} ms（±${jitter} · ${tries}）`);
+      row("国内估算", n.delay_est_cn_ms == null ? "—" : `≈ ${n.delay_est_cn_ms} ms（区间 ${(Array.isArray(n.delay_est_cn_range) ? n.delay_est_cn_range : []).join("–") || "—"} ms）`);
       row("纯净度", n.purity == null ? "未测到" : `${n.purity} / 100 · ${GRADE_LABEL[n.grade] || n.grade}`);
       row("下载 / 上传", speedText(n) || "未测到");
       row("丢包率", typeof n.packet_loss_pct === "number" ? `${n.packet_loss_pct}%` : "未测到");
@@ -258,7 +285,7 @@ function renderCompareDialog() {
     compareKeys = []; saveCompareKeys(); updateNodesHash(); renderNodes(); renderCompareDialog(); showToast("已清空对比");
   });
   const close = document.createElement("button"); close.type = "button"; close.className = "btn btn-primary btn-sm"; close.textContent = "关闭";
-  close.addEventListener("click", () => el("compare-dialog").close());
+  close.addEventListener("click", () => closeCompareDialog());
   actions.append(clear, close);
   body.appendChild(actions);
 }
@@ -267,6 +294,22 @@ function openCompareDialog() {
   if (!dlg) return;
   renderCompareDialog();
   if (!dlg.open) dlg.showModal();
+}
+function stripCompareParamFromHash() {
+  if (parseHash().view !== "nodes") return;
+  const raw = (location.hash || "").replace(/^#/, "");
+  const cut = raw.indexOf("?");
+  if (cut < 0) return;
+  const p = new URLSearchParams(raw.slice(cut + 1));
+  if (!p.has("cmp")) return;
+  p.delete("cmp");
+  const qs = p.toString();
+  history.replaceState(null, "", "#nodes" + (qs ? "?" + qs : ""));
+}
+function closeCompareDialog() {
+  const dlg = el("compare-dialog");
+  if (dlg && dlg.open) dlg.close();
+  stripCompareParamFromHash();
 }
 function showToast(msg) {
   const t = el("toast"); t.textContent = msg; t.classList.add("show");
@@ -287,7 +330,9 @@ function formatShort(iso) {
   return `${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
 }
 function minutesAgo() {
-  return Math.max(0, Math.round((Date.now() / 1000 - Number(data.generated_unix)) / 60));
+  const t = Number(data && data.generated_unix);
+  if (!Number.isFinite(t)) return null;
+  return Math.max(0, Math.round((Date.now() / 1000 - t) / 60));
 }
 function agoText(min) {
   if (min == null) return "";
@@ -297,7 +342,10 @@ function agoText(min) {
   return m ? `${h} 小时 ${m} 分钟前` : `${h} 小时前`;
 }
 function delayClass(ms) { return ms <= 500 ? "" : ms <= 1100 ? "mid" : "slow"; }
-function cnEstMs(n) { return n.delay_est_cn_ms; }
+function cnEstMs(n) {
+  const v = Number(n && n.delay_est_cn_ms);
+  return Number.isFinite(v) && v > 0 ? v : 99999;
+}
 function flagForCode(code) {
   code = (code || "").toUpperCase();
   if (!/^[A-Z]{2}$/.test(code)) return "🌐";
@@ -376,7 +424,6 @@ function nodesHash() {
   if (sshOnly) p.set("ssh", "1");
   if (dnsOkOnly) p.set("dnsok", "1");
   if (favOnly) p.set("fav", "1");
-  if (compareKeys.length) p.set("cmp", compareKeys.join(","));
   if (sortMode && sortMode !== "est") p.set("sort", sortMode);
   if (queryText.trim()) p.set("q", queryText.trim());
   const qs = p.toString();
@@ -409,6 +456,7 @@ function updateCheckHash() {
   if (location.hash !== h) history.replaceState(null, "", h);
 }
 function applyHashState(view, params) {
+  const cdlg = el("compare-dialog");
   if (view === "nodes") {
     activeScene = SCENES.some(x => x.id === params.get("scene")) ? params.get("scene") : "";
     activeRegions.clear();
@@ -429,21 +477,32 @@ function applyHashState(view, params) {
     favOnly = params.get("fav") === "1";
     sortMode = SORT_MODES.includes(params.get("sort")) ? params.get("sort") : "est";
     queryText = params.get("q") || "";
-    if (params.has("cmp")) {
+    const hasCmpParam = params.has("cmp");
+    if (hasCmpParam) {
       const cmpRaw = (params.get("cmp") || "").split(",").map(x => x.trim()).filter(x => x.includes("|"));
       const validCmp = [];
       cmpRaw.forEach(k => {
-        if (!validCmp.includes(k) && data.nodes.some(n => nodeKey(n) === k)) validCmp.push(k);
+        const nodes = Array.isArray(data.nodes) ? data.nodes : [];
+        if (!validCmp.includes(k) && nodes.some(n => nodeKey(n) === k)) validCmp.push(k);
       });
       compareKeys = validCmp.slice(0, 2);
       saveCompareKeys();
+    } else {
+      // 持久化的对比选择可能来自旧快照：只保留当前还存在的节点；只有 URL 带 cmp= 分享链接时才自动打开对比弹窗。
+      pruneCompareKeys();
     }
     pageLimit = PAGE_SIZE;
     syncFilterControls();
     renderSceneBar(); renderRegionChips(); renderQuality(); renderFilterSummary(); renderNodes();
-    const cdlg = el("compare-dialog");
-    if (compareKeys.length === 2 && cdlg && !cdlg.open) openCompareDialog();
-  } else if (view === "check") {
+    if (hasCmpParam && compareKeys.length === 2) {
+      if (cdlg && !cdlg.open) openCompareDialog();
+    } else if (cdlg && cdlg.open) {
+      cdlg.close();
+    }
+  } else {
+    if (cdlg && cdlg.open) cdlg.close();
+  }
+  if (view === "check") {
     checkGrade = ["A", "B", "C"].includes(params.get("grade") || "") ? params.get("grade") : "";
     checkService = SERVICES.some(s => s.id === params.get("service")) ? params.get("service") : "";
     checkMismatch = params.get("mismatch") === "1";
@@ -469,5 +528,9 @@ function applyView() {
     if (on) t.setAttribute("aria-current", "page"); else t.removeAttribute("aria-current");
   });
   applyHashState(view, params);
+  if (view !== "nodes") {
+    const ndlg = el("node-dialog");
+    if (ndlg && ndlg.open) ndlg.close();
+  }
   window.scrollTo(0, 0);
 }

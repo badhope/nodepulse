@@ -139,7 +139,7 @@ def parse_share_links(text: str) -> list[dict]:
 # "Backend.max_conn reached"，原先手写的 3 次循环退避现在由 Retry(status_forcelist + backoff_factor) 处理。
 _HTTP_RETRY = Retry(
     total=3, connect=2, read=2, status=3, backoff_factor=1.2,
-    status_forcelist=(500, 502, 503, 504), allowed_methods=frozenset(["GET"]), raise_on_status=False,
+    status_forcelist=(429, 500, 502, 503, 504), allowed_methods=frozenset(["GET"]), raise_on_status=False,
 )
 _HTTP = Session()
 _HTTP.headers.update({"User-Agent": f"NodePulse/{VERSION} (+https://github.com/badhope/nodepulse)"})
@@ -226,7 +226,7 @@ def _article_date(url: str) -> str:
         return ""
 
 
-def resolve_web_source(src: dict, timeout: int = 30) -> tuple[list[str], str, list[str]]:
+def resolve_web_source(src: dict, timeout: int = 30) -> tuple[list[str], list[str], str]:
     """Resolve a web/article source into direct subscription URLs.
     Returns (sub_urls, latest_article_urls, error).
     """

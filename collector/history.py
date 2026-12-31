@@ -197,8 +197,15 @@ def load_revival_pool(
         misses = max(1, int(e.get("missing_rounds") or 1))
         candidates.append((misses, streak, purity_v, speed_v, delay, p, meta))  # type: ignore[arg-type]
     candidates.sort(key=lambda x: (x[0], -x[1], -x[2], -x[3], x[4]))
+    used_endpoints = {_endpoint_of(p) for p in alive_proxies if isinstance(p, dict) and p.get("server")}
     added: list[dict] = []
-    for _misses, _streak, _purity, _speed, _delay, p, meta in candidates[:limit]:
+    for _misses, _streak, _purity, _speed, _delay, p, meta in candidates:
+        if len(added) >= limit:
+            break
+        ep = _endpoint_of(p)
+        if ep[0] and ep in used_endpoints:
+            continue
+        used_endpoints.add(ep)
         code = str(meta.get("region_code") or "").upper()
         idx = next_idx.get(code, 0) + 1
         while True:
@@ -341,6 +348,14 @@ def build_named_nodes(
             "streak": int(prev_streak.get(key, 0)) + 1,
         })
     return out_proxies, out_meta
+
+
+def _endpoint_of(node: dict) -> tuple[str, int]:
+    try:
+        port = int(node.get("port") or 0)
+    except (TypeError, ValueError):
+        port = 0
+    return str(node.get("server") or "").strip().lower(), port
 
 
 def streak_key(node: dict) -> str:

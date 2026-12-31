@@ -65,13 +65,16 @@ def submorph_convert(input_text: str, target: str, options: dict | None = None) 
                 if _SUBMORPH_PROC is None or _SUBMORPH_PROC.poll() is not None:
                     _SUBMORPH_PROC = _start_submorph()
                 proc = _SUBMORPH_PROC
+                if proc.stdin is None or proc.stdout is None:
+                    raise RuntimeError("submorph bridge pipes unavailable")
                 proc.stdin.write(request)
                 proc.stdin.flush()
                 line = proc.stdout.readline()
                 if not line:
                     err = ""
                     try:
-                        err = (proc.stderr.read() or "")[:400].strip()
+                        if proc.stderr is not None:
+                            err = (proc.stderr.read() or "")[:400].strip()
                     except Exception:
                         pass
                     raise RuntimeError(f"submorph bridge exited unexpectedly {err}".strip())

@@ -13,8 +13,9 @@ from __future__ import annotations
 import json
 import os
 import sys
-import urllib.request
 from pathlib import Path
+
+import requests
 
 
 def build_summary(data: dict) -> dict:
@@ -82,16 +83,17 @@ def build_payload(url: str, data: dict, env_format: str = "") -> dict:
 
 
 def post_webhook(url: str, payload: dict, timeout: float = 15.0) -> tuple[bool, str]:
-    req = urllib.request.Request(
-        url,
-        data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
-        headers={"Content-Type": "application/json", "User-Agent": "NodePulse-Webhook/1"},
-        method="POST",
-    )
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as resp:
-            return True, f"HTTP {resp.status}"
-    except Exception as exc:  # pragma: no cover - network path
+        resp = requests.post(
+            url,
+            data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
+            headers={"Content-Type": "application/json", "User-Agent": "NodePulse-Webhook/1"},
+            timeout=timeout,
+        )
+        if resp.status_code >= 400:
+            return False, f"HTTP {resp.status_code}"
+        return True, f"HTTP {resp.status_code}"
+    except requests.RequestException as exc:  # pragma: no cover - network path
         return False, f"{type(exc).__name__}: {exc}"
 
 
@@ -103,6 +105,8 @@ def main() -> int:
     data_path = Path(os.environ.get("NODEPULSE_DATA", "site/data.json"))
     try:
         data = json.loads(data_path.read_text("utf-8"))
+        if not isinstance(data, dict):
+            raise ValueError("data.json must be a JSON object")
     except Exception as exc:
         print(f"refresh webhook skipped: cannot read {data_path}: {exc}", file=sys.stderr)
         return 0

@@ -107,23 +107,16 @@ _session.headers.update({
 if TOKEN:
     _session.headers["Authorization"] = f"Bearer {TOKEN}"
 
-_last_search = 0.0
-_last_code = 0.0
+_throttle_last = {"search": 0.0, "code": 0.0}
 
 
 def _throttle(kind: str) -> None:
-    global _last_search, _last_code
-    now = time.time()
-    if kind == "code":
-        wait = 11.0 - (now - _last_code)
-        if wait > 0:
-            time.sleep(wait)
-        _last_code = time.time()
-    else:
-        wait = 2.15 - (now - _last_search)
-        if wait > 0:
-            time.sleep(wait)
-        _last_search = time.time()
+    key = "code" if kind == "code" else "search"
+    gap = 11.0 if key == "code" else 2.15
+    wait = gap - (time.time() - _throttle_last[key])
+    if wait > 0:
+        time.sleep(wait)
+    _throttle_last[key] = time.time()
 
 
 def gh_get(path: str, params: dict | None = None, timeout: int = 25) -> dict | None:

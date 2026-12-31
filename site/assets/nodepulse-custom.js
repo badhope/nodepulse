@@ -215,7 +215,6 @@ async function buildCustomClash(proxies, metas, opts) {
     filename: "nodepulse-custom.yaml", label: "Clash YAML", ext: "yaml", mime: "text/yaml;charset=utf-8",
   };
 }
-const SINGBOX_TYPES = new Set(["vless", "vmess", "trojan", "ss", "hysteria2", "tuic", "http", "socks5", "anytls", "wireguard", "snell"]);
 async function buildCustomSingbox(proxies, metas, opts) {
   const { cfg, names, chosenMeta } = buildCustomBase(proxies, metas, false, opts);
   const res = await submorphConvert(cfg, "sing-box", { singBoxVersion: "1.14" });
@@ -245,7 +244,7 @@ async function buildCustomExtra(proxies, metas, opts, key) {
   const fmt = CUSTOM_FORMATS[key];
   if (!fmt) throw new Error("不支持的导出格式");
   const { cfg, names, chosenMeta } = buildCustomBase(proxies, metas, false, opts);
-  const res = await submorphConvert(cfg, fmt.target, {});
+  const res = await submorphConvert(cfg, fmt.target, { addDefaults: false });
   const kept = (res.nodes || []).filter(n => n.keptByTarget).map(n => n.name);
   const keptSet = new Set(kept);
   const keptMeta = chosenMeta.filter(m => keptSet.has(m.name));
@@ -269,7 +268,8 @@ async function generateCustomSubscription() {
   const btn = el("cf-generate"), status = el("cf-status");
   const streak = Number(el("cf-streak").value || 0);
   const grade = el("cf-grade").value || "";
-  const limit = Number(el("cf-limit").value || 60);
+  const rawLimit = Number(el("cf-limit").value);
+  const limit = Number.isFinite(rawLimit) && rawLimit > 0 ? Math.min(500, Math.floor(rawLimit)) : 60;
   const format = el("cf-format").value || "clash";
   const unlockId = el("cf-unlock") ? el("cf-unlock").value : "";
   const regexMode = !!(el("cf-regex") && el("cf-regex").checked);

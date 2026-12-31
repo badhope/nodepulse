@@ -457,16 +457,17 @@ def validate_site(site: Path) -> tuple[bool, list[str], dict[str, int]]:
             _add(errors, "data.json", "root must be an object")
         return False, errors, counts
     nodes = data.get("nodes")
+    node_list = nodes if isinstance(nodes, list) else []
     alive = data.get("alive")
-    if not isinstance(nodes, list) or not isinstance(alive, int) or alive != len(nodes):
-        _add(errors, "data.json", f"alive {alive!r} does not match len(nodes) {len(nodes) if isinstance(nodes, list) else 'n/a'}")
-        alive = len(nodes) if isinstance(nodes, list) else 0
+    if not isinstance(nodes, list) or not isinstance(alive, int) or alive != len(node_list):
+        _add(errors, "data.json", f"alive {alive!r} does not match len(nodes) {len(node_list) if isinstance(nodes, list) else 'n/a'}")
+        alive = len(node_list)
     outputs = data.get("outputs")
     formats = outputs.get("formats") if isinstance(outputs, dict) else None
     if not isinstance(formats, dict):
         _add(errors, "data.json", "missing outputs.formats metadata")
         formats = {}
-    elif outputs.get("total") != alive:
+    elif isinstance(outputs, dict) and outputs.get("total") != alive:
         _add(errors, "data.json", f"outputs.total {outputs.get('total')!r} != alive {alive}")
 
     for filename in REQUIRED_OUTPUTS:
@@ -570,7 +571,7 @@ def validate_site(site: Path) -> tuple[bool, list[str], dict[str, int]]:
                         _add(errors, filename, "version differs from data.json")
                     if payload.get("generated_at") != data.get("generated_at"):
                         _add(errors, filename, "generated_at differs from data.json")
-                    node_names = {str(n.get("name")) for n in nodes if isinstance(n, dict)}
+                    node_names = {str(n.get("name")) for n in node_list if isinstance(n, dict)}
                     proxy_names = {str(p.get("name")) for p in proxies if isinstance(p, dict)}
                     if proxy_names != node_names:
                         _add(errors, filename, "proxy names differ from data.json nodes")
@@ -594,7 +595,7 @@ def validate_site(site: Path) -> tuple[bool, list[str], dict[str, int]]:
             except Exception as exc:
                 _add(errors, "index.html", f"embedded snapshot is invalid JSON ({exc})")
         expected_version = str(data.get("version") or "")
-        for raw_ref in re.findall(r'(?:src|href)="(?:\./)?(assets/[^"#]+)"', html):
+        for raw_ref in re.findall(r'(?:src|href)=["\'](?:\./)?(assets/[^"\'#]+)["\']', html):
             rel, _, query = raw_ref.partition("?")
             if not (site / rel).exists():
                 _add(errors, "index.html", f"referenced local asset is missing: {rel}")

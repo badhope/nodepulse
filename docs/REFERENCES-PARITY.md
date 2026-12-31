@@ -1,4 +1,4 @@
-# 开源参考项目能力覆盖矩阵（v0.21.1）
+# 开源参考项目能力覆盖矩阵（v0.22.0）
 
 > 目标：参考仓已有的核心能力，NodePulse 要么已经覆盖、要么以更适合本站（无账户、静态发布 + GitHub Actions + Cloudflare）的方式等价实现，并保留/扩大 NodePulse 自有超出项。GPL / AGPL 项目只学习功能设计与接口行为，不复制源码。
 
@@ -19,6 +19,8 @@
 | lonelam/subconverter-rs (GPL-3.0) | Rust/WASM 订阅转换 | 采用同类 MIT 引擎 submorph 0.1.2（本地 WASM，前端按需加载） | 无 GPL 依赖；输出与 UI 一体化 |
 
 > v0.19.0 审计修正：固定订阅的 7 个配置类格式（Surge / Surfboard / Quantumult X / Loon / Shadowrocket / Stash / Egern）改为从完整 Clash 配置（含 PROXY/AUTO/地区策略组与 CN 直连→PROXY 规则）转换，不再输出空策略组或 `FINAL,DIRECT`；Xray 输出带 `AUTO` 负载均衡与 `DOMAIN,cn→DIRECT` 路由；`uri.txt` 保持纯分享链接。审计细节见 [AUDIT-v0.19.0.md](AUDIT-v0.19.0.md)。
+>
+> v0.22.0 全量 Bug 审计：地区识别覆盖全部 CLDR 国家并消除子串误判，端口改为批量唯一分配，国内估算惩罚、历史回收池端点去重、严格 base64/字段校验等已修复；`urllib.request` 手写请求改为 `requests`，手写根域名判断改为 `tldextract`（内置 PSL 离线快照）；前端 8 模块统一快照兜底与交互/竞态修复，测试 49 → 66。详见 [AUDIT-v0.22.0.md](AUDIT-v0.22.0.md)。
 >
 > v0.21.1 回归修复：v0.21.0 拆分 `collector/sources.py` 时漏掉顶层 `SOURCES += load_web_sources()`，17 个手工/自动网页源未进入采集；已恢复合并并补回归测试（49 单测），源目录恢复 372 项（290 内置 + 65 自动 GitHub + 17 网页），并新增 `site/404.html` 让缺失路径返回真正的 404。线上刷新与最终数据见 [AUDIT-v0.21.1.md](AUDIT-v0.21.1.md)。
 >

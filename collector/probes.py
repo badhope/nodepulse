@@ -34,10 +34,34 @@ DNS_GEO_TIMEOUT = 5.0
 SSH22_TIMEOUT = 3.5
 
 
+def free_ports(count: int) -> list[int]:
+    """Return ``count`` distinct free loopback ports.
+
+    Binding all sockets before closing any guarantees the ports cannot repeat inside the same
+    batch (calling ``free_port()`` repeatedly can hand back the same ephemeral port twice, which
+    makes Mihomo fail to start with a duplicate listener/controller port).
+    """
+    if count <= 0:
+        return []
+    sockets: list[socket.socket] = []
+    ports: list[int] = []
+    try:
+        for _ in range(count):
+            s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+            s.bind(("127.0.0.1", 0))
+            sockets.append(s)
+            ports.append(int(s.getsockname()[1]))
+        return ports
+    finally:
+        for s in sockets:
+            try:
+                s.close()
+            except OSError:
+                pass
+
+
 def free_port() -> int:
-    with socket.socket() as s:
-        s.bind(("127.0.0.1", 0))
-        return int(s.getsockname()[1])
+    return free_ports(1)[0]
 
 
 def probe_config(proxies: list[dict], ctrl_port: int, mixed_port: int) -> dict:
@@ -107,8 +131,7 @@ def probe_nodes(proxies: list[dict], mihomo_bin: str, timeout_ms: int = 4000, wo
     tmpdir = Path(tempfile.mkdtemp(prefix="nodepulse-"))
     cfg_path = tmpdir / "probe.yaml"
     log_path = tmpdir / "mihomo.log"
-    ctrl_port = free_port()
-    mixed_port = free_port()
+    ctrl_port, mixed_port = free_ports(2)
     proc: subprocess.Popen | None = None
     dropped = 0
     try:
@@ -237,14 +260,13 @@ def check_exit_countries(
     out: dict[str, tuple[str, str, str]] = {}
     for start in range(0, len(proxies), batch_size):
         batch = proxies[start:start + batch_size]
-        ctrl_port = free_port()
-        ports = [free_port() for _ in batch]
+        ctrl_port, mixed_port, *ports = free_ports(len(batch) + 2)
         tmpdir = Path(tempfile.mkdtemp(prefix="nodepulse-x-"))
         cfg_path = tmpdir / "exit.yaml"
-        cfg = probe_config(batch, ctrl_port, free_port())
+        cfg = probe_config(batch, ctrl_port, mixed_port)
         cfg["listeners"] = [
             {"name": f"npx{i}", "type": "mixed", "port": port, "listen": "127.0.0.1", "proxy": p["name"]}
-            for i, (p, port) in enumerate(zip(batch, ports))
+            for i, (p, port) in enumerate(zip(batch, ports, strict=True))
         ]
         cfg["rules"] = ["MATCH,DIRECT"]
         cfg_path.write_text(dump_yaml(cfg), encoding="utf-8")
@@ -263,7 +285,7 @@ def check_exit_countries(
                 return p["name"], (tr or {}).get("loc", "")
 
             with concurrent.futures.ThreadPoolExecutor(max_workers=min(batch_size, len(batch))) as ex:
-                for name, loc in ex.map(one, zip(batch, ports)):
+                for name, loc in ex.map(one, zip(batch, ports, strict=True)):
                     hit = region_from_code(loc)
                     if hit:
                         out[name] = hit

@@ -2,6 +2,7 @@
  * 由 site/index.html 按顺序加载；共享 classic script 全局作用域，构建/版本由注入阶段统一打 ?v= 查询串。 */
 /* ===== 二维码（qrcode-generator，MIT，按需懒加载） ===== */
 let qrLibPromise = null;
+let qrReqSeq = 0;
 function loadQrLib() {
   if (typeof window.qrcode === "function") return Promise.resolve(window.qrcode);
   if (qrLibPromise) return qrLibPromise;
@@ -9,7 +10,10 @@ function loadQrLib() {
     const s = document.createElement("script");
     s.src = "./vendor/qrcode.js";
     s.async = true;
-    s.onload = () => typeof window.qrcode === "function" ? resolve(window.qrcode) : reject(new Error("QR 组件不可用"));
+    s.onload = () => {
+      if (typeof window.qrcode === "function") resolve(window.qrcode);
+      else { qrLibPromise = null; reject(new Error("QR 组件不可用")); }
+    };
     s.onerror = () => { qrLibPromise = null; reject(new Error("QR 组件加载失败，请检查网络后重试")); };
     document.head.appendChild(s);
   });
@@ -18,18 +22,20 @@ function loadQrLib() {
 async function openQr(title, url) {
   const dlg = el("qr-dialog");
   if (!dlg) return;
+  const seq = ++qrReqSeq;
   el("qr-title").textContent = title + " · 二维码";
   el("qr-url").textContent = url;
   el("qr-box").textContent = "正在生成二维码…";
   if (!dlg.open) dlg.showModal();
   try {
     const qrCode = await loadQrLib();
+    if (seq !== qrReqSeq) return;
     const qr = qrCode(0, "M");
     qr.addData(url);
     qr.make();
     el("qr-box").innerHTML = qr.createSvgTag({ cellSize: 5, margin: 4, scalable: false });
   } catch (e) {
-    el("qr-box").textContent = "二维码组件加载失败，请直接复制下方地址";
+    if (seq === qrReqSeq) el("qr-box").textContent = "二维码组件加载失败，请直接复制下方地址";
   }
 }
 function makeQrBtn(url, title) {
@@ -88,13 +94,35 @@ function renderExtraFormats() {
   });
 }
 
-/* ===== 复制 ===== */
+/* ===== 复制（Android 桥 → Clipboard API → execCommand 兜底） ===== */
 async function copyText(text, okMsg, fallback) {
   if (window.NodePulseAndroid && typeof window.NodePulseAndroid.copyText === "function") {
-    try { window.NodePulseAndroid.copyText(text); showToast(okMsg); return; } catch (_) {}
+    try { window.NodePulseAndroid.copyText(text); showToast(okMsg); return true; } catch (_) {}
   }
-  try { await navigator.clipboard.writeText(text); showToast(okMsg); return; } catch (_) {}
-  showToast(fallback);
+  try {
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+      await navigator.clipboard.writeText(text);
+      showToast(okMsg);
+      return true;
+    }
+  } catch (_) {}
+  try {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.setAttribute("readonly", "");
+    ta.style.position = "fixed";
+    ta.style.top = "-1000px";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.focus();
+    ta.select();
+    ta.setSelectionRange(0, ta.value.length);
+    const ok = document.execCommand("copy");
+    ta.remove();
+    if (ok) { showToast(okMsg); return true; }
+  } catch (_) {}
+  showToast(fallback || "复制失败，请手动复制");
+  return false;
 }
 
 /* ===== 事件绑定 ===== */
@@ -154,8 +182,9 @@ el("qv-copy").addEventListener("click", () => copyText(SUB_URL, "订阅链接已
 el("qv-copy-lite").addEventListener("click", () => copyText(LITE_URL, "轻量订阅链接已复制", "轻量订阅：" + LITE_URL));
 el("dlg-close").addEventListener("click", () => el("node-dialog").close());
 el("node-dialog").addEventListener("click", e => { if (e.target === el("node-dialog")) el("node-dialog").close(); });
-el("compare-close").addEventListener("click", () => el("compare-dialog").close());
-el("compare-dialog").addEventListener("click", e => { if (e.target === el("compare-dialog")) el("compare-dialog").close(); });
+el("compare-close").addEventListener("click", () => closeCompareDialog());
+el("compare-dialog").addEventListener("close", () => stripCompareParamFromHash());
+el("compare-dialog").addEventListener("click", e => { if (e.target === el("compare-dialog")) closeCompareDialog(); });
 el("qr-close").addEventListener("click", () => el("qr-dialog").close());
 el("qr-dialog").addEventListener("click", e => { if (e.target === el("qr-dialog")) el("qr-dialog").close(); });
 el("ip-run").addEventListener("click", runIpCheck);

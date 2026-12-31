@@ -6,7 +6,7 @@
 
 - 13 个参考项目已在功能/交互层面完成吸收，核心可落地能力覆盖矩阵见 [REFERENCES-PARITY.md](REFERENCES-PARITY.md)；**计划勾选不等于产品完全无缺口**，每批以线上产物审计为准（见 [AUDIT-v0.19.0.md](AUDIT-v0.19.0.md)、[AUDIT-v0.20.0.md](AUDIT-v0.20.0.md)、[AUDIT-v0.21.0.md](AUDIT-v0.21.0.md)）。
 - 不照搬 GPL/AGPL 源码；Telegram Bot、Web 管理后台、原生 VPN/TUN、桌面客户端与数据库账户系统属于明确不采纳边界。
-- 当前基线：**v0.21.1**（2026-12-31）；已完成 v0.13.0 至 v0.21.1 十个批次；第 4 节 NP-13..NP-21 已全部勾选（v0.21.0 页面/collector 模块化 + 资源版本化 + 缓存治理 + 定制 12 格式/6 模板；v0.21.1 修复网页源合并回归、新增 `site/404.html` 并完成线上复验）。
+- 当前基线：**v0.22.0**（2026-12-31）；已完成 v0.13.0 至 v0.22.0 十一个批次；第 4 节 NP-13..NP-22 已全部勾选（v0.21.0 页面/collector 模块化 + 资源版本化 + 缓存治理 + 定制 12 格式/6 模板；v0.21.1 修复网页源合并回归、新增 `site/404.html`；v0.22.0 全量 Bug 审计、依赖替换与前端/采集稳健性加固）。
 
 ## 1. 已交付基线
 
@@ -20,6 +20,7 @@
 - [x] v0.20.0：生成后自检门禁（22 个固定产物解析/策略组/规则/真实数量/快照一致性）、真实 kept 数量写入快照并驱动页面动态展示、collector 模块化拆分（sources_builtin / submorph_client / outputs / selfcheck / version）、页面 CSS/JS 外置到 `site/assets/`、Worker 补齐 `shadowrocket-txt` 并统一 21 种固定订阅文件口径、清理死代码与过期文案
 - [x] v0.21.0：页面脚本拆成 8 个有序模块 + 自动资源版本查询串/页脚版本 + Cloudflare `/assets/*` 缓存治理；collector 二次拆分为 regions/sources/normalize/probes/quality/history/snapshot；定制订阅补 v2ray Base64 导出（12 格式）与 6 种分流模板；修复 URI/Base64 定制输出注释头污染
 - [x] v0.21.1：修复拆分遗漏导致 17 个网页源未进入采集目录的回归（恢复 `SOURCES += load_web_sources()` + 回归测试），新增 `site/404.html` 让缺失路径返回 404，补线上刷新验收
+- [x] v0.22.0：全量 bug 排查与修复（地区识别、端口分配、估算惩罚、回收池去重、严格校验、前端残缺快照与交互竞态）；`requests`/`tldextract` 替换手写实现；测试 49 → 66
 
 ## 2. 自主推进规则
 
@@ -56,6 +57,7 @@
 | NP-21-03 | P1 | subconverter / Sub-Store | 定制订阅新增 v2ray Base64 分享链接导出（共 12 种客户端格式）；规则模板 4→6（新增仅流媒体、仅社交通信），拆分 AI/媒体/社交规则集；修复 URI/Base64 定制输出带注释头导致客户端解析失败的问题 | `site/index.html`、`site/assets/nodepulse-custom.js` | 12 格式全部生成成功；v2ray 预览解码 60 条链接且无注释头；URI 纯链接；6 模板规则断言通过 | [x] v0.21.0 |
 | NP-21-04 | P2 | 文档 / 真实状态审计 | 六语言 README、能力矩阵、参考审计、CHANGELOG、AUDIT-v0.21.0 同步 12 格式/6 模板/模块化结构/缓存治理；线上刷新、站点自检、Worker 与 Playwright 验收、三端同步 | `README*.md`、`docs/`、GitHub/Gitee/GitCode | 文档无过期口径（历史审计除外）；线上快照 v0.21.0、CI 自检通过、三端 main 一致 | [x] v0.21.0 |
 | NP-21-05 | P0 | v0.21.0 线上审计回归修复 | 恢复 `collector/sources.py` 顶层 `SOURCES += load_web_sources()`，让 17 个手工/自动网页源重新进入采集目录；新增 `test_web_sources_are_merged_into_sources_catalog` 回归测试；新增 `site/404.html` 让 Cloudflare Pages 对缺失路径返回 404 而非 `index.html` 200；版本 v0.21.1 | `collector/sources.py`、`collector/tests/test_modules.py`、`collector/version.py`、`site/404.html` | 49 单测 + ruff + 自检通过；刷新后线上源清单恢复 17 个网页源（无 `web/` 名称则失败）、全部 ok；`selfcheck OK 22/22`；缺失路径返回 404；线上 Playwright 桌面+390px 通过 | [x] v0.21.1 |
+| NP-22-01 | P0 | 全量代码审计（用户指令） | 扫描 collector / 前端 / Worker / Android / workflows 全部代码，修复真实 bug，能用成熟库替代手写的直接替换；补回归测试与残缺快照 Playwright | `collector/`、`site/assets/`、`collector/tests/test_audit_v022.py`、`docs/AUDIT-v0.22.0.md` | 66 单测 + ruff + mypy + bandit 无 High + node check + Worker 5 测试 + selfcheck OK；本地 Playwright 正常/残缺快照 0 报错；刷新后线上 v0.22.0 与 selfcheck/Playwright 通过 | [x] v0.22.0 |
 
 ## 5. Definition of Done
 
@@ -86,3 +88,4 @@
 | 2026-12-31 | v0.20.0 `c99dbff`（bot `51fac37`） | 生成后自检门禁（`selfcheck.py`，22 产物/计数/页面快照/资源）；真实 kept 数量写入 `data.json["outputs"]` 并驱动页面 12 计数槽；collector/site 模块化拆分（`version.py`/`sources_builtin.json`/`submorph_client.py`/`outputs.py`/`selfcheck.py`，CSS/JS 外置 `site/assets/`）；Worker `/sub` 补 `shadowrocket-txt` 并统一 21 个固定订阅文件口径；审计报告 `docs/AUDIT-v0.20.0.md` | 本地 44 单测 + ruff + Worker 5 测试全过；refresh run `52876955585` success（约 39.6min，含 CF deploy），快照 v0.20.0 / `2026-12-31T09:53:57+08:00`（370 源 / collected 198,019 / alive 274 / stable 179），CI 自检 `OK 22/22 outputs validated`，线上下载站点复跑自检 `OK 22/22`，`/sub/formats` 21 项、`shadowrocket-txt` 200，线上 Playwright 桌面+390px 0 报错/0 溢出/计数一致 |
 | 2026-12-31 | v0.21.0 `bdde460`（bot `816b6e2`） | 页面脚本拆 8 模块 + 资源版本化/页脚版本 + Cloudflare `/assets/*` 缓存规则；collector 二次拆 7 模块；定制订阅 12 格式 / 6 规则模板并修复 URI/Base64 注释头污染；文档统一 v0.21 口径 | 本地 48 单测 + ruff + Worker 5 测试通过；refresh run `52885188787` success（45m43s，含 CF deploy `9cff88e1`），快照 v0.21.0 / `2026-12-31T11:03:45+08:00`，CI + 线上下载复跑 `OK 22/22`；线上 8 脚本 `?v=v0.21.0`、`/assets/*` 60s+SWR、`/sub/formats` 21 项、Playwright 桌面+390px 0 报错/0 溢出/12 格式/6 模板/v2ray 定制通过；**验收发现 17 个网页源因拆分漏合并未采集，转 v0.21.1 修复** |
 | 2026-12-31 | v0.21.1 `a46ef7d`（bot `59e1c67`） | **线上审计回归修复**：恢复 `collector/sources.py` 顶层 `SOURCES += load_web_sources()`（v0.21.0 漏合并导致 17 个网页源未采集），新增 `test_web_sources_are_merged_into_sources_catalog`（49 单测）；新增 `site/404.html` 让 Pages 对缺失路径返回真 404；版本 v0.21.1 | 本地 49 单测 + ruff + `selfcheck OK 22/22` + 网页源 smoke（web/v2rayfree.cc 60 行）；refresh run `52892509500` success（43m15s + CF deploy `461e6290`），快照 v0.21.1 / `2026-12-31T11:59:49+08:00`：**372/372 源 ok，17/17 网页源恢复**，collected 200,986 / alive 263 / stable 174；CI + 线上下载复跑 `OK 22/22`；`/definitely-missing-np211` 与旧 `/assets/nodepulse.js?cb=np211` 均 404；`/sub/formats` 21 项 + 3 个 `/sub?format=` 200；线上 Playwright 1440/390 0 报错/0 溢出/12 格式/6 模板/v2ray 18.5 KB 无注释头；文档 `AUDIT-v0.21.1.md` |
+| 2026-12-31 | v0.22.0 待刷新 | 全量 bug 审计与依赖替换：regions 全 CLDR/防误判、free_ports 批量唯一、估算 0/3 惩罚、回收池端点去重、normalize 严格校验、requests/tldextract 替代手写、前端 8 模块残缺快照兜底与交互/竞态修复、测试 49→66 | 本地 66 单测 + ruff + mypy + node check + Worker 5 测试 + selfcheck OK 22/22；本地 Playwright 正常+`{}`/缺字段快照全 8 视图 0 报错、对比/场景/详情交互通过；线上验收待刷新 |

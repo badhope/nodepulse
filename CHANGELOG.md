@@ -1,5 +1,14 @@
 # 更新记录
 
+### v0.22.0 · 2026-12-31
+
+- **全量 Bug 审计与修复（P0/P1）**：修复 `regions.detect_region` 只识别 33 个常用地区导致的漏判/子串误判（新增全部 CLDR 国家、长词优先、整词边界、两字母码与歧义 ISO3 处理，`Nigeria/Niger/Indonesia/Dominican Republic/Papua New Guinea` 等均正确）；修复 `probes.free_port` 连续调用可能重复导致 Mihomo 端口冲突（新增 `free_ports(count)` 一次 bind 全部分配）；修复 `quality.estimate_cn_latency` 在 `delay_ok=0` 时漏掉 3 次复测全失败的 +35ms 惩罚；修复 `history.load_revival_pool` 同 `server:port` 不同协议的历史节点重复召回；修复 `normalize.py` 的严格 base64、`server` 控制字符/空白拒绝与 `alterId` 负数 clamp。
+- **依赖替换（不手写轮子）**：`regions.ip_api_batch`、`notify_webhook.post_webhook` 从手写 `urllib.request` 改用已有依赖 `requests`（Webhook 正确把 HTTP >= 400 判为失败）；`discover_web.root_domain` 改用手写后缀判断为 `tldextract>=5.1,<6`（内置 PSL 快照，离线运行，正确识别 `co.uk`/`com.cn`/`com.au` 并兼容端口/用户信息）。
+- **前端全模块加固**：`nodepulse-core.js` 新增 `normalizeSnapshot()` 统一补齐残缺快照（缺 `history/quality/...` 不再崩）；修复场景切换漏清 `minEst/minSpeed/activeUnlock/favOnly`、复制节点名未走 Android 兼容 `copyText()`、对比弹窗在普通筛选 hash 下反复自动弹出、非法时间 `NaN`、IP 自检 WebRTC 异步竞态、QR 加载重试、`cf-limit` 越界、详情/卡片字段空值崩溃、纯度条宽度越界等；`status.js` 补齐 `clash-ai.yaml` / `clash-media.yaml` fallback 计数与页脚版本兜底。
+- **其他修复**：`sources.resolve_web_source` 返回类型注解修正、Retry 补 429；`discover_web` 用 `hostname` 替代 `netloc`、候选 seen 顺序修正；`discover.py` 去全局；`selfcheck` 资源正则支持单引号；`outputs` v2ray 计数元数据缺失时解码兜底；`submorph_client` 管道空值保护；`.gitignore` 补齐 Python 工具缓存目录。
+- **测试与静态检查**：新增 `collector/tests/test_audit_v022.py`（17 测试 / 32 subtests），collector 测试 49 → **66**；`ruff check`、`mypy`（16 文件 0 error）、`compileall`、8 个前端 `node --check`、Worker 5 测试、`selfcheck OK 22/22` 全通过；本地 Playwright 正常快照与 `{}`/缺字段快照全 8 视图 0 报错，交互回归通过。
+- **文档**：新增 `docs/AUDIT-v0.22.0.md`，同步 `docs/PARITY-MASTER-PLAN.md`、`docs/REFERENCES-PARITY.md`；线上刷新与最终验收见审计文档。
+
 ### v0.21.1 · 2026-12-31
 
 - **修复网页源漏采回归（P0，v0.21.0 线上审计发现）**：v0.21.0 拆分 `collector/sources.py` 时漏掉顶层 `SOURCES += load_web_sources()`，导致 `sources_web.json`（8 个手工源）与 `sources_web_auto.json`（9 个自动源）共 17 个网页源未进入采集目录（v0.21.0 线上快照 353 源 = 370 − 17）。已在 `load_web_sources()` 定义后恢复合并，恢复后本地 `SOURCES` 372 项（290 内置 + 65 自动 GitHub + 17 网页，URL 全部唯一），`discover_web.py` 的 `_web` 已知站点去重依据同步恢复；新增回归测试 `test_web_sources_are_merged_into_sources_catalog`（collector 单测 48 → 49）。
