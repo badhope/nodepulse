@@ -1,5 +1,5 @@
 # NodePulse 亚洲高速订阅（亚洲节点且下载测速 ≥ 1.5 MB/s）
-# 生成时间: 2026-12-31T19:25:49+08:00
+# 生成时间: 2026-12-31T20:18:57+08:00
 # 节点: 1 个，覆盖 1 个地区
 # 策略组: PROXY(手动) / AUTO(自动测速) / 各地区分组
 # 来源: 公开订阅源（GitHub + 非 GitHub 网站/每日文章）；公共节点不要登录敏感账号、不要输入密码/验证码/绑卡。
@@ -12,21 +12,14 @@ ipv6: false
 unified-delay: true
 tcp-concurrent: true
 proxies:
-- name: JP-01
-  server: 129.153.71.28
-  port: 28863
+- name: JP-07
+  cipher: aes-256-gcm
+  password: ZRpgaBeGxtENIXgvhpkZBKz9GnWRS2dYcx9O+a2iwN4=
+  port: 19999
+  server: 136.176.200.18
+  sub_tag: F003-260618
+  type: ss
   udp: true
-  type: vless
-  uuid: c87cdd8d-bc58-4e49-b8d9-7843098fe3be
-  tls: true
-  servername: 5iv93opy8jus9z.bjo5si35c9i9ud4242fado49188obkoiermjuxj7zgxu.workers.dev
-  skip-cert-verify: false
-  client-fingerprint: chrome
-  network: ws
-  ws-opts:
-    path: /@Marisa_kristi
-    headers:
-      Host: 5iv93opy8jus9z.bjo5si35c9i9ud4242fado49188obkoiermjuxj7zgxu.workers.dev
 proxy-groups:
 - name: PROXY
   type: select
@@ -41,7 +34,7 @@ proxy-groups:
   timeout: 5000
   tolerance: 80
   proxies:
-  - JP-01
+  - JP-07
 - name: "\U0001F1EF\U0001F1F5 日本"
   type: url-test
   url: https://www.gstatic.com/generate_204
@@ -49,7 +42,7 @@ proxy-groups:
   timeout: 5000
   tolerance: 80
   proxies:
-  - JP-01
+  - JP-07
 rules:
 - DOMAIN-SUFFIX,cn,DIRECT
 - GEOIP,CN,DIRECT
