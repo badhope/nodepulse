@@ -1,6 +1,6 @@
 # NodePulse 亚洲高速订阅（亚洲节点且下载测速 ≥ 1.5 MB/s）
-# 生成时间: 2026-12-31T13:51:22+08:00
-# 节点: 4 个，覆盖 2 个地区
+# 生成时间: 2026-12-31T15:31:15+08:00
+# 节点: 3 个，覆盖 2 个地区
 # 策略组: PROXY(手动) / AUTO(自动测速) / 各地区分组
 # 来源: 公开订阅源（GitHub + 非 GitHub 网站/每日文章）；公共节点不要登录敏感账号、不要输入密码/验证码/绑卡。
 mixed-port: 7890
@@ -13,37 +13,36 @@ unified-delay: true
 tcp-concurrent: true
 proxies:
 - name: JP-01
-  server: 129.153.71.28
-  port: 28863
+  server: 199.237.101.119
+  port: 10038
   udp: true
   type: vless
-  uuid: 4f1f5604-a256-4432-a477-52c3dce7dded
+  uuid: bc427bea-8cf1-4831-9879-79055c9cd743
   tls: true
-  servername: wkytah9k8oggj60.qzfi0skkopy875xhtc0l9pwds.workers.dev
+  servername: 9-7u3b6e.wzkija0v0du4yhk6jfyfafml3nh22kne.workers.dev
   skip-cert-verify: false
   client-fingerprint: chrome
   network: ws
   ws-opts:
     path: /@Marisa_kristi
     headers:
-      Host: wkytah9k8oggj60.qzfi0skkopy875xhtc0l9pwds.workers.dev
-- name: JP-05
-  cipher: aes-256-gcm
-  password: ZRpgaBeGxtENIXgvhpkZBKz9GnWRS2dYcx9O+a2iwN4=
-  port: 19999
-  server: 136.176.200.9
-  sub_tag: C001-260618
-  type: ss
+      Host: 9-7u3b6e.wzkija0v0du4yhk6jfyfafml3nh22kne.workers.dev
+- name: JP-02
+  server: 129.153.71.28
+  port: 28863
   udp: true
-- name: TW-02
-  server: vpn-tw-002.fastervpn.world
-  port: 443
-  type: hysteria2
-  password: H7mP2xY9kJ4nQ8wR5tF6vB3z
-  skip-cert-verify: true
-  up: 50
-  down: 100
-- name: TW-03
+  type: vless
+  uuid: b3a15df4-c8ad-4e98-b427-7a679aee2b18
+  tls: true
+  servername: 8n9qi6t-owl.gevc9s4n60cc3wzcmwhjyezydpmbchocxp.workers.dev
+  skip-cert-verify: false
+  client-fingerprint: chrome
+  network: ws
+  ws-opts:
+    path: /@Marisa_kristifp=chrome
+    headers:
+      Host: 8n9qi6t-owl.gevc9s4n60cc3wzcmwhjyezydpmbchocxp.workers.dev
+- name: TW-01
   server: 160.187.100.109
   port: 443
   type: hysteria2
@@ -67,9 +66,8 @@ proxy-groups:
   tolerance: 80
   proxies:
   - JP-01
-  - JP-05
-  - TW-02
-  - TW-03
+  - JP-02
+  - TW-01
 - name: "\U0001F1F9\U0001F1FC 台湾"
   type: url-test
   url: https://www.gstatic.com/generate_204
@@ -77,8 +75,7 @@ proxy-groups:
   timeout: 5000
   tolerance: 80
   proxies:
-  - TW-02
-  - TW-03
+  - TW-01
 - name: "\U0001F1EF\U0001F1F5 日本"
   type: url-test
   url: https://www.gstatic.com/generate_204
@@ -87,7 +84,7 @@ proxy-groups:
   tolerance: 80
   proxies:
   - JP-01
-  - JP-05
+  - JP-02
 rules:
 - DOMAIN-SUFFIX,cn,DIRECT
 - GEOIP,CN,DIRECT
