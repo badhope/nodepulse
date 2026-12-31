@@ -60,11 +60,18 @@
 ## 4. 已知边界与未验证项
 
 - `REFRESH_WEBHOOK_URL` 生产仍未配置：只验证未配置跳过与本地模拟发送，不把“可选能力”说成已在线配置。
-- 固定客户端转换格式仍会按协议支持跳过节点（本快照 singbox 3、surge 2、surfboard 6、quantumultx 7、egern 5、xray 7、shadowrocket 1，v2ray/shadowrocket.txt 23），页面现在如实显示 kept/skipped，不隐藏差异。
-- 外部 Worker 线上 `shadowrocket-txt` 部署与线上新快照验收在本文件第 5 节补记。
+- 固定客户端转换格式仍会按协议支持跳过节点（01:45 本地重生成快照：singbox 3、surge 2、surfboard 6、quantumultx 7、egern 5、xray 7、shadowrocket 1，v2ray/shadowrocket.txt 23；09:53 线上新快照的跳过数见第 5 节），页面现在如实显示 kept/skipped，不隐藏差异。
+- Worker 线上 `shadowrocket-txt` 已部署并实测；线上新快照验收见第 5 节。自定义域 `/assets/*` 实测浏览器缓存 14400s（`pages.dev` 回源为 60s），后续更新页面资源需带版本查询串或调整 Cloudflare 缓存规则。
 - 页面 JS 仍为一个约 2500 行的脚本文件（依赖共享全局状态），本轮先完成 CSS/JS 外置与重复逻辑修正，不再为拆分而拆分引入跨文件全局耦合风险。
 - Android 壳仍为 v0.14.0；原生 VPN/TUN、Web 管理后台、账户系统、第三方远程订阅组合仍不采纳。
 
 ## 5. 线上验收与三端同步
 
-待 push 后 refresh 完成补记。
+- **代码与刷新**：v0.20.0 代码提交 `c99dbff` 已推送 GitHub / Gitee / GitCode，push 触发 refresh run `52876955585`：2026-12-31 09:15→09:54 CST（约 39.6 分钟），`refresh` 与 `cloudflare` 两个 job 均 success；刷新 bot 提交 `51fac37`（`chore: refresh nodes 2026-12-31 09:54`），Cloudflare Pages 自动发布。
+- **CI 门禁**：日志确认单测（44 个）通过、Worker 测试（5 个）通过、`selfcheck: OK 22/22 outputs | ...`、独立步骤 `Validate generated subscriptions` 输出 `selfcheck: OK 22/22 outputs validated` 并逐项打印 22 个计数；`Collect and probe nodes` 日志 `quality: checked=277 graded=277 avg_purity=63 mismatch=81 unlock=272/280 speed=270/280 upload=258/280 ssh22=62 dns=265 revived=80/80`、`strict latency: dropped 6 nodes with <2/3 valid samples`；webhook 未配置输出 `refresh webhook not configured; skip`。
+- **新线上快照**：`v0.20.0` / `2026-12-31T09:53:57+08:00`；370/370 源成功、collected 198,019、alive 274、stable 179；quality checked 274 / graded 274 / avg_purity 63 / mismatch 81；speed 270（avg 2179 KB/s / max 8639）、upload 256（avg 888 / max 5871）、ssh22 60、dns 263（mismatch 58）、avg_loss 1%、revived 80。解锁：ChatGPT 263（full 254）、Claude 263、Gemini 240、YouTube 177、Netflix 261、Disney+ 252、Spotify 155、TikTok 65、Wikipedia 6、Bilibili 6。
+- **真实产物校验**：`data.json["outputs"]` 为 schema 1，含全部 22 个固定产物：clash.yaml 274、clash-lite 30、clash-stable 179、clash-pure 139、clash-ai 229、clash-media 33、clash-asia 16、clash-fast 124、clash-asia-fast 7、surge 274、surfboard 270、quantumultx 267、loon 274、shadowrocket.conf 270、stash 274、egern 273、xray 266、uri 274、v2ray 252、shadowrocket.txt 252、singbox 273、proxies 274（每个 `count+skipped==total==alive`）。把线上 `data.json`、`index.html`、`assets/nodepulse.{css,js}` 与 22 个产物原样下载到 `/tmp/np20-live-site` 后执行 `python3 collector/selfcheck.py --site /tmp/np20-live-site` → `selfcheck: OK 22/22 outputs validated`。
+- **Worker `/sub` 线上**：手动部署 `nodepulse-scheduler` 版本 `c3d4b47f-593f-4cb4-b247-46b2b944a2d5`；`/sub/formats` 返回 21 个文件和含 `shadowrocket-txt` 的 hint；`/sub?format=shadowrocket-txt` 200（`X-NodePulse-Format: shadowrocket-txt`、`X-NodePulse-File: shadowrocket.txt`，75,680 bytes）；`/sub?format=asia-fast` 200；`/sub?format=singbox` 200（127,240 bytes）。
+- **线上 Playwright（`https://nodepulse.badhope.top`，1440px 与 390px）**：8 个视图切换 0 console/page error、0 个 >=400 资源请求；footer 与内嵌快照均 `v0.20.0`；12 个计数槽与线上 `data.outputs.formats` 完全一致；额外格式 Surge 首行显示“当前 274 个节点（0 个不兼容节点已跳过）”；定制 Clash 生成成功（60 节点、8 个地区、22.1 KB）；无横向溢出。截图：`/tmp/np20_shots/live_desktop_subscribe.png`、`/tmp/np20_shots/live_mobile_subscribe.png`。
+- **缓存实测边界**：`site/_headers` 对 `/assets/*` 声明 60s+SWR，`pages.dev` 回源实测返回 `public, max-age=60, stale-while-revalidate=300`；自定义域 `nodepulse.badhope.top/assets/nodepulse.js` 经 Cloudflare 缓存后为 `max-age=14400`（Cloudflare 静态资源浏览器 TTL 继承），不影响本次首版外置资源加载，后续页面更新应使用带版本查询串或调整缓存规则。
+- **三端同步**：代码 `c99dbff`、刷新 bot `51fac37` 与本轮文档提交推送后，GitHub / Gitee / GitCode 三端 main 一致。
