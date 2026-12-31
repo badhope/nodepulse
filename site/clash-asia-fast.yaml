@@ -1,6 +1,6 @@
 # NodePulse 亚洲高速订阅（亚洲节点且下载测速 ≥ 1.5 MB/s）
-# 生成时间: 2026-12-31T17:22:27+08:00
-# 节点: 2 个，覆盖 1 个地区
+# 生成时间: 2026-12-31T18:25:12+08:00
+# 节点: 4 个，覆盖 1 个地区
 # 策略组: PROXY(手动) / AUTO(自动测速) / 各地区分组
 # 来源: 公开订阅源（GitHub + 非 GitHub 网站/每日文章）；公共节点不要登录敏感账号、不要输入密码/验证码/绑卡。
 mixed-port: 7890
@@ -13,21 +13,6 @@ unified-delay: true
 tcp-concurrent: true
 proxies:
 - name: JP-01
-  server: 199.237.101.119
-  port: 10038
-  udp: true
-  type: vless
-  uuid: bc427bea-8cf1-4831-9879-79055c9cd743
-  tls: true
-  servername: 9-7u3b6e.wzkija0v0du4yhk6jfyfafml3nh22kne.workers.dev
-  skip-cert-verify: false
-  client-fingerprint: chrome
-  network: ws
-  ws-opts:
-    path: /@Marisa_kristi
-    headers:
-      Host: 9-7u3b6e.wzkija0v0du4yhk6jfyfafml3nh22kne.workers.dev
-- name: JP-02
   server: 129.153.71.28
   port: 28863
   udp: true
@@ -42,6 +27,27 @@ proxies:
     path: /@Marisa_kristi
     headers:
       Host: jln31qtswdkut5.60kohcognywybguuq3ouc818oofnxfvn35daott.workers.dev
+- name: JP-22
+  cipher: aes-256-gcm
+  password: ZRpgaBeGxtENIXgvhpkZBKz9GnWRS2dYcx9O+a2iwN4=
+  port: 19999
+  server: 136.176.200.9
+  sub_tag: C001-260618
+  type: ss
+  udp: true
+- name: JP-08
+  type: ss
+  server: 136.176.200.18
+  port: 19999
+  cipher: aes-256-gcm
+  password: ZRpgaBeGxtENIXgvhpkZBKz9GnWRS2dYcx9O+a2iwN4=
+- name: JP-11
+  server: 149.88.103.207
+  type: ss
+  country: "\U0001F1EE\U0001F1F1 IL"
+  port: 19999
+  password: ZRpgaBeGxtENIXgvhpkZBKz9GnWRS2dYcx9O+a2iwN4=
+  cipher: aes-256-gcm
 proxy-groups:
 - name: PROXY
   type: select
@@ -57,7 +63,9 @@ proxy-groups:
   tolerance: 80
   proxies:
   - JP-01
-  - JP-02
+  - JP-22
+  - JP-08
+  - JP-11
 - name: "\U0001F1EF\U0001F1F5 日本"
   type: url-test
   url: https://www.gstatic.com/generate_204
@@ -66,7 +74,9 @@ proxy-groups:
   tolerance: 80
   proxies:
   - JP-01
-  - JP-02
+  - JP-22
+  - JP-08
+  - JP-11
 rules:
 - DOMAIN-SUFFIX,cn,DIRECT
 - GEOIP,CN,DIRECT
