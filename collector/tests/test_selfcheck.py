@@ -47,7 +47,7 @@ def build_fixture(site: Path, proxies, metas, stamp):
     assets = site / "assets"
     assets.mkdir(exist_ok=True)
     (assets / "nodepulse.css").write_text("/* css */\n", encoding="utf-8")
-    (assets / "nodepulse.js").write_text("// js\n", encoding="utf-8")
+    (assets / "nodepulse-core.js").write_text("// js\n", encoding="utf-8")
     with contextlib.redirect_stdout(io.StringIO()):
         outputs = O.write_all_outputs(site, proxies, metas, stamp)
     snapshot = {
@@ -56,11 +56,12 @@ def build_fixture(site: Path, proxies, metas, stamp):
     }
     data_text = json.dumps(snapshot, ensure_ascii=False, indent=2) + "\n"
     (site / "data.json").write_text(data_text, encoding="utf-8")
+    v = O.VERSION
     index = (
-        '<!doctype html><html><head><link rel="stylesheet" href="./assets/nodepulse.css">'
+        f'<!doctype html><html><head><link rel="stylesheet" href="./assets/nodepulse.css?v={v}">'
         '</head><body><script id="snapshot-data" type="application/json">'
         + json.dumps(snapshot, ensure_ascii=False)
-        + '</script><script src="./assets/nodepulse.js"></script></body></html>\n'
+        + f'</script><script src="./assets/nodepulse-core.js?v={v}"></script></body></html>\n'
     )
     (site / "index.html").write_text(index, encoding="utf-8")
     return snapshot
@@ -69,11 +70,12 @@ def build_fixture(site: Path, proxies, metas, stamp):
 def reembed(site: Path, snapshot: dict):
     data = json.loads((site / "data.json").read_text("utf-8"))
     assert data == snapshot
+    v = data.get("version") or O.VERSION
     index = (
-        '<!doctype html><html><head><link rel="stylesheet" href="./assets/nodepulse.css">'
+        f'<!doctype html><html><head><link rel="stylesheet" href="./assets/nodepulse.css?v={v}">'
         '</head><body><script id="snapshot-data" type="application/json">'
         + json.dumps(data, ensure_ascii=False)
-        + '</script><script src="./assets/nodepulse.js"></script></body></html>\n'
+        + f'</script><script src="./assets/nodepulse-core.js?v={v}"></script></body></html>\n'
     )
     (site / "index.html").write_text(index, encoding="utf-8")
 
@@ -180,10 +182,51 @@ class SelfcheckTests(unittest.TestCase):
         self.assertTrue(any("index.html: embedded snapshot differs from data.json" in e for e in errors), errors)
 
     def test_missing_asset_fails(self):
-        (self.site / "assets" / "nodepulse.js").unlink()
+        (self.site / "assets" / "nodepulse-core.js").unlink()
         ok, errors, _ = S.validate_site(self.site)
         self.assertFalse(ok)
-        self.assertTrue(any("referenced local asset is missing: assets/nodepulse.js" in e for e in errors), errors)
+        self.assertTrue(any("referenced local asset is missing: assets/nodepulse-core.js" in e for e in errors), errors)
+
+    def test_unversioned_or_stale_asset_fails(self):
+        p = self.site / "index.html"
+        original = p.read_text("utf-8")
+        p.write_text(original.replace(f"?v={O.VERSION}", "", 1), encoding="utf-8")
+        ok, errors, _ = S.validate_site(self.site)
+        self.assertFalse(ok)
+        self.assertTrue(any("version query mismatch" in e and "got none" in e for e in errors), errors)
+        p.write_text(original.replace(O.VERSION, "v0.0.1"), encoding="utf-8")
+        ok, errors, _ = S.validate_site(self.site)
+        self.assertFalse(ok)
+        self.assertTrue(any("expected ?v=" in e and "got v0.0.1" in e for e in errors), errors)
+
+    def test_inject_snapshot_stamps_asset_versions_and_multi_scripts(self):
+        import snapshot as SN
+        p = self.site / "multi.html"
+        p.write_text(
+            '<link rel="stylesheet" href="./assets/nodepulse.css">'
+            '<script src="./assets/nodepulse-core.js?v=old"></script>'
+            '<script src="./assets/nodepulse-shell.js"></script>'
+            '<script id="snapshot-data" type="application/json">{"version":"v0.0.1"}</script>',
+            encoding="utf-8",
+        )
+        snap = dict(self.snapshot, version="v9.9.9")
+        self.assertTrue(SN.inject_snapshot(p, snap))
+        out = p.read_text("utf-8")
+        self.assertIn('href="./assets/nodepulse.css?v=v9.9.9"', out)
+        self.assertIn('src="./assets/nodepulse-core.js?v=v9.9.9"', out)
+        self.assertIn('src="./assets/nodepulse-shell.js?v=v9.9.9"', out)
+        self.assertNotIn("?v=old", out)
+        # footer version span is stamped from the snapshot as well
+        self.assertTrue(SN.inject_snapshot(p, snap))
+        p.write_text(p.read_text("utf-8").replace(
+            '<script id="snapshot-data"',
+            '<span id="footer-version">v0.0.1</span><script id="snapshot-data"',
+            1,
+        ), encoding="utf-8")
+        self.assertTrue(SN.inject_snapshot(p, snap))
+        self.assertIn('<span id="footer-version">v9.9.9</span>', p.read_text("utf-8"))
+        self.assertEqual(SN.stamp_asset_versions("assets/a.js?v=x", "v1"), "assets/a.js?v=x")
+        self.assertEqual(SN.stamp_asset_versions('<script src="./assets/a.js?x=1"></script>', "v1"), '<script src="./assets/a.js?v=v1"></script>')
 
     def test_cli_exit_codes(self):
         with contextlib.redirect_stdout(io.StringIO()):

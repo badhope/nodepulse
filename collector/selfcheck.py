@@ -593,9 +593,18 @@ def validate_site(site: Path) -> tuple[bool, list[str], dict[str, int]]:
                     _add(errors, "index.html", "embedded snapshot differs from data.json")
             except Exception as exc:
                 _add(errors, "index.html", f"embedded snapshot is invalid JSON ({exc})")
-        for rel in re.findall(r'(?:src|href)="(?:\./)?(assets/[^"?#]+)', html):
+        expected_version = str(data.get("version") or "")
+        for raw_ref in re.findall(r'(?:src|href)="(?:\./)?(assets/[^"#]+)"', html):
+            rel, _, query = raw_ref.partition("?")
             if not (site / rel).exists():
                 _add(errors, "index.html", f"referenced local asset is missing: {rel}")
+            m_ver = re.search(r"(?:^|&)v=([^&]+)", query)
+            got_ver = m_ver.group(1) if m_ver else ""
+            if expected_version and got_ver != expected_version:
+                _add(
+                    errors, "index.html",
+                    f"local asset version query mismatch: {rel} (expected ?v={expected_version}, got {got_ver or 'none'})",
+                )
     else:
         _add(errors, "index.html", "missing page file")
 
