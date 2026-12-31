@@ -1,6 +1,6 @@
 # NodePulse 亚洲订阅（香港 / 台湾 / 日本 / 韩国 / 新加坡 / 澳门）
-# 生成时间: 2027-01-01T05:20:27+08:00
-# 节点: 27 个，覆盖 5 个地区
+# 生成时间: 2027-01-01T06:22:32+08:00
+# 节点: 13 个，覆盖 5 个地区
 # 策略组: PROXY(手动) / AUTO(自动测速) / 各地区分组
 # 来源: 公开订阅源（GitHub + 非 GitHub 网站/每日文章）；公共节点不要登录敏感账号、不要输入密码/验证码/绑卡。
 mixed-port: 7890
@@ -12,46 +12,7 @@ ipv6: false
 unified-delay: true
 tcp-concurrent: true
 proxies:
-- client-fingerprint: firefox
-  flow: xtls-rprx-vision
-  name: JP-06
-  network: raw
-  port: 443
-  reality-opts:
-    public-key: ejx56dFtS4LK_Th6HSLFFdm7v7zqRpv8KfjrWAw4Sjg
-    short-id: bd6f67b6b2152b45
-  server: fuji.etherhub.cc
-  sub_tag: B006-260618
-  tls: true
-  type: vless
-  udp: true
-  uuid: 7072eeba-94fd-4fb3-92f2-a4506dd84cd8
-  xudp: true
-  packet-encoding: xudp
-  servername: fuji.etherhub.cc
-- name: JP-02
-  server: 136.176.200.8
-  port: 1270
-  type: vmess
-  uuid: 5c040f1d-45db-43bd-8d46-e4950e433735
-  alterId: 0
-  cipher: auto
-  udp: true
-  tls: true
-  servername: xmfhlpy.com
-  network: tcp
 - name: JP-04
-  server: 136.176.200.17
-  port: 1270
-  udp: true
-  type: vmess
-  uuid: 5c040f1d-45db-43bd-8d46-e4950e433735
-  alterId: 0
-  cipher: auto
-  tls: true
-  servername: xmfhlpy.com
-  skip-cert-verify: false
-- name: JP-22
   cipher: aes-256-gcm
   password: ZRpgaBeGxtENIXgvhpkZBKz9GnWRS2dYcx9O+a2iwN4=
   port: 19999
@@ -59,19 +20,18 @@ proxies:
   sub_tag: C001-260618
   type: ss
   udp: true
-- name: JP-08
+- name: JP-02
   type: vmess
   server: 136.176.200.6
   port: 11371
   uuid: 5c040f1d-45db-43bd-8d46-e4950e433735
-  cipher: auto
   alterId: 0
-  tls: true
-  servername: xmfhlpy.com
-  skip-cert-verify: true
-  network: tcp
+  cipher: auto
   udp: true
-- name: JP-07
+  tls: true
+  skip-cert-verify: true
+  servername: None
+- name: JP-06
   server: 136.176.200.7
   port: 52014
   type: vless
@@ -86,96 +46,32 @@ proxies:
     support-x25519mlkem768: true
   client-fingerprint: chrome
   network: tcp
-- type: vless
-  name: JP-03
-  server: 31.76.91.98
-  port: 443
-  uuid: 7072eeba-94fd-4fb3-92f2-a4506dd84cd8
-  flow: xtls-rprx-vision
-  udp: true
-  tls: true
-  servername: fuji.etherhub.cc
-  sni: fuji.etherhub.cc
-  skip-cert-verify: true
+- name: JP-01
+  alterId: 0
+  cipher: auto
   client-fingerprint: chrome
-  reality-opts:
-    public-key: ejx56dFtS4LK_Th6HSLFFdm7v7zqRpv8KfjrWAw4Sjg
-    short-id: bd6f67b6b2152b45
-- name: JP-05
+  port: 1270
+  server: 136.176.200.8
+  skip-cert-verify: true
+  sub_tag: C001-260618
+  tls: true
   type: vmess
-  server: 136.176.200.15
-  port: 11371
+  udp: true
+  uuid: 5c040f1d-45db-43bd-8d46-e4950e433735
+  network: tcp
+  servername: xmfhlpy.com
+- name: JP-05
+  server: 136.176.200.17
+  port: 1270
+  udp: true
+  type: vmess
   uuid: 5c040f1d-45db-43bd-8d46-e4950e433735
   alterId: 0
   cipher: auto
   tls: true
-  servername: ''
-  skip-cert-verify: true
-- name: JP-09
-  type: ss
-  server: 136.176.200.18
-  port: 19999
-  cipher: aes-256-gcm
-  password: ZRpgaBeGxtENIXgvhpkZBKz9GnWRS2dYcx9O+a2iwN4=
-- name: JP-10
-  server: 149.88.103.207
-  type: ss
-  country: "\U0001F1EE\U0001F1F1 IL"
-  port: 19999
-  password: ZRpgaBeGxtENIXgvhpkZBKz9GnWRS2dYcx9O+a2iwN4=
-  cipher: aes-256-gcm
-- name: JP-12
-  server: 8.209.249.205
-  type: ss
-  country: "\U0001F1F8\U0001F1EC SG"
-  port: 5555
-  password: "123456"
-  cipher: aes-256-gcm
-- name: JP-15
-  server: 8.216.6.19
-  type: ss
-  country: "\U0001F1F8\U0001F1EC SG"
-  port: 5555
-  password: "123456"
-  cipher: aes-256-gcm
-- name: JP-11
-  password: exaxgqkKkd0TAMrCxeonWg==
-  port: 443
-  server: jpgmo102-cdn-route.couldflare-cdn.com
+  servername: xmfhlpy.com
   skip-cert-verify: false
-  tls: true
-  type: http
-  username: mrwdfNTD8M79LCukCieldrqZWqs=
-  udp: true
-  sni: jpgmo102-cdn-route.couldflare-cdn.com
-- name: JP-16
-  type: ss
-  server: 8.216.17.52
-  port: 5555
-  skip-cert-verify: true
-  udp: true
-  password: "123456"
-  cipher: aes-256-gcm
-- name: JP-20
-  server: 8.211.128.146
-  type: ss
-  country: "\U0001F1F8\U0001F1EC SG"
-  port: 5555
-  password: "123456"
-  cipher: aes-256-gcm
-- name: JP-21
-  type: vless
-  server: 177.3.88.104
-  port: 46977
-  uuid: 5ace207a-c6e5-4d76-9341-c0726e628fe1
-  flow: xtls-rprx-vision
-  tls: true
-  servername: www.amazon.com
-  client-fingerprint: firefox
-  reality-opts:
-    public-key: RWTIBtxJhuppZnWJWtQqYNlAIwHGPJt5m52lLdMLBB0
-    short-id: ''
-- name: TW-02
+- name: TW-01
   server: 35.236.181.93
   port: 443
   type: vless
@@ -190,28 +86,7 @@ proxies:
     support-x25519mlkem768: true
   client-fingerprint: chrome
   network: tcp
-- type: ss
-  name: TW-01
-  server: 35.236.163.56
-  port: 30354
-  password: "429057462395"
-  cipher: chacha20-ietf-poly1305
-  udp: true
-  tls: false
-  skip-cert-verify: false
-- name: TW-05
-  type: vless
-  network: tcp
-  server: 151.242.189.2
-  port: 8443
-  uuid: e99235e6-0ee7-4594-a773-f81babf69c23
-  servername: vps.gwaa.cc
-  skip-cert-verify: true
-  tls: true
-  udp: true
-  tfo: false
-  flow: xtls-rprx-vision
-- name: TW-03
+- name: TW-02
   server: vpn-tw-002.fastervpn.world
   port: 443
   type: hysteria2
@@ -219,47 +94,31 @@ proxies:
   skip-cert-verify: true
   up: 50
   down: 100
-- name: TW-04
-  server: b6d31f8a209c-4175-43e9-a2c8-9f601d73be54.2745918063.top
-  port: 443
-  type: vless
-  uuid: 7dc278be-437f-4688-8a7b-09a487f13a54
-  udp: true
-  tls: true
-  flow: xtls-rprx-vision
-  servername: www.blender.org
-  reality-opts:
-    public-key: rBFyJq1DxoyB3fpe3CKhmqxbtd6ZxXL10MwAk1_AmDk
-    short-id: afefc2e3
-    support-x25519mlkem768: true
-  client-fingerprint: chrome
-  network: tcp
 - name: HK-01
   type: vless
-  server: 85.155.149.171
-  port: 443
-  uuid: 9285b55d-ad50-4908-a1ad-9be28427c462
+  server: 34.92.24.42
+  port: 20000
+  uuid: bb0e22f6-a0b2-4ae7-84fe-99ae256e5dbe
   flow: xtls-rprx-vision
   tls: true
-  servername: www.ubuntu.com
-  client-fingerprint: firefox
-  reality-opts:
-    public-key: TA40HnnTC91oXccGREVMJzWD_eOUbD2ZNeCowk6oOh0
-    short-id: 131762b75bb6de0e
-- name: KR-01
-  server: 43.202.192.75
-  port: 443
-  udp: true
-  type: vless
-  uuid: 09c7dca9-db0c-47ab-b653-f7aae52ec890
-  flow: xtls-rprx-vision
-  tls: true
-  reality-opts:
-    public-key: DH0JIcyiDRUdWmVSNrfVPUJSdvXvi7vFWjDSW6SYSCQ
-    short-id: 5de9fa4747c27016
-  servername: www.microsoft.com
+  servername: www.intel.com
   client-fingerprint: chrome
-- name: KR-02
+  reality-opts:
+    public-key: OSb-jo5x2NiSi019B2Y5ciM8hvQSTfeWkJeycC9E8XI
+    short-id: 0ed91ee678e60f8b
+- name: HK-02
+  type: vless
+  server: 209.9.201.184
+  port: 443
+  uuid: 6fd67056-b936-4e7c-bf43-fc4b69c965d8
+  flow: xtls-rprx-vision
+  tls: true
+  servername: fastcdn.hoyoverse.com
+  client-fingerprint: ios
+  reality-opts:
+    public-key: k3nlGRWkGBxBsj97xuUU2n50Z2tcSpwVwp343h-6f3A
+    short-id: e9d638b375f67e5b
+- name: KR-01
   type: vless
   server: 141.164.34.105
   port: 8443
@@ -272,43 +131,40 @@ proxies:
   reality-opts:
     public-key: JUkCK2CiHZ92Em3r49FEwQ8HXflDOnPXYWnrSmDG22s
     short-id: d4b7e8c1a9f2b3e5
-- client-fingerprint: random
-  flow: xtls-rprx-vision
-  name: SG-01
-  network: tcp
-  port: 52014
-  reality-opts:
-    public-key: JUkCK2CiHZ92Em3r49FEwQ8HXflDOnPXYWnrSmDG22s
-    short-id: d4b7e8c1a9f2b3e5
-  server: 155.117.215.16
-  servername: cloudflare.com
-  tls: true
-  type: vless
-  udp: true
-  uuid: 652c1a22-1b2a-42f0-8b01-16de5ca99da3
 - name: SG-02
-  server: 155.117.215.8
+  type: vmess
+  server: 87.229.48.8
   port: 1270
+  uuid: 5c040f1d-45db-43bd-8d46-e4950e433735
+  alterId: 0
+  cipher: auto
   udp: true
+  tls: true
+  skip-cert-verify: true
+  servername: xmfhlpy.com
+- name: SG-01
+  server: 95.134.118.15
+  port: 11371
   type: vmess
   uuid: 5c040f1d-45db-43bd-8d46-e4950e433735
   alterId: 0
   cipher: auto
+  udp: true
   tls: true
   servername: xmfhlpy.com
-  skip-cert-verify: false
-- name: HK-02
+  network: tcp
+- name: JP-03
   type: vless
-  server: 151.247.44.16
-  port: 52014
-  uuid: 652c1a22-1b2a-42f0-8b01-16de5ca99da3
+  server: 177.3.88.104
+  port: 46977
+  uuid: 5ace207a-c6e5-4d76-9341-c0726e628fe1
   flow: xtls-rprx-vision
   tls: true
-  servername: cloudflare.com
-  client-fingerprint: chrome
+  servername: www.amazon.com
+  client-fingerprint: firefox
   reality-opts:
-    public-key: JUkCK2CiHZ92Em3r49FEwQ8HXflDOnPXYWnrSmDG22s
-    short-id: d4b7e8c1a9f2b3e5
+    public-key: RWTIBtxJhuppZnWJWtQqYNlAIwHGPJt5m52lLdMLBB0
+    short-id: ''
 proxy-groups:
 - name: PROXY
   type: select
@@ -327,33 +183,19 @@ proxy-groups:
   timeout: 5000
   tolerance: 80
   proxies:
-  - JP-06
-  - JP-02
   - JP-04
-  - JP-22
-  - JP-08
-  - JP-07
-  - JP-03
+  - JP-02
+  - JP-06
+  - JP-01
   - JP-05
-  - JP-09
-  - JP-10
-  - JP-12
-  - JP-15
-  - JP-11
-  - JP-16
-  - JP-20
-  - JP-21
-  - TW-02
   - TW-01
-  - TW-05
-  - TW-03
-  - TW-04
+  - TW-02
   - HK-01
-  - KR-01
-  - KR-02
-  - SG-01
-  - SG-02
   - HK-02
+  - KR-01
+  - SG-02
+  - SG-01
+  - JP-03
 - name: "\U0001F1ED\U0001F1F0 香港"
   type: url-test
   url: https://www.gstatic.com/generate_204
@@ -370,11 +212,8 @@ proxy-groups:
   timeout: 5000
   tolerance: 80
   proxies:
-  - TW-02
   - TW-01
-  - TW-05
-  - TW-03
-  - TW-04
+  - TW-02
 - name: "\U0001F1EF\U0001F1F5 日本"
   type: url-test
   url: https://www.gstatic.com/generate_204
@@ -382,22 +221,12 @@ proxy-groups:
   timeout: 5000
   tolerance: 80
   proxies:
-  - JP-06
-  - JP-02
   - JP-04
-  - JP-22
-  - JP-08
-  - JP-07
-  - JP-03
+  - JP-02
+  - JP-06
+  - JP-01
   - JP-05
-  - JP-09
-  - JP-10
-  - JP-12
-  - JP-15
-  - JP-11
-  - JP-16
-  - JP-20
-  - JP-21
+  - JP-03
 - name: "\U0001F1F8\U0001F1EC 新加坡"
   type: url-test
   url: https://www.gstatic.com/generate_204
@@ -405,8 +234,8 @@ proxy-groups:
   timeout: 5000
   tolerance: 80
   proxies:
-  - SG-01
   - SG-02
+  - SG-01
 - name: "\U0001F1F0\U0001F1F7 韩国"
   type: url-test
   url: https://www.gstatic.com/generate_204
@@ -415,7 +244,6 @@ proxy-groups:
   tolerance: 80
   proxies:
   - KR-01
-  - KR-02
 rules:
 - DOMAIN-SUFFIX,cn,DIRECT
 - GEOIP,CN,DIRECT
