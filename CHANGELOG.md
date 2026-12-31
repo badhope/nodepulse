@@ -1,5 +1,12 @@
 # 更新记录
 
+### v0.23.0 · 2026-12-31
+
+- **NP-23-01 本机网络复测（补齐 free-clash-nodes 暂缓项）**：IP 自检新增浏览器端测速面板，直连 Cloudflare speed 公开端点，3 次小请求延迟/抖动 + 1.5MB 单连接下载 + 512KB 上传（与采集机同口径）；自动与 `quality.avg_speed_kbps` / `avg_upload_kbps` 对照并给出高于/接近/低于结论；支持复制完整结果、失败提示与重试、请求序号防竞态；开启代理/不同测速点影响已在页面明确提示。
+- **NP-23-02 源健康跨轮对比**：`snapshot.build_source_health()` 生成 `source_health`（schema 1：总数/正常/失败、网页源、compared、new_failed/recovered/persistent_failed、失败源错误摘要），`collect.py` 传入上一轮快照；页脚源健康摘要条 + 源标签新增失败（加粗）/持续失败（虚线）/恢复（绿色）标注，总览事实行同步对比数字；旧快照无字段时前端实时兜底。
+- **NP-23-03 移动端底部面板与文档收口**：≤620px 下节点详情/节点对比/订阅二维码弹窗统一贴底全宽、顶部圆角 20px、最大高度 88vh、正文适配安全区；清理 `docs/references/` 的“初步/下一批/暂缓待办”措辞并补齐当前状态。
+- **NP-23-04 测试与验收**：新增 `collector/tests/test_v023.py`（4 测试），collector 单测 66 → 70；ruff/node check/Worker 5 测试/selfcheck OK 22/22 通过；refresh run `52973342727` success（40m14s，Cloudflare Pages 部署完成，bot `dfa2938`），快照 v0.23.0 / `2026-12-31T22:09:16+08:00`（372/372 源、17/17 网页源、alive 274、stable 183）；CI + 线上下载复跑 `selfcheck OK 22/22`；线上 Playwright 桌面+390px 全 8 视图 0 报错/0 ≥400/0 溢出，本机复测真实完成并可复制，源健康显示 `372/372 正常 · 网页源 17/17 · 与上一轮一致`，390px 弹窗贴底；六语言 README/能力矩阵/总计划/审计报告同步；三端 main 同步。
+
 ### v0.22.0 · 2026-12-31
 
 - **全量 Bug 审计与修复（P0/P1）**：修复 `regions.detect_region` 只识别 33 个常用地区导致的漏判/子串误判（新增全部 CLDR 国家、长词优先、整词边界、两字母码与歧义 ISO3 处理，`Nigeria/Niger/Indonesia/Dominican Republic/Papua New Guinea` 等均正确）；修复 `probes.free_port` 连续调用可能重复导致 Mihomo 端口冲突（新增 `free_ports(count)` 一次 bind 全部分配）；修复 `quality.estimate_cn_latency` 在 `delay_ok=0` 时漏掉 3 次复测全失败的 +35ms 惩罚；修复 `history.load_revival_pool` 同 `server:port` 不同协议的历史节点重复召回；修复 `normalize.py` 的严格 base64、`server` 控制字符/空白拒绝与 `alterId` 负数 clamp。
