@@ -1,6 +1,6 @@
 # NodePulse 亚洲订阅（香港 / 台湾 / 日本 / 韩国 / 新加坡 / 澳门）
-# 生成时间: 2026-12-31T09:53:57+08:00
-# 节点: 16 个，覆盖 5 个地区
+# 生成时间: 2026-12-31T11:03:45+08:00
+# 节点: 34 个，覆盖 5 个地区
 # 策略组: PROXY(手动) / AUTO(自动测速) / 各地区分组
 # 来源: 公开订阅源（GitHub + 非 GitHub 网站/每日文章）；公共节点不要登录敏感账号、不要输入密码/验证码/绑卡。
 mixed-port: 7890
@@ -14,31 +14,49 @@ tcp-concurrent: true
 proxies:
 - name: SG-01
   type: vless
-  server: cf.090227.xyz
-  port: 8443
-  uuid: 889fa37f-6bce-4674-8a49-1cc435e11de7
+  server: 104.25.33.15
+  port: 443
+  uuid: fc60147e-76b8-4bc5-b691-90b2da79e3d2
+  packet-encoding: xudp
   tls: true
-  servername: liusuyan.cc.cd
+  servername: nautica-cff.kloningstrife002.workers.dev
   client-fingerprint: chrome
   network: ws
   ws-opts:
-    path: /proxyip=ProxyIP.SG.CMLiussss.Net
+    path: /138.2.74.219-28616
+    headers:
+      Host: nautica-cff.kloningstrife002.workers.dev
+- client-fingerprint: chrome
+  network: ws
+  port: 8443
+  server: cf.090227.xyz
+  servername: liusuyan.cc.cd
+  tls: true
+  type: vless
+  udp: true
+  uuid: 889fa37f-6bce-4674-8a49-1cc435e11de7
+  ws-opts:
     headers:
       Host: liusuyan.cc.cd
-- name: SG-03
-  type: vless
-  server: help1.digikala-aparat-zula.com
-  port: 443
-  udp: true
-  uuid: 20e565e1-3858-40bf-94e8-4ec9624fc985
+    path: /proxyip=ProxyIP.SG.CMLiussss.Net
+  name: SG-03
+- client-fingerprint: chrome
+  name: SG-04
   network: ws
+  port: 443
+  server: 104.21.70.21
   tls: true
-  servername: wallweb8.pages.dev
+  type: vless
+  udp: true
+  uuid: fc60147e-76b8-4bc5-b691-90b2da79e3d2
   ws-opts:
-    path: /
     headers:
-      Host: wallweb8.pages.dev
-- name: SG-02
+      Host: nautica-cff.kloningstrife002.workers.dev
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML,
+        like Gecko) Chrome/70.0.3538.110 Safari/537.36
+    path: /138.2.74.219-28616
+  servername: nautica-cff.kloningstrife002.workers.dev
+- name: SG-05
   server: 104.21.70.21
   port: 8080
   udp: true
@@ -47,6 +65,19 @@ proxies:
   network: ws
   ws-opts:
     path: /138.2.74.219-28616
+    headers:
+      Host: nautica-cff.kloningstrife002.workers.dev
+- name: SG-02
+  type: vless
+  server: 104.17.3.81
+  port: 443
+  uuid: fc60147e-76b8-4bc5-b691-90b2da79e3d2
+  udp: true
+  tls: true
+  servername: nautica-cff.kloningstrife002.workers.dev
+  network: ws
+  ws-opts:
+    path: /129.150.36.188-53435
     headers:
       Host: nautica-cff.kloningstrife002.workers.dev
 - name: JP-01
@@ -61,7 +92,111 @@ proxies:
     path: '%2F%3Fed%3D2560'
     headers:
       Host: cffq.pages.dev
+- name: SG-06
+  type: vless
+  server: help1.digikala-aparat-zula.com
+  port: 443
+  udp: true
+  uuid: 20e565e1-3858-40bf-94e8-4ec9624fc985
+  network: ws
+  tls: true
+  servername: wallweb8.pages.dev
+  ws-opts:
+    path: /
+    headers:
+      Host: wallweb8.pages.dev
 - name: JP-02
+  type: vless
+  server: 104.17.164.132
+  port: 2083
+  uuid: 13a35482-25e7-4939-831f-4fb3b70c493a
+  network: ws
+  tls: true
+  servername: hhh-73a.pages.dev
+  client-fingerprint: chrome
+  ws-opts:
+    path: /static/sort/proxyip=ProxyIP.JP.CMLiussss.net?ed=2560fp=chrome
+    headers:
+      Host: hhh-73a.pages.dev
+- name: JP-06
+  type: vless
+  server: 8.39.125.101
+  port: 2087
+  uuid: 13a35482-25e7-4939-831f-4fb3b70c493a
+  network: ws
+  tls: true
+  servername: hhh-73a.pages.dev
+  client-fingerprint: chrome
+  ws-opts:
+    path: /%2Ftopic%2Fcomics%2Fproxyip%3DProxyIP.JP.CMLiussss.net%3Fed%3D2560
+    headers:
+      Host: hhh-73a.pages.dev
+- name: JP-08
+  type: vless
+  server: 104.18.39.50
+  port: 2096
+  uuid: 13a35482-25e7-4939-831f-4fb3b70c493a
+  network: ws
+  tls: true
+  servername: hhh-73a.pages.dev
+  client-fingerprint: chrome
+  ws-opts:
+    path: /channel/proxyip=proxyip.jp.cmliussss.net?ed=2560
+    headers:
+      Host: hhh-73a.pages.dev
+- name: JP-05
+  type: vless
+  server: 104.17.136.185
+  port: 2083
+  uuid: 13a35482-25e7-4939-831f-4fb3b70c493a
+  network: ws
+  tls: true
+  servername: hhh-73a.pages.dev
+  client-fingerprint: chrome
+  ws-opts:
+    path: /%2Fplaylist%2Fblog%2Fproxyip%3DProxyIP.JP.CMLiussss.net%3Fed%3D2560
+    headers:
+      Host: hhh-73a.pages.dev
+- name: JP-04
+  type: vless
+  server: 172.66.214.90
+  port: 2087
+  uuid: 13a35482-25e7-4939-831f-4fb3b70c493a
+  network: ws
+  tls: true
+  servername: hhh-73a.pages.dev
+  client-fingerprint: chrome
+  ws-opts:
+    path: /%2Fretrieve%2Fcommunity%2Fhelp%2Fproxyip%3DProxyIP.JP.CMLiussss.net%3Fed%3D2560
+    headers:
+      Host: hhh-73a.pages.dev
+- name: JP-03
+  type: vless
+  server: 172.64.159.211
+  port: 2083
+  uuid: 13a35482-25e7-4939-831f-4fb3b70c493a
+  network: ws
+  tls: true
+  servername: hhh-73a.pages.dev
+  client-fingerprint: chrome
+  ws-opts:
+    path: /sort/channel/tv/proxyip=ProxyIP.JP.CMLiussss.net?ed=2560fp=chrome
+    headers:
+      Host: hhh-73a.pages.dev
+- name: JP-07
+  type: vless
+  server: 172.67.251.141
+  port: 2083
+  uuid: 13a35482-25e7-4939-831f-4fb3b70c493a
+  network: ws
+  tls: true
+  servername: hhh-73a.pages.dev
+  client-fingerprint: chrome
+  ws-opts:
+    path: /downloads/seasons/proxyip=proxyip.jp.cmliussss.net?ed=2560
+    headers:
+      Host: hhh-73a.pages.dev
+- name: JP-09
   server: 129.153.71.28
   port: 28863
   udp: true
@@ -76,24 +211,19 @@ proxies:
     path: /@Marisa_kristi
     headers:
       Host: wkytah9k8oggj60.qzfi0skkopy875xhtc0l9pwds.workers.dev
-- name: JP-04
-  cipher: aes-256-gcm
-  password: ZRpgaBeGxtENIXgvhpkZBKz9GnWRS2dYcx9O+a2iwN4=
-  port: 19999
-  server: 136.176.200.9
-  sub_tag: C001-260618
-  type: ss
-  udp: true
-- name: JP-06
+- name: JP-11
   type: vmess
-  server: 136.176.200.6
+  server: 136.176.200.15
   port: 11371
   uuid: 5c040f1d-45db-43bd-8d46-e4950e433735
-  alterId: 0
   cipher: auto
+  alterId: 0
   tls: true
-  servername: xmfhlpy.com
-- name: JP-05
+  servername: 136.176.200.15
+  skip-cert-verify: true
+  network: tcp
+  udp: true
+- name: JP-13
   type: vmess
   server: 136.176.200.17
   port: 1270
@@ -104,7 +234,61 @@ proxies:
   tls: true
   skip-cert-verify: true
   servername: ''
-- name: JP-03
+- name: JP-16
+  server: 136.176.200.9
+  port: 19999
+  type: ss
+  cipher: aes-256-gcm
+  password: ZRpgaBeGxtENIXgvhpkZBKz9GnWRS2dYcx9O+a2iwN4=
+- name: JP-12
+  type: vmess
+  server: 136.176.200.6
+  port: 11371
+  uuid: 5c040f1d-45db-43bd-8d46-e4950e433735
+  alterId: 0
+  cipher: auto
+  udp: true
+  tls: true
+  skip-cert-verify: true
+  servername: None
+- name: JP-10
+  type: vmess
+  server: 136.176.200.8
+  port: 1270
+  udp: true
+  uuid: 5c040f1d-45db-43bd-8d46-e4950e433735
+  alterId: 0
+  cipher: auto
+  tls: true
+  servername: xmfhlpy.com
+  skip-cert-verify: true
+- name: JP-14
+  server: 136.176.200.18
+  port: 19999
+  type: ss
+  cipher: aes-256-gcm
+  password: ZRpgaBeGxtENIXgvhpkZBKz9GnWRS2dYcx9O+a2iwN4=
+- name: JP-15
+  server: 136.176.200.7
+  port: 52014
+  udp: true
+  type: vless
+  uuid: 652c1a22-1b2a-42f0-8b01-16de5ca99da3
+  flow: xtls-rprx-vision
+  tls: true
+  reality-opts:
+    public-key: JUkCK2CiHZ92Em3r49FEwQ8HXflDOnPXYWnrSmDG22s
+    short-id: d4b7e8c1a9f2b3e5
+  servername: cloudflare.com
+  client-fingerprint: chrome
+- name: JP-17
+  server: 149.88.103.207
+  type: ss
+  country: "\U0001F1EE\U0001F1F1 IL"
+  port: 19999
+  password: ZRpgaBeGxtENIXgvhpkZBKz9GnWRS2dYcx9O+a2iwN4=
+  cipher: aes-256-gcm
+- name: JP-21
   type: vless
   server: 177.3.88.104
   port: 46977
@@ -116,23 +300,30 @@ proxies:
   reality-opts:
     public-key: RWTIBtxJhuppZnWJWtQqYNlAIwHGPJt5m52lLdMLBB0
     short-id: ''
+- name: JP-19
+  type: ss
+  server: 8.216.15.55
+  port: 5555
+  cipher: aes-256-gcm
+  password: "123456"
+  udp: true
+- name: JP-18
+  type: ss
+  server: 8.209.245.25
+  port: 5555
+  skip-cert-verify: true
+  udp: true
+  password: "123456"
+  cipher: aes-256-gcm
+- name: JP-20
+  type: ss
+  server: 8.216.9.217
+  port: 5555
+  skip-cert-verify: true
+  udp: true
+  password: "123456"
+  cipher: aes-256-gcm
 - name: TW-01
-  server: vpn-tw-002.fastervpn.world
-  port: 443
-  type: hysteria2
-  password: H7mP2xY9kJ4nQ8wR5tF6vB3z
-  skip-cert-verify: true
-  up: 50
-  down: 100
-- name: TW-02
-  server: 160.187.100.109
-  port: 443
-  type: hysteria2
-  password: H7mP2xY9kJ4nQ8wR5tF6vB3z
-  skip-cert-verify: true
-  up: 50
-  down: 100
-- name: TW-04
   server: 35.236.181.93
   port: 443
   type: vless
@@ -147,20 +338,33 @@ proxies:
     support-x25519mlkem768: true
   client-fingerprint: chrome
   network: tcp
-- name: TW-03
-  server: ercefigyhlynzpzaax.ffssslsonline.buzz
+- name: HK-01
+  type: vless
+  server: 42.200.230.114
   port: 443
   udp: true
-  type: vless
   uuid: 6fd67056-b936-4e7c-bf43-fc4b69c965d8
   flow: xtls-rprx-vision
+  network: tcp
   tls: true
-  reality-opts:
-    public-key: zgkTzXOw0NXuaQVKrsWDyMf63cnJ8vuXSctDRDWIYxg
-    short-id: 586d97f1697041
   servername: fastcdn.hoyoverse.com
   client-fingerprint: ios
-- name: HK-01
+  reality-opts:
+    public-key: 9yekigKaUTSYpxtiZ0LFCP7Axfy9s-TCHhX4wY0lZGA
+    short-id: f3d8f175622f37
+- name: HK-02
+  type: vless
+  server: 85.155.149.171
+  port: 443
+  uuid: 9285b55d-ad50-4908-a1ad-9be28427c462
+  flow: xtls-rprx-vision
+  tls: true
+  servername: www.ubuntu.com
+  client-fingerprint: firefox
+  reality-opts:
+    public-key: TA40HnnTC91oXccGREVMJzWD_eOUbD2ZNeCowk6oOh0
+    short-id: 131762b75bb6de0e
+- name: HK-03
   type: vmess
   server: 103.225.22.54
   port: 56780
@@ -174,27 +378,19 @@ proxies:
     headers:
       Host: www.bing.com
     path: /17e42a50-debe-461d-91ea-0fca3b99fb9f-vm
-- port: 443
-  server: fan.240104.xyz
-  skip-cert-verify: true
-  tls: true
-  type: http
+- name: TW-03
+  server: ercefigyhlynzpzaax.ffssslsonline.buzz
+  port: 443
   udp: true
-  name: HK-02
-  _ip_data:
-    ip: 151.242.183.28
-    info:
-      country: 中国
-      countryCode: CN
-      regionName: Guangdong
-      city: Taoyuan
-      isp: AS10753 Level 3 Parent, LLC
-      org: AS10753 Level 3 Parent, LLC
-      query: 151.242.183.28
-      hosting: null
-      asn: AS10753
-    is_residential: false
-  client-fingerprint: chrome
+  type: vless
+  uuid: 6fd67056-b936-4e7c-bf43-fc4b69c965d8
+  flow: xtls-rprx-vision
+  tls: true
+  reality-opts:
+    public-key: zgkTzXOw0NXuaQVKrsWDyMf63cnJ8vuXSctDRDWIYxg
+    short-id: 586d97f1697041
+  servername: fastcdn.hoyoverse.com
+  client-fingerprint: ios
 - name: KR-01
   type: vless
   server: 141.164.34.105
@@ -208,6 +404,21 @@ proxies:
   reality-opts:
     public-key: JUkCK2CiHZ92Em3r49FEwQ8HXflDOnPXYWnrSmDG22s
     short-id: d4b7e8c1a9f2b3e5
+- name: TW-02
+  server: 130.94.36.68
+  port: 443
+  type: vless
+  uuid: 1e95ba10-cae4-4ecc-b8c9-f170fb71e401
+  udp: true
+  tls: true
+  flow: xtls-rprx-vision
+  servername: www.ubuntu.com
+  reality-opts:
+    public-key: G45q_rRSLtVkkIbM8Uvgrzd1P0-vctdMIXH_--H93hs
+    short-id: 5d8f27f6f68c50ed
+    support-x25519mlkem768: true
+  client-fingerprint: chrome
+  network: tcp
 proxy-groups:
 - name: PROXY
   type: select
@@ -228,20 +439,38 @@ proxy-groups:
   proxies:
   - SG-01
   - SG-03
+  - SG-04
+  - SG-05
   - SG-02
   - JP-01
+  - SG-06
   - JP-02
-  - JP-04
   - JP-06
+  - JP-08
   - JP-05
+  - JP-04
   - JP-03
+  - JP-07
+  - JP-09
+  - JP-11
+  - JP-13
+  - JP-16
+  - JP-12
+  - JP-10
+  - JP-14
+  - JP-15
+  - JP-17
+  - JP-21
+  - JP-19
+  - JP-18
+  - JP-20
   - TW-01
-  - TW-02
-  - TW-04
-  - TW-03
   - HK-01
   - HK-02
+  - HK-03
+  - TW-03
   - KR-01
+  - TW-02
 - name: "\U0001F1ED\U0001F1F0 香港"
   type: url-test
   url: https://www.gstatic.com/generate_204
@@ -251,6 +480,7 @@ proxy-groups:
   proxies:
   - HK-01
   - HK-02
+  - HK-03
 - name: "\U0001F1F9\U0001F1FC 台湾"
   type: url-test
   url: https://www.gstatic.com/generate_204
@@ -259,9 +489,8 @@ proxy-groups:
   tolerance: 80
   proxies:
   - TW-01
-  - TW-02
-  - TW-04
   - TW-03
+  - TW-02
 - name: "\U0001F1EF\U0001F1F5 日本"
   type: url-test
   url: https://www.gstatic.com/generate_204
@@ -271,10 +500,25 @@ proxy-groups:
   proxies:
   - JP-01
   - JP-02
-  - JP-04
   - JP-06
+  - JP-08
   - JP-05
+  - JP-04
   - JP-03
+  - JP-07
+  - JP-09
+  - JP-11
+  - JP-13
+  - JP-16
+  - JP-12
+  - JP-10
+  - JP-14
+  - JP-15
+  - JP-17
+  - JP-21
+  - JP-19
+  - JP-18
+  - JP-20
 - name: "\U0001F1F8\U0001F1EC 新加坡"
   type: url-test
   url: https://www.gstatic.com/generate_204
@@ -284,7 +528,10 @@ proxy-groups:
   proxies:
   - SG-01
   - SG-03
+  - SG-04
+  - SG-05
   - SG-02
+  - SG-06
 - name: "\U0001F1F0\U0001F1F7 韩国"
   type: url-test
   url: https://www.gstatic.com/generate_204

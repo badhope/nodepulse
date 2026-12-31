@@ -1,6 +1,6 @@
 # NodePulse 轻量订阅（延迟最低的前 30 个）
-# 生成时间: 2026-12-31T09:53:57+08:00
-# 节点: 30 个，覆盖 6 个地区
+# 生成时间: 2026-12-31T11:03:45+08:00
+# 节点: 30 个，覆盖 5 个地区
 # 策略组: PROXY(手动) / AUTO(自动测速) / 各地区分组
 # 来源: 公开订阅源（GitHub + 非 GitHub 网站/每日文章）；公共节点不要登录敏感账号、不要输入密码/验证码/绑卡。
 mixed-port: 7890
@@ -12,84 +12,354 @@ ipv6: false
 unified-delay: true
 tcp-concurrent: true
 proxies:
-- sni: xmfhlpy.com
-  tls: true
-  name: US-04
+- name: US-04
   type: vmess
-  server: 216.106.178.242
+  server: 173.232.201.26
   port: 1270
   uuid: 5c040f1d-45db-43bd-8d46-e4950e433735
   alterId: 0
   cipher: auto
-  network: tcp
+  udp: true
+  tls: true
   servername: xmfhlpy.com
-- name: US-01
+- name: US-18
   type: vmess
-  server: 38.128.66.212
-  port: 1270
-  uuid: 5c040f1d-45db-43bd-8d46-e4950e433735
-  cipher: auto
-  alterId: 0
-  tls: true
-  servername: <nil>
-  skip-cert-verify: true
-  network: tcp
-  udp: true
-- name: US-22
-  type: ss
-  server: 216.152.155.208
-  port: 19999
-  cipher: aes-256-gcm
-  password: ZRpgaBeGxtENIXgvhpkZBKz9GnWRS2dYcx9O+a2iwN4=
-- name: US-23
-  cipher: aes-256-gcm
-  password: ZRpgaBeGxtENIXgvhpkZBKz9GnWRS2dYcx9O+a2iwN4=
-  port: 19999
-  server: 38.64.138.196
-  sub_tag: B007-260618
-  type: ss
-  udp: true
-- name: US-20
-  type: vmess
-  server: 38.64.138.190
+  server: 45.86.50.17
   port: 1270
   uuid: 5c040f1d-45db-43bd-8d46-e4950e433735
   alterId: 0
   cipher: auto
   tls: true
   servername: xmfhlpy.com
-- name: US-26
-  cipher: chacha20-ietf-poly1305
-  password: DGjtV63aPW3E
-  port: 443
-  server: 67.220.73.247
-  sub_tag: A004-260618
-  type: ss
-  udp: true
-- name: US-28
-  password: ''
+- name: US-16
+  password: null
   port: 443
   server: 172.64.69.89
   skip-cert-verify: true
-  sub_tag: K001-260618
   tls: true
   type: http
-  username: ''
   udp: true
-- name: US-09
+  username: null
+  x-toolall-mihomo: true
+- name: DE-17
+  type: trojan
+  server: russia.com
+  port: 443
+  password: bpb-trojan
+  sni: kargar001.pages.dev
+  skip-cert-verify: false
+  alpn:
+  - h3
+  network: ws
+  ws-opts:
+    path: /tr?ed=2560
+- name: FI-03
   type: vless
-  server: 67.220.73.251
-  port: 52014
-  uuid: 652c1a22-1b2a-42f0-8b01-16de5ca99da3
-  flow: xtls-rprx-vision
+  server: 188.114.96.9
+  port: 443
+  uuid: 2e305ebe-f6e6-4689-b32f-cd04ab5ff541
+  tls: true
+  servername: IdB8ONMVbntuYT5t7t6cEJfw8vLrb.paGEs.DeV
+  alpn:
+  - http/1.1
+  client-fingerprint: chrome
+  network: ws
+  ws-opts:
+    path: /vl/9yvcoLdzdOXLUYfH7r5gwJhu1CHrj
+    headers:
+      Host: idb8onmvbntuyt5t7t6cejfw8vlrb.pages.dev
+- name: SG-01
+  type: vless
+  server: 104.25.33.15
+  port: 443
+  uuid: fc60147e-76b8-4bc5-b691-90b2da79e3d2
   packet-encoding: xudp
   tls: true
-  servername: cloudflare.com
-  client-fingerprint: random
+  servername: nautica-cff.kloningstrife002.workers.dev
+  client-fingerprint: chrome
+  network: ws
+  ws-opts:
+    path: /138.2.74.219-28616
+    headers:
+      Host: nautica-cff.kloningstrife002.workers.dev
+- tls: true
+  sni: xmfhlpy.com
+  name: US-02
+  type: vmess
+  server: 173.232.201.8
+  port: 1270
+  uuid: 5c040f1d-45db-43bd-8d46-e4950e433735
+  alterId: 0
+  cipher: auto
+  network: raw
+  servername: xmfhlpy.com
+- client-fingerprint: random
+  flow: xtls-rprx-vision
+  name: US-11
+  network: tcp
+  port: 52014
   reality-opts:
     public-key: JUkCK2CiHZ92Em3r49FEwQ8HXflDOnPXYWnrSmDG22s
     short-id: d4b7e8c1a9f2b3e5
+  server: 173.232.201.7
+  servername: cloudflare.com
+  tls: true
+  type: vless
+  udp: true
+  uuid: 652c1a22-1b2a-42f0-8b01-16de5ca99da3
+- client-fingerprint: chrome
+  flow: xtls-rprx-vision
+  name: US-20
+  network: raw
+  port: 52014
+  reality-opts:
+    public-key: JUkCK2CiHZ92Em3r49FEwQ8HXflDOnPXYWnrSmDG22s
+    short-id: d4b7e8c1a9f2b3e5
+  server: 173.232.201.52
+  sub_tag: A004-260618
+  tls: true
+  type: vless
+  udp: true
+  uuid: 652c1a22-1b2a-42f0-8b01-16de5ca99da3
+  xudp: true
+  packet-encoding: xudp
+  servername: cloudflare.com
+- name: DE-07
+  type: vless
+  server: www.buydomains.com
+  port: 443
+  uuid: 4d945644-69ab-47e0-98b3-d43a6313135d
+  udp: true
+  tls: true
+  servername: mhoX6Xz96zGe3qv5HISuFj9B.paGeS.DEV
+  network: ws
+  ws-opts:
+    path: /vl/SaXqikbSPA3ImtmZKAFin?ed=2560fp=chrome
+    headers:
+      Host: mhoX6Xz96zGe3qv5HISuFj9B.paGeS.DEV
+- name: FI-02
+  type: vless
+  server: 188.114.98.0
+  port: 443
+  uuid: 775c9d67-2ef3-47e8-8e23-656b68333da8
+  network: ws
+  tls: true
+  servername: web-flow-263808-gw.poryya22o.workers.dev
+  client-fingerprint: chrome
+  ws-opts:
+    path: /1e0b190b5bbf9d36
+    headers:
+      Host: web-flow-263808-gw.poryya22o.workers.dev
+- client-fingerprint: chrome
+  network: ws
+  port: 8443
+  server: cf.090227.xyz
+  servername: liusuyan.cc.cd
+  tls: true
+  type: vless
+  udp: true
+  uuid: 889fa37f-6bce-4674-8a49-1cc435e11de7
+  ws-opts:
+    headers:
+      Host: liusuyan.cc.cd
+    path: /proxyip=ProxyIP.SG.CMLiussss.Net
+  name: SG-03
+- client-fingerprint: chrome
+  name: DE-10
+  network: ws
+  port: 443
+  server: 172.66.47.45
+  tls: true
+  type: vless
+  udp: true
+  uuid: e56059f1-5a1a-4d0a-a2d0-58ecb4eb2f3f
+  ws-opts:
+    headers:
+      Host: ezaccess-project-f62c30.pages.dev
+      User-Agent: Mozilla/5.0 (Linux; Android 6.0.1; SM-G532M Build/MMB29T; wv) AppleWebKit/537.36
+        (KHTML, like Gecko) Version/4.0 Chrome/55.0.2883.91 Mobile Safari/537.36
+    path: /eyJqdW5rIjoiZWlPODVjTnhnaSIsInByb3RvY29sIjoidmwiLCJtb2RlIjoicHJveHlpcCIsInBhbmVsSVBzIjpbXX0=
+    early-data-header-name: Sec-WebSocket-Protocol
+    max-early-data: 2560
+  servername: ezaccess-project-f62c30.pages.dev
+- name: GB-01
+  type: trojan
+  server: 188.114.96.3
+  port: 2096
+  password: vP!XvZBNdw.e*ddSgmH!
+  udp: true
+  tls: true
+  servername: n0q4XPrJ2D4X4PRCQ29L8JKCZd0.pAGES.dev
+  sni: n0q4XPrJ2D4X4PRCQ29L8JKCZd0.pAGES.dev
+  skip-cert-verify: false
+  alpn:
+  - http/1.1
+  client-fingerprint: chrome
+  network: ws
+  ws-opts:
+    path: /tr/ZFttmjSqvda5ohOQ?ed=2560
+  _source: nodeclash.com
+- name: DE-09
+  type: vless
+  server: 104.21.3.133
+  port: 2083
+  uuid: 2b8738de-1af5-4267-b101-c05707769ed4
+  packet-encoding: xudp
+  tls: true
+  servername: fans.liverpool.qzz.io
+  client-fingerprint: chrome
+  network: ws
+  ws-opts:
+    path: /eyJqdW5rIjoiY0Y0cENQUmxsNyIsInByb3RvY29sIjoidmwiLCJtb2RlIjoicHJveHlpcCIsInBhbmVsSVBzIjpbXX0=
+    headers:
+      Host: fans.liverpool.qzz.io
+    max-early-data: 2560
+    early-data-header-name: Sec-WebSocket-Protocol
+- name: DE-11
+  type: vless
+  server: 104.21.77.142
+  port: 2096
+  uuid: b9ede7a5-5b4b-4aee-ac37-2c307e587e47
+  tls: true
+  servername: courses.mftplus.qzz.io
+  client-fingerprint: chrome
+  network: ws
+  ws-opts:
+    path: /eyJqdW5rIjoidVkzQm1ROUg4dyIsInByb3RvY29sIjoidmwiLCJtb2RlIjoicHJveHlpcCIsInBhbmVsSVBzIjpbXX0
+    headers:
+      Host: courses.mftplus.qzz.io
 - name: DE-20
+  type: vless
+  server: 172.64.146.111
+  port: 443
+  uuid: 4d945644-69ab-47e0-98b3-d43a6313135d
+  network: ws
+  tls: true
+  servername: mhox6xz96zge3qv5hisufj9b.pages.dev
+  client-fingerprint: chrome
+  ws-opts:
+    path: /vl/SaXqikbSPA3ImtmZKAFin?ed=2560
+    headers:
+      Host: mhox6xz96zge3qv5hisufj9b.pages.dev
+- name: MY-01
+  type: vless
+  server: 104.18.33.45
+  port: 8443
+  uuid: 70bd7e36-518b-4ff7-a185-9085d220bdda
+  network: ws
+  tls: true
+  servername: dry-snow-82af.xncncnxnnsnz.workers.dev
+  client-fingerprint: chrome
+  ws-opts:
+    path: /?ed=2560
+    headers:
+      Host: dry-snow-82af.xncncnxnnsnz.workers.dev
+- client-fingerprint: chrome
+  name: SG-04
+  network: ws
+  port: 443
+  server: 104.21.70.21
+  tls: true
+  type: vless
+  udp: true
+  uuid: fc60147e-76b8-4bc5-b691-90b2da79e3d2
+  ws-opts:
+    headers:
+      Host: nautica-cff.kloningstrife002.workers.dev
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML,
+        like Gecko) Chrome/70.0.3538.110 Safari/537.36
+    path: /138.2.74.219-28616
+  servername: nautica-cff.kloningstrife002.workers.dev
+- name: US-19
+  type: vmess
+  server: 173.232.201.24
+  port: 11371
+  uuid: 5c040f1d-45db-43bd-8d46-e4950e433735
+  alterId: 0
+  cipher: auto
+  udp: true
+  tls: true
+  servername: xmfhlpy.com
+  client-fingerprint: firefox
+- name: GB-02
+  type: vless
+  server: medium.com
+  port: 443
+  uuid: f2a73750-3087-48ff-a763-1348c15dce68
+  network: ws
+  tls: true
+  servername: rayan-007.maxima.dpdns.org
+  client-fingerprint: chrome
+  ws-opts:
+    path: /?ed=2560
+    headers:
+      Host: rayan-007.maxima.dpdns.org
+- name: SG-05
+  server: 104.21.70.21
+  port: 8080
+  udp: true
+  type: vless
+  uuid: fc60147e-76b8-4bc5-b691-90b2da79e3d2
+  network: ws
+  ws-opts:
+    path: /138.2.74.219-28616
+    headers:
+      Host: nautica-cff.kloningstrife002.workers.dev
+- name: NL-01
+  type: vless
+  server: www.speedtest.net
+  port: 2053
+  uuid: 2b985fc4-7112-4165-af5f-a94ccaabe5f7
+  network: ws
+  tls: true
+  servername: super-union-c1de.tyjdt4yy.workers.dev
+  client-fingerprint: chrome
+  ws-opts:
+    path: /?ed=2048
+    headers:
+      Host: super-union-c1de.tyjdt4yy.workers.dev
+- name: SG-02
+  type: vless
+  server: 104.17.3.81
+  port: 443
+  uuid: fc60147e-76b8-4bc5-b691-90b2da79e3d2
+  udp: true
+  tls: true
+  servername: nautica-cff.kloningstrife002.workers.dev
+  network: ws
+  ws-opts:
+    path: /129.150.36.188-53435
+    headers:
+      Host: nautica-cff.kloningstrife002.workers.dev
+- name: US-09
+  type: vmess
+  server: 173.232.201.15
+  port: 11371
+  cipher: auto
+  uuid: 5c040f1d-45db-43bd-8d46-e4950e433735
+  alterId: 0
+  tls: true
+  skip-cert-verify: true
+  servername: ''
+  network: tcp
+- name: US-14
+  cipher: aes-256-gcm
+  password: ZRpgaBeGxtENIXgvhpkZBKz9GnWRS2dYcx9O+a2iwN4=
+  port: 19999
+  server: 173.232.201.9
+  sub_tag: A004-260618
+  type: ss
+  udp: true
+- name: DE-06
+  type: vless
+  server: stf839dvvyog9d2qa4-b8z6ahgn7b7qi.pages.dev
+  port: 443
+  uuid: b2f2f9f2-1864-48ea-839b-22815faff1f1
+  tls: true
+  network: ws
+  ws-opts:
+    path: /
+- name: DE-18
   type: trojan
   server: 172.67.71.122
   port: 443
@@ -101,260 +371,31 @@ proxies:
   network: ws
   ws-opts:
     path: /tr?ed=2560
-- name: TR-01
+- name: DE-12
   type: vless
-  server: 104.21.33.59
-  port: 443
-  uuid: 433740ea-3d53-43bf-8887-a90af78ae753
-  udp: true
-  tls: true
-  servername: pv3x6al7mq4uucu7c-w1ou505zc55wmf.pages.dev
-  client-fingerprint: chrome
-  skip-cert-verify: true
-  network: ws
-  ws-opts:
-    path: /vl/KSPdmco70dfoXFS292o2Nv6yPt?ed=2560
-    headers:
-      Host: pv3x6al7mq4uucu7c-w1ou505zc55wmf.pages.dev
-- name: DE-06
-  type: vless
-  server: courses.mftplus.qzz.io
-  port: 2096
+  server: 188.114.97.6
+  port: 8080
   uuid: b9ede7a5-5b4b-4aee-ac37-2c307e587e47
-  packet-encoding: xudp
-  tls: true
-  servername: courses.mftplus.qzz.io
-  client-fingerprint: chrome
   network: ws
+  client-fingerprint: chrome
   ws-opts:
     path: /eyJqdW5rIjoidVkzQm1ROUg4dyIsInByb3RvY29sIjoidmwiLCJtb2RlIjoicHJveHlpcCIsInBhbmVsSVBzIjpbXX0=
     headers:
       Host: courses.mftplus.qzz.io
-    max-early-data: 2560
-    early-data-header-name: Sec-WebSocket-Protocol
-- name: MY-01
+- name: DE-14
   type: vless
-  server: 8.47.69.6
+  server: 141.193.213.21
   port: 2083
-  uuid: d342d11e-d424-4583-b36e-524ab1f0afa4
-  tls: true
-  servername: newwk1.f1w.de5.net
+  uuid: 982c9326-9f29-4304-9c52-3e7f89113ed1
+  udp: true
+  servername: k56661xblufoayumm.0mjtrgoaxo.workers.dev
   client-fingerprint: chrome
+  tls: true
   network: ws
   ws-opts:
     path: /
     headers:
-      Host: newwk1.f1w.de5.net
-- alterId: 0
-  cipher: auto
-  network: tcp
-  port: 1270
-  server: 178.93.212.125
-  skip-cert-verify: true
-  tls: true
-  type: vmess
-  uuid: 5c040f1d-45db-43bd-8d46-e4950e433735
-  name: CA-34
-- name: CA-38
-  type: vless
-  server: 178.93.212.196
-  port: 52014
-  uuid: 652c1a22-1b2a-42f0-8b01-16de5ca99da3
-  flow: xtls-rprx-vision
-  tls: true
-  servername: cloudflare.com
-  client-fingerprint: random
-  reality-opts:
-    public-key: JUkCK2CiHZ92Em3r49FEwQ8HXflDOnPXYWnrSmDG22s
-    short-id: d4b7e8c1a9f2b3e5
-- name: DE-16
-  type: trojan
-  server: 104.26.4.57
-  port: 443
-  password: bpb-trojan
-  udp: true
-  sni: kargar001.pages.dev
-  skip-cert-verify: true
-  network: ws
-  ws-opts:
-    path: /tr?ed=2560
-- name: CA-09
-  type: vmess
-  network: tcp
-  server: 178.93.212.222
-  port: 11371
-  uuid: 5c040f1d-45db-43bd-8d46-e4950e433735
-  skip-cert-verify: true
-  tls: true
-  alterId: 0
-  cipher: auto
-- name: DE-13
-  type: vless
-  server: 94.247.142.1
-  port: 443
-  uuid: bfbcca95-0a46-458b-8544-278c14f28cfc
-  tls: true
-  servername: CdErmP372e9sb.KqBI5003cA.WorKers.DEv
-  client-fingerprint: chrome
-  network: ws
-  ws-opts:
-    path: /
-    headers:
-      Host: CdErmP372e9sb.KqBI5003cA.WorKers.DEv
-- name: US-18
-  type: vless
-  server: 162.251.60.44
-  port: 52014
-  uuid: 652c1a22-1b2a-42f0-8b01-16de5ca99da3
-  udp: true
-  network: tcp
-  tls: true
-  servername: cloudflare.com
-  skip-cert-verify: true
-  flow: xtls-rprx-vision
-  reality-opts:
-    public-key: JUkCK2CiHZ92Em3r49FEwQ8HXflDOnPXYWnrSmDG22s
-    short-id: d4b7e8c1a9f2b3e5
-  client-fingerprint: chrome
-- name: DE-11
-  type: vless
-  server: 172.67.130.187
-  port: 2053
-  uuid: 2b8738de-1af5-4267-b101-c05707769ed4
-  packet-encoding: xudp
-  tls: true
-  servername: FaNs.livErpoOl.qZZ.io
-  alpn:
-  - http/1.1
-  client-fingerprint: chrome
-  network: ws
-  ws-opts:
-    path: /eyJqdW5rIjoiZXlpMnFWRURmWkp5ZCIsInByb3RvY29sIjoidmwiLCJtb2RlIjoicHJveHlpcCIsInBhbmVsSVBzIjpbXX0=
-    headers:
-      Host: fans.liverpool.qzz.io
-- name: DE-19
-  type: vless
-  server: 104.18.79.242
-  port: 443
-  uuid: bb2a729c-6185-4170-8769-6f5b9f64d5b8
-  tls: true
-  servername: cloud-sync-3d1512-gw.maziarkish.workers.dev
-  skip-cert-verify: false
-  alpn:
-  - http/1.1
-  client-fingerprint: chrome
-  network: ws
-  ws-opts:
-    path: /11290579a72cdb4e?ed=2560
-    headers:
-      Host: cloud-sync-3d1512-gw.maziarkish.workers.dev
-- name: SG-01
-  type: vless
-  server: cf.090227.xyz
-  port: 8443
-  uuid: 889fa37f-6bce-4674-8a49-1cc435e11de7
-  tls: true
-  servername: liusuyan.cc.cd
-  client-fingerprint: chrome
-  network: ws
-  ws-opts:
-    path: /proxyip=ProxyIP.SG.CMLiussss.Net
-    headers:
-      Host: liusuyan.cc.cd
-- name: DE-09
-  network: ws
-  port: 8080
-  server: 188.114.97.6
-  type: vless
-  udp: true
-  uuid: 0991a0c4-0ee5-4213-af89-7ad589f853f3
-  ws-opts:
-    headers:
-      Host: elenaaaaaaaaaa.cloudns.pro
-      User-Agent: Mozilla/5.0 (Windows NT 6.2; WOW64) AppleWebKit/537.36 (KHTML, like
-        Gecko) Chrome/51.0.2704.106 Safari/537.36
-    path: /ELiV2-RAY----ELiV2-RAY----ELiV2-RAY----ELiV2-RAY----ELiV2-RAY----ELiV2-RAY
-    early-data-header-name: Sec-WebSocket-Protocol
-    max-early-data: 2560
-- name: US-21
-  cipher: aes-256-gcm
-  password: ZRpgaBeGxtENIXgvhpkZBKz9GnWRS2dYcx9O+a2iwN4=
-  port: 19999
-  server: 216.152.155.211
-  sub_tag: A004-260618
-  type: ss
-  udp: true
-- name: DE-17
-  type: trojan
-  server: 188.114.96.3
-  port: 2096
-  password: vP!XvZBNdw.e*ddSgmH!
-  udp: true
-  sni: n0q4XPrJ2D4X4PRCQ29L8JKCZd0.pAGES.dev
-  skip-cert-verify: true
-  network: ws
-  ws-opts:
-    path: /tr/ZFttmjSqvda5ohOQ?ed=2560
-- name: US-05
-  type: vmess
-  server: 216.152.155.199
-  port: 1270
-  uuid: 5c040f1d-45db-43bd-8d46-e4950e433735
-  alterId: 0
-  cipher: auto
-  udp: true
-  tls: true
-  servername: xmfhlpy.com
-- name: US-06
-  type: vless
-  server: 216.152.155.194
-  port: 52014
-  uuid: 652c1a22-1b2a-42f0-8b01-16de5ca99da3
-  tls: true
-  servername: cloudflare.com
-  client-fingerprint: chrome
-  flow: xtls-rprx-vision
-  network: tcp
-  reality-opts:
-    public-key: JUkCK2CiHZ92Em3r49FEwQ8HXflDOnPXYWnrSmDG22s
-    short-id: d4b7e8c1a9f2b3e5
-  udp: true
-- name: US-12
-  type: ss
-  server: 162.251.60.31
-  port: 19999
-  cipher: aes-256-gcm
-  password: ZRpgaBeGxtENIXgvhpkZBKz9GnWRS2dYcx9O+a2iwN4=
-- name: US-17
-  type: vless
-  server: 162.251.61.47
-  port: 52014
-  uuid: 652c1a22-1b2a-42f0-8b01-16de5ca99da3
-  udp: true
-  network: tcp
-  tls: true
-  servername: cloudflare.com
-  skip-cert-verify: true
-  flow: xtls-rprx-vision
-  reality-opts:
-    public-key: JUkCK2CiHZ92Em3r49FEwQ8HXflDOnPXYWnrSmDG22s
-    short-id: d4b7e8c1a9f2b3e5
-  client-fingerprint: chrome
-- name: CA-23
-  type: ss
-  server: 178.93.212.189
-  port: 19999
-  cipher: aes-256-gcm
-  password: ZRpgaBeGxtENIXgvhpkZBKz9GnWRS2dYcx9O+a2iwN4=
-  udp: true
-- name: CA-25
-  type: ss
-  server: 178.93.212.27
-  port: 19999
-  skip-cert-verify: true
-  udp: true
-  password: ZRpgaBeGxtENIXgvhpkZBKz9GnWRS2dYcx9O+a2iwN4=
-  cipher: aes-256-gcm
+      Host: k56661xblufoayumm.0mjtrgoaxo.workers.dev
 proxy-groups:
 - name: PROXY
   type: select
@@ -363,8 +404,7 @@ proxy-groups:
   - "\U0001F1F8\U0001F1EC 新加坡"
   - "\U0001F1FA\U0001F1F8 美国"
   - "\U0001F1E9\U0001F1EA 德国"
-  - "\U0001F1E8\U0001F1E6 加拿大"
-  - "\U0001F1F9\U0001F1F7 土耳其"
+  - "\U0001F1F3\U0001F1F1 荷兰"
   - "\U0001F1EB\U0001F1EE 芬兰"
   - DIRECT
 - name: AUTO
@@ -375,35 +415,35 @@ proxy-groups:
   tolerance: 80
   proxies:
   - US-04
-  - US-01
-  - US-22
-  - US-23
-  - US-20
-  - US-26
-  - US-28
-  - US-09
-  - DE-20
-  - TR-01
-  - DE-06
-  - MY-01
-  - CA-34
-  - CA-38
-  - DE-16
-  - CA-09
-  - DE-13
   - US-18
-  - DE-11
-  - DE-19
-  - SG-01
-  - DE-09
-  - US-21
+  - US-16
   - DE-17
-  - US-05
-  - US-06
-  - US-12
-  - US-17
-  - CA-23
-  - CA-25
+  - FI-03
+  - SG-01
+  - US-02
+  - US-11
+  - US-20
+  - DE-07
+  - FI-02
+  - SG-03
+  - DE-10
+  - GB-01
+  - DE-09
+  - DE-11
+  - DE-20
+  - MY-01
+  - SG-04
+  - US-19
+  - GB-02
+  - SG-05
+  - NL-01
+  - SG-02
+  - US-09
+  - US-14
+  - DE-06
+  - DE-18
+  - DE-12
+  - DE-14
 - name: "\U0001F1F8\U0001F1EC 新加坡"
   type: url-test
   url: https://www.gstatic.com/generate_204
@@ -412,6 +452,10 @@ proxy-groups:
   tolerance: 80
   proxies:
   - SG-01
+  - SG-03
+  - SG-04
+  - SG-05
+  - SG-02
 - name: "\U0001F1FA\U0001F1F8 美国"
   type: url-test
   url: https://www.gstatic.com/generate_204
@@ -420,20 +464,14 @@ proxy-groups:
   tolerance: 80
   proxies:
   - US-04
-  - US-01
-  - US-22
-  - US-23
-  - US-20
-  - US-26
-  - US-28
-  - US-09
-  - MY-01
   - US-18
-  - US-21
-  - US-05
-  - US-06
-  - US-12
-  - US-17
+  - US-16
+  - US-02
+  - US-11
+  - US-20
+  - US-19
+  - US-09
+  - US-14
 - name: "\U0001F1E9\U0001F1EA 德国"
   type: url-test
   url: https://www.gstatic.com/generate_204
@@ -441,33 +479,28 @@ proxy-groups:
   timeout: 5000
   tolerance: 80
   proxies:
-  - DE-20
-  - DE-06
-  - DE-16
-  - DE-13
-  - DE-19
-  - DE-09
   - DE-17
-- name: "\U0001F1E8\U0001F1E6 加拿大"
+  - FI-03
+  - FI-02
+  - DE-10
+  - GB-01
+  - DE-09
+  - DE-11
+  - DE-20
+  - MY-01
+  - DE-06
+  - DE-18
+  - DE-12
+  - DE-14
+- name: "\U0001F1F3\U0001F1F1 荷兰"
   type: url-test
   url: https://www.gstatic.com/generate_204
   interval: 300
   timeout: 5000
   tolerance: 80
   proxies:
-  - CA-34
-  - CA-38
-  - CA-09
-  - CA-23
-  - CA-25
-- name: "\U0001F1F9\U0001F1F7 土耳其"
-  type: url-test
-  url: https://www.gstatic.com/generate_204
-  interval: 300
-  timeout: 5000
-  tolerance: 80
-  proxies:
-  - TR-01
+  - GB-02
+  - NL-01
 - name: "\U0001F1EB\U0001F1EE 芬兰"
   type: url-test
   url: https://www.gstatic.com/generate_204
@@ -475,7 +508,7 @@ proxy-groups:
   timeout: 5000
   tolerance: 80
   proxies:
-  - DE-11
+  - DE-07
 rules:
 - DOMAIN-SUFFIX,cn,DIRECT
 - GEOIP,CN,DIRECT
