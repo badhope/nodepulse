@@ -10,6 +10,6 @@
 
 ## NodePulse 决策
 
-- NodePulse 已有 MIT 许可的 submorph 0.1.2 引擎，本地/反向代理服务均不需要，v0.13.0 起已用其覆盖常用输出格式，v0.19.0 起固定订阅格式为 20 种（包含 Sub-Store/subconverter 支持的大部分常用格式）；
+- NodePulse 已有 MIT 许可的 submorph 0.1.2 引擎，本地/反向代理服务均不需要，v0.13.0 起已用其覆盖常用输出格式，v0.20.0 起固定订阅文件为 21 种（包含 Sub-Store/subconverter 支持的大部分常用格式）；
 - 暂不引入 subconverter 服务端，避免额外部署与 GPL 集成复杂度；
 - 规则模板分组已在 v0.16.0 以 4 种分流模板加入定制订阅，v0.19.0 固定客户端格式也补齐 PROXY/AUTO/地区策略组与规则；

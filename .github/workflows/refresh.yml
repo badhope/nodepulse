@@ -9,6 +9,7 @@ on:
     paths:
       - "collector/**"
       - "site/index.html"
+      - "site/assets/**"
       - "site/vendor/**"
       - ".github/workflows/refresh.yml"
 
@@ -49,6 +50,9 @@ jobs:
       - name: Run collector unit tests
         run: python3 -m unittest discover -s collector/tests -v
 
+      - name: Test Cloudflare Worker routing
+        run: node --test ops/cloudflare-scheduler/src/index.test.mjs
+
       - name: Install Mihomo
         run: |
           curl -fsSL -o /tmp/mihomo.gz "https://github.com/MetaCubeX/mihomo/releases/download/v1.19.35/mihomo-linux-amd64-v1.19.35.gz"
@@ -61,6 +65,9 @@ jobs:
         env:
           MIHOMO_BIN: /usr/local/bin/mihomo
         run: python3 collector/collect.py --project-root "$GITHUB_WORKSPACE" --max-alive 200
+
+      - name: Validate generated subscriptions
+        run: python3 collector/selfcheck.py --site site
 
       - name: Write run summary
         run: |
@@ -87,6 +94,7 @@ jobs:
               f"- 额外订阅：clash-stable / clash-pure / clash-ai / clash-media / clash-asia / clash-fast / clash-asia-fast / v2ray.txt / shadowrocket.txt / surge.conf / surfboard.conf / quantumultx.conf / loon.conf / shadowrocket.conf / stash.yaml / egern.yaml / xray.json / uri.txt / singbox.json / proxies.json",
               f"- 节点体检：{q['checked']} 个出口已测 · 平均纯净分 {q['avg_purity']} · A/B/C/D {g['A']}/{g['B']}/{g['C']}/{g['D']} · 地区不一致 {q['mismatch']}",
               f"- 服务连通：{svc}",
+              f"- 生成后自检：{len(d.get('outputs', {}).get('formats', {}))} 个固定输出已校验（singbox {d.get('outputs', {}).get('formats', {}).get('singbox.json', {}).get('count', '—')} 节点）",
               f"- 历史采样：{len(d['history'])}",
               "",
           ]

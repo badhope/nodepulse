@@ -72,6 +72,7 @@ No traffic resale, no paid airport referrals, no node hosting — just the usabl
 | Subscriptions & export | `clash.yaml`, `clash-lite.yaml`, `clash-stable.yaml`, `clash-pure.yaml`, `clash-ai.yaml`, `clash-media.yaml`, `clash-asia.yaml`, `clash-fast.yaml`, `clash-asia-fast.yaml`, `v2ray.txt`, `shadowrocket.txt`, `surge.conf`, `surfboard.conf`, `quantumultx.conf`, `loon.conf`, `shadowrocket.conf`, `stash.yaml`, `egern.yaml`, `xray.json`, `uri.txt`, `singbox.json`, `proxies.json`; the in-page Custom Subscription builder exports Clash / Mihomo or sing-box JSON by region, protocol, streak, purity, platform unlock, name include/exclude keywords (with regex mode), 7 sort modes, rename template and count, entirely in the browser. |
 | Web app | Eight views: Overview, Nodes, Regions, Check, Subscribe, IP Check, Android, FAQ; multi-select filters, scenario presets (AI assistants / streaming / social / high purity / stable / low latency / new), upload/loss/SSH 22/DNS region filters, light/dark theme toggle, node details dialog (download/upload speed, loss, SSH 22, DNS region, single-node share QR), local MIT `qrcode-generator` QR codes, 24-hour alive strips and shareable filter hashes. |
 | Auto discovery | GitHub repo and code search plus non-GitHub sites, Bing results and outbound links; candidates must pass the same parser and sampled Mihomo probing; stale or broken auto-discovered article sources are pruned automatically. |
+| Output self-check | Before every publish, `collector/selfcheck.py` parses all 22 fixed artifacts, verifies policy groups/rules, compares real kept node/link counts with `data.json` metadata, and checks that the embedded page snapshot equals `data.json`; any failure blocks commit and deploy. Subscription cards show actual kept counts instead of protocol estimates. |
 | Android | Standalone WebView shell v0.14.0: one-tap Clash import, Android share sheet, save custom config, offline retry and shell-update hints; fixed release signature since v0.11.0. |
 
 ## Data flow
@@ -101,6 +102,7 @@ Requires **Python 3.11+**, **Node.js 18+** (for the bundled submorph engine) and
 python3 -m pip install -r collector/requirements.txt
 python3 collector/collect.py --mihomo /path/to/mihomo --max-alive 200
 python3 -m unittest discover -s collector/tests -v
+python3 collector/selfcheck.py --site site
 ```
 
 Useful flags:
@@ -118,13 +120,19 @@ If every source fails or no node passes probing, the script keeps the previous s
 ## Project layout
 
 ```text
-collector/                    collection, cleanup, probing, health checks, discovery
-  collect.py                  main collection pipeline and subscription writers
+collector/                    collection, cleanup, probing, health checks, discovery, output validation
+  collect.py                  main collection / probing / health-check pipeline
+  outputs.py                  22 fixed artifact writers, shared policy/rule builder and real-count metadata
+  selfcheck.py                post-generation gate (parsing, policies/rules, counts, snapshot consistency)
+  sources_builtin.json        290 built-in GitHub source entries
+  submorph_client.py          persistent Node/submorph client
+  version.py                  single source of truth for the release version
   discover.py                 GitHub source discovery
   discover_web.py             web / daily-article source discovery
   submorph_bridge.mjs         persistent Node bridge to the bundled engine
-  tests/                      offline unit tests
+  tests/                      offline unit tests (including self-check contract tests)
 site/                         static site and generated output
+  assets/                     page stylesheet and script (nodepulse.css / nodepulse.js)
   vendor/submorph/            bundled open-source converter (MIT, WASM)
   _headers                    Cloudflare Pages cache and security headers
 android/                      Android WebView client (Gradle + Java)

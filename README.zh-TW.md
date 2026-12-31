@@ -118,11 +118,17 @@ python3 -m unittest discover -s collector/tests -v
 ```text
 collector/                    採集、清洗、測速、體檢、自動發現
   collect.py                  採集主流程與訂閱產生
+  outputs.py                  22 個固定產物產生、共用策略組/規則與真實計數
+  selfcheck.py                產物自檢門禁（解析、策略組/規則、數量、快照一致）
+  sources_builtin.json        290 個內建 GitHub 訂閱源
+  submorph_client.py          常駐 Node/submorph 轉換用戶端
+  version.py                  版本號單一真源
   discover.py                 GitHub 新源發現
   discover_web.py             網頁 / 每日文章源發現
   submorph_bridge.mjs         常駐 Node 橋（呼叫內建 submorph 引擎）
   tests/                      離線單元測試
 site/                         靜態站點與產生產物（index.html、data.json、訂閱）
+  assets/                     頁面樣式與腳本（nodepulse.css / nodepulse.js）
   vendor/submorph/            內建開源轉換引擎（MIT，WASM）
   _headers                    Cloudflare Pages 快取與安全回應標頭
 android/                      安卓 WebView 用戶端（Gradle + Java）

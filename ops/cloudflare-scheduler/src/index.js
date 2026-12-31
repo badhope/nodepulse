@@ -3,7 +3,7 @@ const DISCOVER_CRON = '23 2,10,18 * * *';
 const SUB_HOST = 'nodepulse.badhope.top';
 const SUB_ORIGIN = 'https://nodepulse.pages.dev';
 
-const FORMAT_FILES = {
+export const FORMAT_FILES = {
   clash: 'clash.yaml',
   mihomo: 'clash.yaml',
   meta: 'clash.yaml',
@@ -21,6 +21,7 @@ const FORMAT_FILES = {
   v2ray: 'v2ray.txt',
   v2rayn: 'v2ray.txt',
   shadowrocket: 'shadowrocket.conf',
+  'shadowrocket-txt': 'shadowrocket.txt',
   surge: 'surge.conf',
   surfboard: 'surfboard.conf',
   quantumultx: 'quantumultx.conf',
@@ -54,7 +55,7 @@ export function pickFormat(userAgent) {
   return null;
 }
 
-function resolveSubFormat(url, userAgent) {
+export function resolveSubFormat(url, userAgent) {
   const raw = (url.searchParams.get('format') || url.searchParams.get('target') || '').trim().toLowerCase();
   if (raw && raw !== 'auto') {
     const file = FORMAT_FILES[raw] || (Object.values(FORMAT_FILES).includes(raw) ? raw : null);
@@ -75,7 +76,7 @@ async function handleSub(request, env, url) {
     return json({
       ok: true,
       endpoint: `https://${SUB_HOST}/sub`,
-      hint: '自动按 User-Agent 返回对应格式；也可用 ?format=clash|lite|stable|pure|ai|media|asia|fast|asia-fast|singbox|v2ray|surge|surfboard|quantumultx|loon|shadowrocket|stash|egern|xray|uri 指定',
+      hint: '自动按 User-Agent 返回对应格式；也可用 ?format=clash|lite|stable|pure|ai|media|asia|fast|asia-fast|singbox|v2ray|surge|surfboard|quantumultx|loon|shadowrocket|shadowrocket-txt|stash|egern|xray|uri 指定',
       formats: [...new Set(Object.values(FORMAT_FILES))],
     });
   }

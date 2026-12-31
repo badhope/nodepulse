@@ -9,7 +9,7 @@ import notify_webhook as N
 
 
 SAMPLE = {
-    "version": "v0.18.0",
+    "version": "v0.20.0",
     "generated_at": "2026-12-30T15:00:00+08:00",
     "alive": 263,
     "stable": 153,
@@ -26,13 +26,13 @@ SAMPLE = {
 class NotifyWebhookTests(unittest.TestCase):
     def test_summary_and_text(self):
         s = N.build_summary(SAMPLE)
-        self.assertEqual(s["version"], "v0.18.0")
+        self.assertEqual(s["version"], "v0.20.0")
         self.assertEqual(s["alive"], 263)
         self.assertEqual(s["sources"], 3)
         self.assertEqual(s["sources_ok"], 2)
         self.assertEqual(s["unlock"], {"chatgpt": 244, "claude": 241})
         text = N.build_text(s)
-        self.assertIn("NodePulse 刷新完成 · v0.18.0", text)
+        self.assertIn("NodePulse 刷新完成 · v0.20.0", text)
         self.assertIn("存活 263", text)
         self.assertIn("历史召回 74", text)
 

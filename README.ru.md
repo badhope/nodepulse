@@ -119,11 +119,17 @@ python3 -m unittest discover -s collector/tests -v
 ```text
 collector/                    сбор, очистка, замеры, диагностика, автопоиск
   collect.py                  основной конвейер сбора и генерация подписок
+  outputs.py                  генерация 22 фиксированных артефактов, общие политики/правила и реальные счётчики
+  selfcheck.py                пост-проверка (парсинг, политики/правила, количество, совпадение снимка)
+  sources_builtin.json        290 встроенных GitHub-источников
+  submorph_client.py          постоянный клиент Node/submorph
+  version.py                  единый источник версии
   discover.py                 поиск новых источников на GitHub
   discover_web.py             поиск веб- / ежедневных источников
   submorph_bridge.mjs         постоянный Node-мост к встроенному движку
   tests/                      офлайн-юнит-тесты
 site/                         статический сайт и сгенерированные файлы
+  assets/                     page stylesheet and script (nodepulse.css / nodepulse.js)
   vendor/submorph/            встроенный открытый конвертер (MIT, WASM)
   _headers                    кеш- и security-заголовки Cloudflare Pages
 android/                      Android WebView-клиент (Gradle + Java)

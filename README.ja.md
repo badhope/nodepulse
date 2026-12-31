@@ -119,11 +119,17 @@ python3 -m unittest discover -s collector/tests -v
 ```text
 collector/                    収集、正規化、実測、ヘルスチェック、自動探索
   collect.py                  収集パイプラインと購読生成
+  outputs.py                  22 個の固定成果物生成・共通ポリシー/ルール・実数メタデータ
+  selfcheck.py                生成後セルフチェック（解析・ポリシー/ルール・件数・スナップショット一致）
+  sources_builtin.json        内蔵 GitHub ソース 290 件
+  submorph_client.py          常駐 Node/submorph クライアント
+  version.py                  バージョンの単一情報源
   discover.py                 GitHub ソース探索
   discover_web.py             Web / 日次記事ソース探索
   submorph_bridge.mjs         同梱エンジンを呼ぶ常駐 Node ブリッジ
   tests/                      オフライン単体テスト
 site/                         静的サイトと生成物
+  assets/                     ページ CSS / JS（nodepulse.css / nodepulse.js）
   vendor/submorph/            同梱オープンソース変換エンジン（MIT、WASM）
   _headers                    Cloudflare Pages のキャッシュ・セキュリティヘッダー
 android/                      Android WebView クライアント（Gradle + Java）

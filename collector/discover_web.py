@@ -192,16 +192,6 @@ def derive_sub_pattern(sub_url: str) -> str:
     return r"https?://" + host + re.escape(prefix) + r'[^"\'\s<>]*\.(?:ya?ml|yml|txt)'
 
 
-def page_title(text: str) -> str:
-    try:
-        soup = BeautifulSoup(text or "", "html.parser")
-        if soup.title and soup.title.string:
-            return soup.title.string.strip()[:80]
-    except Exception:
-        pass
-    return ""
-
-
 def derive_fresh_article_spec(listing_url: str, listing_text: str, min_valid: int) -> dict | None:
     """Inspect a listing/home page and auto-derive an article-based web source spec."""
     base_host = urllib.parse.urlparse(listing_url).netloc.lower()

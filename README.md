@@ -71,11 +71,12 @@
 | 订阅与导出 | `clash.yaml`、`clash-lite.yaml`、`clash-stable.yaml`、`clash-pure.yaml`、`clash-ai.yaml`、`clash-media.yaml`、`clash-asia.yaml`、`clash-fast.yaml`、`clash-asia-fast.yaml`、`v2ray.txt`、`shadowrocket.txt`、`surge.conf`、`surfboard.conf`、`quantumultx.conf`、`loon.conf`、`shadowrocket.conf`、`stash.yaml`、`egern.yaml`、`xray.json`、`uri.txt`、`singbox.json`、`proxies.json`（固定配置格式内置 PROXY/AUTO/地区策略组与 CN 直连规则）；页面「定制订阅」可按地区、协议、连存、纯净度、平台解锁、名称包含/排除关键词（可切正则表达式）、上传/丢包/SSH 22/DNS 区域门槛、7 种排序、13 个占位符重命名模板、4 种分流规则模板与数量组合导出 Clash / Mihomo 或 sing-box JSON，转换在浏览器本地完成。 |
 | 页面 | 8 个视图：总览、节点、地区、体检、订阅、IP 自检、安卓端、问答；多选筛选 + 平台解锁/下载/上传/丢包/SSH 22/DNS 区域筛选、场景预设（AI 全通 / 看流媒体 / 社交 / 高纯净 / 稳定 / 低延迟 / 高速优先 / 本轮新增）、亮/暗主题切换、节点弹窗（含下载/上传速度、丢包、SSH 22、DNS 解析区域、单节点分享二维码与平台解锁明细）、订阅二维码（本地打包 MIT `qrcode-generator`）、24 小时存活条、可分享筛选 hash。 |
 | 自动发现 | GitHub 仓库 / 代码搜索 + 非 GitHub 站点、Bing 搜索与外链；候选源要经过同一套解析与 Mihomo 抽样实测，存活率达标才入库；停更或失效的自动网页源会自动清掉。 |
-| 智能订阅 `/sub` | Cloudflare Worker 按客户端 User-Agent 自动分发 Clash / Surge / Shadowrocket / Stash / Quantumult X / Loon / sing-box / v2rayN / Xray 等 20 种格式，支持 `?format=` 指定与浏览器打开重定向。 |
+| 智能订阅 `/sub` | Cloudflare Worker 按客户端 User-Agent 自动分发 Clash / Surge / Shadowrocket / Stash / Quantumult X / Loon / sing-box / v2rayN / Xray 等 21 种固定订阅文件，支持 `?format=` 指定（含 `shadowrocket-txt` 直出 `shadowrocket.txt`）与浏览器打开重定向。 |
 | 节点对比 | 节点卡/弹窗点「⇄ 对比」，最多并排对比 2 个节点的 15 项指标（延迟、纯净度、下载/上传、丢包、SSH 22、DNS 区域、解锁、出口 IP 等），保存在本机浏览器，也可复制 `#nodes?cmp=...` 对比链接分享。 |
 | 定制导出 | 定制订阅支持 11 种客户端格式：Clash / Mihomo YAML、sing-box JSON、Surge、Surfboard、Quantumult X、Loon、Shadowrocket、Stash、Egern、Xray JSON、URI 明文；浏览器本地转换。 |
 | 自定义过滤脚本 | 定制订阅可选 JS 过滤表达式（节点对象 `n`，返回真值保留），例如 `n.region_code === "US" && n.delay_ms <= 200`；浏览器本地执行，默认留空不启用，语法/运行错误直接提示。 |
 | 可选刷新 Webhook | GitHub Actions Secrets 配 `REFRESH_WEBHOOK_URL` 后，每轮刷新提交同步完推送摘要，支持通用 JSON / 飞书 / Discord；不配置零影响、发送失败不阻断刷新。 |
+| 生成后自检 | 每轮发布前运行 `collector/selfcheck.py`：校验全部 22 个固定产物的 JSON/YAML 可解析、策略组与规则完整、真实节点/链接数量与 `data.json` 元数据一致、页面内嵌快照与 `data.json` 一致；异常直接阻断提交与部署。订阅页展示的是每轮实际 kept 数量，不再按协议类型估算。 |
 | 安卓端 | 独立 WebView 客户端 v0.14.0：一键唤起 Clash、系统分享订阅、保存定制配置、离线重试与壳版本更新提示；v0.11.0 起使用固定发布签名，可直接覆盖升级。 |
 
 完整能力覆盖矩阵与自主执行队列见 [docs/REFERENCES-PARITY.md](docs/REFERENCES-PARITY.md)、[docs/PARITY-MASTER-PLAN.md](docs/PARITY-MASTER-PLAN.md)。
@@ -107,6 +108,7 @@ flowchart LR
 python3 -m pip install -r collector/requirements.txt
 python3 collector/collect.py --mihomo /path/to/mihomo --max-alive 200
 python3 -m unittest discover -s collector/tests -v
+python3 collector/selfcheck.py --site site
 ```
 
 常用参数：
@@ -124,14 +126,20 @@ python3 -m unittest discover -s collector/tests -v
 ## 项目结构
 
 ```text
-collector/                    采集、清洗、测速、体检、自动发现
-  collect.py                  采集主流程与订阅生成
+collector/                    采集、清洗、测速、体检、自动发现与产物校验
+  collect.py                  采集/探测/体检主流程
+  outputs.py                  22 个固定产物生成、共享策略组/规则与真实计数元数据
+  selfcheck.py                生成后自检门禁（解析、策略组/规则、数量、快照一致性）
+  sources_builtin.json        290 个内置 GitHub 订阅源目录
+  submorph_client.py          常驻 Node/submorph 转换客户端
+  version.py                  版本号单一真源
   unlock.py                   平台解锁、下载/上传测速、DNS 区域与 SSH22 探测
   discover.py                 GitHub 新源发现
   discover_web.py             网页 / 每日文章源发现
   submorph_bridge.mjs         常驻 Node 桥（调用内置 submorph 引擎）
-  tests/                      离线单测
+  tests/                      离线单测（含自检门禁与输出契约测试）
 site/                         静态站点与生成产物（index.html、data.json、订阅）
+  assets/                     页面样式与脚本（nodepulse.css / nodepulse.js）
   vendor/submorph/            内置开源转换引擎（MIT，WASM）
   _headers                    Cloudflare Pages 缓存与安全响应头
 android/                      安卓 WebView 客户端（Gradle + Java）

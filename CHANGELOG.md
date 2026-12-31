@@ -1,5 +1,14 @@
 # 更新记录
 
+### v0.20.0 · 2026-12-31
+
+- **生成后自检门禁（NP-20-01）**：新增 `collector/selfcheck.py`，校验 22 个固定产物（21 个固定订阅文件 + `proxies.json`）的 JSON/YAML 可解析、策略组/规则完整（Clash/Stash/Egern 策略组与 MATCH、Surge/Surfboard/Loon/Shadowrocket `FINAL,PROXY*`、Quantumult X `static=...AUTO` 与 `final, PROXY_*`、Xray AUTO 路由、sing-box selector/urltest/路由、分享链接 Base64 解码）、实际节点/链接数量与 `data.json["outputs"]` 一致、`proxies.json` 与节点集合/版本/时间一致、页面内嵌快照与 `data.json` 一致、页面引用本地资源存在；`collect.py` 生成后自动执行并失败返回非零，refresh workflow 新增独立「Validate generated subscriptions」门禁。新增 `collector/tests/test_selfcheck.py` 9 个契约与故障注入测试。
+- **真实 kept 数量写入快照并驱动页面（NP-20-02）**：`outputs.write_all_outputs()` 生成 `data.json["outputs"]`（schema 1），按固定顺序记录 22 个产物的真实 `count`/`skipped`/`total` 及地区数；订阅页 12 个计数槽与额外格式行改为读取该元数据（不再用 `SINGBOX_TYPES` 估算），额外格式显示“当前 N 个节点（M 个不兼容节点已跳过）”；旧快照缺元数据时保留估算兜底。v0.19.0 01:45 快照上 sing-box 页面估算 272 → 真实 269（跳过 3），与文件实际节点数一致。
+- **代码健康与模块化（NP-20-03）**：`collector/collect.py` 3097 → 2257 行，拆出 `version.py`（版本单一真源）、`sources_builtin.json`（290 个内置 GitHub 源）、`submorph_client.py`（常驻 Node/WASM 客户端）、`outputs.py`（共享策略组/规则构建、全部固定产物写入与计数元数据）、`selfcheck.py`；`site/index.html` 4116 → 1024 行，CSS/JS 外置到 `site/assets/nodepulse.css` 与 `site/assets/nodepulse.js`，`_headers` 增加 `/assets/*` 短缓存；删除未使用的 `discover_web.page_title`，修复外置时的重复变量名，保留 `collector.collect` 旧导入兼容导出。
+- **固定订阅口径统一（NP-20-04）**：Worker `/sub` 新增 `shadowrocket-txt` → `shadowrocket.txt`（21 个固定订阅文件全覆盖），`/sub/formats` 返回 21 项；新增 `ops/cloudflare-scheduler/src/index.test.mjs` 5 个 Node 路由测试并接入 refresh workflow；统一 README 六语言、`docs/REFERENCES-PARITY.md`、`docs/references/subconverter.md`、Worker README 的 21 种固定订阅文件口径，修正旧文档 19/20 种残留。
+- **总计划与审计**：`docs/PARITY-MASTER-PLAN.md` 勾选 NP-20-01/02/03/04，第 4 节队列全部完成；新增 `docs/AUDIT-v0.20.0.md` 记录检查结果、真实缺陷、修复与本地验证。
+- **本地验收**：collector 44 个单测全部通过（含 9 个自检/故障注入）、ruff 通过、`node --check` 与 Worker 测试 5/5 通过、refresh workflow YAML 解析通过；用 v0.19.0 线上 01:45 快照离线重生成 `/tmp/np20-site`，`selfcheck.py` 输出 `OK 22/22 outputs validated`；本地 Playwright 1440px/390px 全 8 视图 0 console 报错、12 个计数槽与输出元数据一致、额外格式 Surge 显示 270（跳过 2）、定制 Clash 生成 60 节点成功、页脚 v0.20.0、无横向溢出。线上验收与三端同步待 refresh 后补记。
+
 ### v0.19.0 · 2026-12-31
 
 - **修复固定订阅 7 个配置格式不可用（P0，线上产物审计发现）**：此前 `collector/collect.py` 的 `write_submorph_subscription` 只把 `{"proxies": [...]}` 传给 submorph，导致 `stash.yaml` / `egern.yaml` 的 `proxy-groups` / `policy_groups` 与 `rules` 为空，`surge.conf` / `surfboard.conf` / `loon.conf` / `shadowrocket.conf` 的 `[Proxy Group]` 为空且规则变成 `FINAL,DIRECT`，`quantumultx.conf` 的 `[policy]` 为空且 `final, direct`；导入后不会走代理。改为复用 `_clash_config(..., include_geoip=False)` 构造完整配置（`PROXY` 手动、`AUTO` 测速、各地区 url-test 分组、`DOMAIN-SUFFIX,cn,DIRECT` → `MATCH,PROXY`）再转换；`xray.json` 同步获得 `AUTO` 负载均衡与路由规则，`uri.txt` 保持纯链接。新增单测 `test_submorph_extra_formats_include_groups_and_rules` 覆盖全部 9 个目标。

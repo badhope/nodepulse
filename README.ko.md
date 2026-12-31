@@ -119,11 +119,17 @@ python3 -m unittest discover -s collector/tests -v
 ```text
 collector/                    수집, 정리, 측정, 상태 점검, 자동 탐색
   collect.py                  수집 파이프라인과 구독 생성
+  outputs.py                  22개 고정 산출물 생성, 공용 정책/규칙 및 실제 개수 메타데이터
+  selfcheck.py                생성 후 자체 검증(파싱, 정책/규칙, 개수, 스냅샷 일치)
+  sources_builtin.json        내장 GitHub 소스 290개
+  submorph_client.py          상주 Node/submorph 변환 클라이언트
+  version.py                  버전 단일 소스
   discover.py                 GitHub 소스 탐색
   discover_web.py             웹 / 일일 게시글 소스 탐색
   submorph_bridge.mjs         내장 엔진을 호출하는 상주 Node 브리지
   tests/                      오프라인 단위 테스트
 site/                         정적 사이트와 생성 결과물
+  assets/                     page stylesheet and script (nodepulse.css / nodepulse.js)
   vendor/submorph/            내장 오픈소스 변환 엔진(MIT, WASM)
   _headers                    Cloudflare Pages 캐시·보안 헤더
 android/                      Android WebView 클라이언트(Gradle + Java)

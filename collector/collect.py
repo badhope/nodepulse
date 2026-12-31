@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import argparse
-import atexit
 import base64
 import concurrent.futures
 import hashlib
@@ -18,7 +17,6 @@ import socket
 import subprocess
 import sys
 import tempfile
-import threading
 import time
 import urllib.parse
 import urllib.request
@@ -34,584 +32,52 @@ from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 
 import unlock as U
+from outputs import (
+    REGION_ORDER,
+    SHARE_TYPES,
+    STRICT_LATENCY_URL,
+    asia_fast_ok,
+    dump_yaml,
+    write_all_outputs,
+    write_singbox_config,
+    write_submorph_subscription,
+    write_subset_subscription,
+    write_v2ray_subscription,
+)
+from selfcheck import validate_site
+from submorph_client import SubmorphError, ensure_submorph, submorph_convert
+from version import VERSION
 
 CST = timezone(timedelta(hours=8))
 
-# PyYAML 会把 "09" 这类全数字字符串裸写成 09，Mihomo 的 YAML 解析器再把它当数字读，
-# 于是 REALITY short-id 被报 "invalid REALITY short ID"。这里给「看起来像数字/布尔」的字符串加引号。
-_YAML_AMBIGUOUS = re.compile(
-    r"^(?:[-+]?(?:[0-9][0-9_]*)(?:\.[0-9_]*)?(?:[eE][-+]?[0-9]+)?"
-    r"|[-+]?0[xXoObB][0-9a-fA-F_]+|[-+]?\.(?:inf|nan)"
-    r"|true|false|yes|no|on|off|null|~)$",
-    re.I,
-)
-
-
-# PyYAML 自带 libyaml 的 C 实现（CSafeDumper）比纯 Python SafeDumper 快一个数量级：19 万节点配置从一分多钟降到几秒。
-_YAML_DUMPER_BASE = getattr(yaml, "CSafeDumper", yaml.SafeDumper)
-
-
-class _SafeDumper(_YAML_DUMPER_BASE):
-    pass
-
-
-def _represent_str(dumper, data):
-    style = '"' if data and _YAML_AMBIGUOUS.match(data) else None
-    return dumper.represent_scalar("tag:yaml.org,2002:str", data, style=style)
-
-
-_SafeDumper.add_representer(str, _represent_str)
-
-
-def dump_yaml(data) -> str:
-    return yaml.dump(data, Dumper=_SafeDumper, allow_unicode=True, sort_keys=False)
-
-
-# 分享链接解析/序列化与 sing-box 导出统一交给仓库内置的 MIT 开源引擎 submorph（WebAssembly，离线运行）。
-# 通过一个常驻 Node 子进程批量调用（collector/submorph_bridge.mjs → site/vendor/submorph/node.js），
-# 不再维护手写的 vless / vmess / trojan / ss / hysteria2 / tuic 解析与导出代码。
-NODE_BIN = os.environ.get("NODE_BIN") or shutil.which("node") or "node"
-SUBMORPH_HELPER = Path(__file__).resolve().parent / "submorph_bridge.mjs"
-_SUBMORPH_PROC: subprocess.Popen | None = None
-_SUBMORPH_LOCK = threading.Lock()
-
-
-class SubmorphError(RuntimeError):
-    """The vendored engine rejected the input (parse error, empty input, unsupported target)."""
-
-
-def _start_submorph() -> subprocess.Popen:
-    if not SUBMORPH_HELPER.exists():
-        raise RuntimeError(f"submorph bridge missing: {SUBMORPH_HELPER}")
-    try:
-        return subprocess.Popen(
-            [NODE_BIN, str(SUBMORPH_HELPER)],
-            stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-            text=True, encoding="utf-8", bufsize=1,
-        )
-    except FileNotFoundError as exc:
-        raise RuntimeError(
-            "Node.js 18+ is required for the vendored submorph engine; install Node or set NODE_BIN"
-        ) from exc
-
-
-def _stop_submorph() -> None:
-    global _SUBMORPH_PROC
-    proc = _SUBMORPH_PROC
-    _SUBMORPH_PROC = None
-    if proc and proc.poll() is None:
-        try:
-            proc.terminate()
-            proc.wait(timeout=2)
-        except Exception:
-            try:
-                proc.kill()
-            except Exception:
-                pass
-
-
-atexit.register(_stop_submorph)
-
-
-def submorph_convert(input_text: str, target: str, options: dict | None = None) -> dict:
-    """Run one conversion through the persistent Node bridge; thread-safe."""
-    global _SUBMORPH_PROC
-    request = json.dumps({"input": input_text, "target": target, "options": options or {}}, ensure_ascii=False) + "\n"
-    with _SUBMORPH_LOCK:
-        last_exc: Exception | None = None
-        for attempt in range(2):
-            try:
-                if _SUBMORPH_PROC is None or _SUBMORPH_PROC.poll() is not None:
-                    _SUBMORPH_PROC = _start_submorph()
-                proc = _SUBMORPH_PROC
-                proc.stdin.write(request)
-                proc.stdin.flush()
-                line = proc.stdout.readline()
-                if not line:
-                    err = ""
-                    try:
-                        err = (proc.stderr.read() or "")[:400].strip()
-                    except Exception:
-                        pass
-                    raise RuntimeError(f"submorph bridge exited unexpectedly {err}".strip())
-                resp = json.loads(line)
-                if not resp.get("ok"):
-                    raise SubmorphError(f"submorph {target} failed: {resp.get('error') or resp.get('code')}")
-                return resp
-            except SubmorphError:
-                raise
-            except (BrokenPipeError, OSError, ValueError) as exc:
-                last_exc = exc
-                _stop_submorph()
-                if attempt == 1:
-                    break
-        raise RuntimeError(f"submorph bridge error: {last_exc}") from last_exc
-
-
-def ensure_submorph() -> None:
-    """Fail fast at collector startup if Node or the vendored engine is unavailable."""
-    resp = submorph_convert("trojan://pw@example.com:443#smoke", "mihomo", {"addDefaults": False})
-    if "proxies:" not in str(resp.get("output") or ""):
-        raise RuntimeError("submorph smoke test produced unexpected output")
-
-SOURCES = [
-    {
-        "name": "ermaozi/get_subscribe",
-        "url": "https://raw.githubusercontent.com/ermaozi/get_subscribe/main/subscribe/clash.yml",
-    },
-    {
-        "name": "anaer/Sub",
-        "url": "https://raw.githubusercontent.com/anaer/Sub/main/clash.yaml",
-    },
-    {
-        "name": "ripaojiedian/freenode",
-        "url": "https://raw.githubusercontent.com/ripaojiedian/freenode/main/clash",
-    },
-    {
-        "name": "chengaopan/AutoMergePublicNodes",
-        "url": "https://raw.githubusercontent.com/chengaopan/AutoMergePublicNodes/master/list.yml",
-    },
-    {
-        "name": "peasoft/NoMoreWalls",
-        "url": "https://raw.githubusercontent.com/peasoft/NoMoreWalls/master/list.yml",
-    },
-    {
-        "name": "zhangkaiitugithub/passcro",
-        "url": "https://raw.githubusercontent.com/zhangkaiitugithub/passcro/main/speednodes.yaml",
-    },
-    {
-        "name": "ermaozi01/free_clash_vpn",
-        "url": "https://raw.githubusercontent.com/ermaozi01/free_clash_vpn/main/subscribe/clash.yml",
-    },
-    {
-        "name": "mahdibland/V2RayAggregator",
-        "url": "https://raw.githubusercontent.com/mahdibland/V2RayAggregator/master/Eternity.yml",
-    },
-    {
-        "name": "ts-sf/fly",
-        "url": "https://raw.githubusercontent.com/ts-sf/fly/main/clash",
-    },
-    {
-        "name": "free18/v2ray",
-        "url": "https://raw.githubusercontent.com/free18/v2ray/main/c.yaml",
-    },
-    # —— GitHub 上仍在每日/每小时更新的公开 Clash 订阅仓库（一） ——
-    {
-        "name": "Barabama/FreeNodes",
-        "url": "https://raw.githubusercontent.com/Barabama/FreeNodes/main/nodes/merged.yaml",
-    },
-    {
-        "name": "Au1rxx/free-vpn-subscriptions",
-        "url": "https://raw.githubusercontent.com/Au1rxx/free-vpn-subscriptions/main/output/clash.yaml",
-    },
-    {
-        "name": "VPN-Subcription-Links/ClashX-V2Ray-TopFreeProxy",
-        "url": "https://raw.githubusercontent.com/VPN-Subcription-Links/ClashX-V2Ray-TopFreeProxy/main/combine/clash.config.yaml",
-    },
-    {
-        "name": "Ruk1ng001/freeSub",
-        "url": "https://raw.githubusercontent.com/Ruk1ng001/freeSub/main/clash.yaml",
-    },
-    {
-        "name": "shaoyouvip/free",
-        "url": "https://raw.githubusercontent.com/shaoyouvip/free/main/mihomo.yaml",
-    },
-    {
-        "name": "kooker/FreeSubsCheck",
-        "url": "https://raw.githubusercontent.com/kooker/FreeSubsCheck/main/mihomo.yaml",
-    },
-    {
-        "name": "haiwanai/free-nodes",
-        "url": "https://raw.githubusercontent.com/haiwanai/free-nodes/main/sub.yaml",
-    },
-    {
-        "name": "xyfqzy/free-nodes",
-        "url": "https://raw.githubusercontent.com/xyfqzy/free-nodes/main/docs/subscriptions/clash.yaml",
-    },
-    {
-        "name": "lemonnova/free-clash-nodes",
-        "url": "https://raw.githubusercontent.com/lemonnova/free-clash-nodes/main/clash.yaml",
-    },
-    {
-        "name": "awesome-vpn/awesome-vpn",
-        "url": "https://raw.githubusercontent.com/awesome-vpn/awesome-vpn/master/clash.yaml",
-    },
-    {
-        "name": "zhuhaiuk/free-nodes",
-        "url": "https://raw.githubusercontent.com/zhuhaiuk/free-nodes/main/clash_config.yaml",
-    },
-    {
-        "name": "ghostLL/free-nodes",
-        "url": "https://raw.githubusercontent.com/ghostLL/free-nodes/main/subs/free-nodes.yaml",
-    },
-    {
-        "name": "sunmiao4458/free-proxy-airport",
-        "url": "https://raw.githubusercontent.com/sunmiao4458/free-proxy-airport/main/output/clash.yaml",
-    },
-    # —— 每日更新的 Clash 仓库 + 分享链接订阅（二） ——
-    {
-        "name": "looomix/Node-Configs",
-        "url": "https://raw.githubusercontent.com/looomix/Node-Configs/main/configs/clash/config.yaml",
-    },
-    {
-        "name": "0xRadikal/Free-v2ray-Configs",
-        "url": "https://raw.githubusercontent.com/0xRadikal/Free-v2ray-Configs/main/heavy/clash.yaml",
-    },
-    {
-        "name": "igareck/vpn-configs-for-russia",
-        "url": "https://raw.githubusercontent.com/igareck/vpn-configs-for-russia/main/Export/Clash/GLOBAL/BLACK_VLESS_RUS_clash_global.yaml",
-    },
-    {
-        "name": "rekt0ro/ProxyRift",
-        "url": "https://raw.githubusercontent.com/rekt0ro/ProxyRift/main/subscriptions/all-clash.yaml",
-    },
-    {
-        "name": "4n0nymou3/multi-proxy-config-fetcher",
-        "url": "https://raw.githubusercontent.com/4n0nymou3/multi-proxy-config-fetcher/main/configs/clash_configs_all.yaml",
-    },
-    {
-        "name": "cbusifabcap/daily_free_vpn",
-        "url": "https://raw.githubusercontent.com/cbusifabcap/daily_free_vpn/main/sub/ClashMeta.yml",
-    },
-    {
-        "name": "SnapdragonLee/SystemProxy",
-        "url": "https://raw.githubusercontent.com/SnapdragonLee/SystemProxy/master/dist/clash_config_extra.yaml",
-    },
-    {
-        "name": "freenodess/freenodess",
-        "url": "https://raw.githubusercontent.com/freenodess/freenodess/main/nodes/clash.yaml",
-    },
-    {
-        "name": "MustafaBaqer/VestraNet-Nodes",
-        "url": "https://raw.githubusercontent.com/MustafaBaqer/VestraNet-Nodes/main/protocols/hy2.txt",
-    },
-    {
-        "name": "Alirewa/V2ray-Configs",
-        "url": "https://raw.githubusercontent.com/Alirewa/V2ray-Configs/main/config.txt",
-    },
-    {
-        "name": "mfuu/FreeProxies",
-        "url": "https://raw.githubusercontent.com/mfuu/FreeProxies/master/sub",
-    },
-    {
-        "name": "Firmfox/Proxify",
-        "url": "https://raw.githubusercontent.com/Firmfox/Proxify/main/v2ray_configs/separated_by_protocol/vless.txt",
-    },
-    # —— 分享链接订阅为主的公开源（三） ——
-    {
-        "name": "jagger235711/V2rayCollector",
-        "url": "https://raw.githubusercontent.com/jagger235711/V2rayCollector/main/results/mixed.txt",
-    },
-    {
-        "name": "kort0881/vpn-vless-configs-russia",
-        "url": "https://raw.githubusercontent.com/kort0881/vpn-vless-configs-russia/main/output/vless.txt",
-    },
-    {
-        "name": "nikita29a/FreeProxyList",
-        "url": "https://raw.githubusercontent.com/nikita29a/FreeProxyList/main/mirror/3.txt",
-    },
-    {
-        "name": "ALIILAPRO/v2rayNG-Config",
-        "url": "https://raw.githubusercontent.com/ALIILAPRO/v2rayNG-Config/main/sub.txt",
-    },
-    {
-        "name": "AmazingCoderA/PypsCFG",
-        "url": "https://raw.githubusercontent.com/AmazingCoderA/PypsCFG/main/output/merged_all.txt",
-    },
-    {
-        "name": "pog7x/vpn-configs",
-        "url": "https://raw.githubusercontent.com/pog7x/vpn-configs/master/githubmirror/1.txt",
-    },
-    {
-        "name": "mirrorrepomagic/free-v2ray-public-list",
-        "url": "https://raw.githubusercontent.com/mirrorrepomagic/free-v2ray-public-list/main/trojan_configs.txt",
-    },
-    {
-        "name": "R3ZARAHIMI/tg-v2ray-configs-every2h",
-        "url": "https://raw.githubusercontent.com/R3ZARAHIMI/tg-v2ray-configs-every2h/main/conf-week.txt",
-    },
-    {
-        "name": "mehrdadmb2/V2ray_Sub",
-        "url": "https://raw.githubusercontent.com/mehrdadmb2/V2ray_Sub/main/External.txt",
-    },
-    {
-        "name": "Diversan313/apex-parser",
-        "url": "https://raw.githubusercontent.com/Diversan313/apex-parser/main/subs/main/alive_bl.yaml",
-    },
-    {
-        "name": "MahanKenway/Freedom-V2Ray",
-        "url": "https://raw.githubusercontent.com/MahanKenway/Freedom-V2Ray/main/configs/mix.txt",
-    },
-    {
-        "name": "svinakraft-maker/FlareFeed",
-        "url": "https://raw.githubusercontent.com/svinakraft-maker/FlareFeed/main/public/ru.txt",
-    },
-    {
-        "name": "lanzm/MetaFetch",
-        "url": "https://raw.githubusercontent.com/lanzm/MetaFetch/master/list.meta.yml",
-    },
-    {
-        "name": "share-daily/node",
-        "url": "https://raw.githubusercontent.com/share-daily/node/main/clash.yaml",
-    },
-    {
-        "name": "hamedcode/port-based-v2ray-configs",
-        "url": "https://raw.githubusercontent.com/hamedcode/port-based-v2ray-configs/main/sub/vless.txt",
-    },
-    {
-        "name": "myominn062-svg/mk-studio-vpn-service",
-        "url": "https://raw.githubusercontent.com/myominn062-svg/mk-studio-vpn-service/main/ss_configs.txt",
-    },
-    {
-        "name": "F0rc3Run/F0rc3Run",
-        "url": "https://raw.githubusercontent.com/F0rc3Run/F0rc3Run/main/Special/Telegram.txt",
-    },
-    {
-        "name": "MohammadBahemmat/V2ray-Collector",
-        "url": "https://raw.githubusercontent.com/MohammadBahemmat/V2ray-Collector/main/all_servers.txt",
-    },
-    {
-        "name": "LeilaoMi/AutoMergePublicNodes-Optimized",
-        "url": "https://raw.githubusercontent.com/LeilaoMi/AutoMergePublicNodes-Optimized/main/output/global.yaml",
-    },
-    # —— GitHub 关键词 / 文件名代码搜索补漏接入的公开源（按去重后新增量从高到低） ——
-    {"name": "happ-tmn/happ-tmn-subscriptions", "url": "https://raw.githubusercontent.com/happ-tmn/happ-tmn-subscriptions/main/sub/all.txt"},
-    {"name": "ovmvo/FreeSub", "url": "https://raw.githubusercontent.com/ovmvo/FreeSub/main/sub/raw/02.yaml"},
-    {"name": "ericyj23-pixel/clash-config", "url": "https://raw.githubusercontent.com/ericyj23-pixel/clash-config/main/clash_config_2.yaml"},
-    {"name": "hamedmoradi70701-dotcom/Free-v2ray-Configs", "url": "https://raw.githubusercontent.com/hamedmoradi70701-dotcom/Free-v2ray-Configs/main/all/clash.yaml"},
-    {"name": "596012613lzq-afk/node-sub", "url": "https://raw.githubusercontent.com/596012613lzq-afk/node-sub/main/dist/clash.yaml"},
-    {"name": "HotDrify/drifyconfigs", "url": "https://raw.githubusercontent.com/HotDrify/drifyconfigs/master/subscribes/nonsort.txt"},
-    {"name": "clashfreenodecom/clashfreenode.com", "url": "https://raw.githubusercontent.com/clashfreenodecom/clashfreenode.com/main/feed/clash-20260818.yaml"},
-    {"name": "Egor09390/all-vpn-sub", "url": "https://raw.githubusercontent.com/Egor09390/all-vpn-sub/main/us_rf_all.txt"},
-    {"name": "SoliSpirit/v2ray-configs", "url": "https://raw.githubusercontent.com/SoliSpirit/v2ray-configs/main/all_configs.txt"},
-    {"name": "OlenniyPenis/ChaiVPN", "url": "https://raw.githubusercontent.com/OlenniyPenis/ChaiVPN/main/sub-extra-white.txt"},
-    {"name": "zhiweide/clash-nodes", "url": "https://raw.githubusercontent.com/zhiweide/clash-nodes/main/clash.yaml"},
-    {"name": "twj0/subseek", "url": "https://raw.githubusercontent.com/twj0/subseek/master/data/sub_github.txt"},
-    {"name": "nexterade/hikari-clash", "url": "https://raw.githubusercontent.com/nexterade/hikari-clash/master/src/barry-far.txt"},
-    {"name": "Andy181-github/Autoscrapefreenodes", "url": "https://raw.githubusercontent.com/Andy181-github/Autoscrapefreenodes/main/artifacts/subs/mihomo.yaml"},
-    {"name": "cheshi888/freesub-v2", "url": "https://raw.githubusercontent.com/cheshi888/freesub-v2/main/output/clash.yaml"},
-    {"name": "qjlxg/agg", "url": "https://raw.githubusercontent.com/qjlxg/agg/main/sub/250804/clash.yaml"},
-    {"name": "idtheo/V2Ray-CleanIPs-Servers", "url": "https://raw.githubusercontent.com/idtheo/V2Ray-CleanIPs-Servers/main/archive/V2ray-Config-Full.txt"},
-    {"name": "histeenn/VLESS-PO-GRIBI", "url": "https://raw.githubusercontent.com/histeenn/VLESS-PO-GRIBI/main/deploy/sub_base64.txt"},
-    {"name": "guhaoxin123/dsh-vpn", "url": "https://raw.githubusercontent.com/guhaoxin123/dsh-vpn/main/ql.txt"},
-    {"name": "Faer888/node-aggregator", "url": "https://raw.githubusercontent.com/Faer888/node-aggregator/main/clash.yaml"},
-    {"name": "Billow001/free-nodes-sub", "url": "https://raw.githubusercontent.com/Billow001/free-nodes-sub/main/FreeNodes001.yaml"},
-    {"name": "pmvmoscow777-cpu/jupiter-vpn", "url": "https://raw.githubusercontent.com/pmvmoscow777-cpu/jupiter-vpn/main/configs/all-servers.txt"},
-    {"name": "zz-want2sleep/daily-gist", "url": "https://raw.githubusercontent.com/zz-want2sleep/daily-gist/main/2026/2/6/mihomo.yaml"},
-    {"name": "such757/freeip", "url": "https://raw.githubusercontent.com/such757/freeip/main/output/clash.yaml"},
-    {"name": "Authreponse/free-cv-nodes", "url": "https://raw.githubusercontent.com/Authreponse/free-cv-nodes/main/aggr.yaml"},
-    {"name": "yijigu783/free-nodes", "url": "https://raw.githubusercontent.com/yijigu783/free-nodes/main/nodes-full.yaml"},
-    {"name": "jostar1101/free-clash-sub", "url": "https://raw.githubusercontent.com/jostar1101/free-clash-sub/main/clash-merged-clean.yaml"},
-    {"name": "billkit/vanic-mix-subs", "url": "https://raw.githubusercontent.com/billkit/vanic-mix-subs/main/vanic_merged.yaml"},
-    {"name": "ali-moghadam/v2ray-sub", "url": "https://raw.githubusercontent.com/ali-moghadam/v2ray-sub/main/all_configs.txt"},
-    {"name": "rzhy1/mihomo-warp", "url": "https://raw.githubusercontent.com/rzhy1/mihomo-warp/master/configs/opera-masque.yaml"},
-    {"name": "muks999/Clash-Vless-convert", "url": "https://raw.githubusercontent.com/muks999/Clash-Vless-convert/main/vless_lite.txt"},
-    {"name": "llcvds/gh-nodes", "url": "https://raw.githubusercontent.com/llcvds/gh-nodes/main/output/mihomo.yaml"},
-    {"name": "SoulBoy-01/free-nodes-clash", "url": "https://raw.githubusercontent.com/SoulBoy-01/free-nodes-clash/main/clash.yaml"},
-    {"name": "GuanmingLu/ScheduledTaskTest", "url": "https://raw.githubusercontent.com/GuanmingLu/ScheduledTaskTest/main/v2-node-all-clash.yaml"},
-    {"name": "tvbs8366-glitch/all-sub", "url": "https://raw.githubusercontent.com/tvbs8366-glitch/all-sub/main/combined-sub.txt"},
-    {"name": "vien97/Hi", "url": "https://raw.githubusercontent.com/vien97/Hi/main/configs/id/vless.txt"},
-    {"name": "yanyuol/33ai-nodes", "url": "https://raw.githubusercontent.com/yanyuol/33ai-nodes/main/output/clash.yaml"},
-    {"name": "2OTT/Free-Nodes", "url": "https://raw.githubusercontent.com/2OTT/Free-Nodes/main/Nodes/fxrj.yaml"},
-    {"name": "EmotionalRonan/proxy-pipeline", "url": "https://raw.githubusercontent.com/EmotionalRonan/proxy-pipeline/main/dist/tcp_reachable.yaml"},
-    {"name": "dalazhi/v2ray", "url": "https://raw.githubusercontent.com/dalazhi/v2ray/main/sub.yaml"},
-    {"name": "deakintsang/vanic-clash-subscription", "url": "https://raw.githubusercontent.com/deakintsang/vanic-clash-subscription/main/vanic_merged.yaml"},
-    {"name": "sun9426/sun9426.github.io", "url": "https://raw.githubusercontent.com/sun9426/sun9426.github.io/main/subscribe/v2ray.txt"},
-    {"name": "Berlinye555/vpn-node-crawler", "url": "https://raw.githubusercontent.com/Berlinye555/vpn-node-crawler/main/output/clash.yaml"},
-    {"name": "dongchengjie/airport", "url": "https://raw.githubusercontent.com/dongchengjie/airport/main/subs/clashfree.yaml"},
-    {"name": "clashconfig/online", "url": "https://raw.githubusercontent.com/clashconfig/online/main/Dark_Clash.yml"},
-    {"name": "jackrun123/v2ray_configs", "url": "https://raw.githubusercontent.com/jackrun123/v2ray_configs/main/all.txt"},
-    {"name": "payne0502/aggregator-", "url": "https://raw.githubusercontent.com/payne0502/aggregator-/main/data/v2ray.txt"},
-    {"name": "ILuer/clash_yaml", "url": "https://raw.githubusercontent.com/ILuer/clash_yaml/main/clash_fallback.yaml"},
-    {"name": "iaabedi1984-creator/mihomo-config", "url": "https://raw.githubusercontent.com/iaabedi1984-creator/mihomo-config/main/resilient_mihomo_service_failover.yaml"},
-    {"name": "imaex/free-sub", "url": "https://raw.githubusercontent.com/imaex/free-sub/sub/freesub.yaml"},
-    {"name": "hezhanleiok/freesub", "url": "https://raw.githubusercontent.com/hezhanleiok/freesub/main/output/clash.yaml"},
-    {"name": "liuweicool77-maker/free-node-hub", "url": "https://raw.githubusercontent.com/liuweicool77-maker/free-node-hub/main/dist/free-proxies.yaml"},
-    {"name": "lang999/clash", "url": "https://raw.githubusercontent.com/lang999/clash/master/clash_renamed.yaml"},
-    {"name": "ceylan23/clash-agg", "url": "https://raw.githubusercontent.com/ceylan23/clash-agg/main/out/all.yaml"},
-    {"name": "shabane/kamaji", "url": "https://raw.githubusercontent.com/shabane/kamaji/master/hub/tested/vless.txt"},
-    {"name": "xiaomaoJT/clash", "url": "https://raw.githubusercontent.com/xiaomaoJT/clash/main/yaml/Clash_XiaoMao.yaml"},
-    {"name": "wangyingbo/YBSubCrawler", "url": "https://raw.githubusercontent.com/wangyingbo/YBSubCrawler/main/sub/sub.yml"},
-    {"name": "samur005/free-subs", "url": "https://raw.githubusercontent.com/samur005/free-subs/master/free_subs.txt"},
-    {"name": "worldmarketing02-design/proxy-master-list", "url": "https://raw.githubusercontent.com/worldmarketing02-design/proxy-master-list/main/sub.txt"},
-    {"name": "breezee8/clash-sub", "url": "https://raw.githubusercontent.com/breezee8/clash-sub/main/mobile.yaml"},
-    {"name": "vien97/jubilant-train", "url": "https://raw.githubusercontent.com/vien97/jubilant-train/main/configs/jp/vless.txt"},
-    {"name": "fdzzxzxx/gist-sub", "url": "https://raw.githubusercontent.com/fdzzxzxx/gist-sub/main/gist/versions/8275109c/mihomo.yaml"},
-    {"name": "xiaxiamu876-prog/FreeProxyHub", "url": "https://raw.githubusercontent.com/xiaxiamu876-prog/FreeProxyHub/main/data/clash.yaml"},
-    {"name": "MahanKenway/Pusheen-V2Ray", "url": "https://raw.githubusercontent.com/MahanKenway/Pusheen-V2Ray/main/configs/mix.txt"},
-    {"name": "itxve/fetch-clash-node", "url": "https://raw.githubusercontent.com/itxve/fetch-clash-node/main/node/NodeShare.yaml"},
-    {"name": "mingzzzz-qq/clash-subscriptions", "url": "https://raw.githubusercontent.com/mingzzzz-qq/clash-subscriptions/main/clash-mi-all.yaml"},
-    {"name": "Premium-404/warp-plus", "url": "https://raw.githubusercontent.com/Premium-404/warp-plus/main/sub/clash-meta.yml"},
-    {"name": "vien97/CONFIG-v2ray", "url": "https://raw.githubusercontent.com/vien97/CONFIG-v2ray/main/configs/ch/vless.txt"},
-    {"name": "wuge0/free-nodes", "url": "https://raw.githubusercontent.com/wuge0/free-nodes/main/output/clash.yaml"},
-    {"name": "yangxiaohuij-beep/v2ray-subscription-harvest", "url": "https://raw.githubusercontent.com/yangxiaohuij-beep/v2ray-subscription-harvest/main/releases/2026-11-01/bundles/best.txt"},
-    {"name": "Ashollii/SubHarvest", "url": "https://raw.githubusercontent.com/Ashollii/SubHarvest/main/output/sub.txt"},
-    {"name": "ID-10086/freenode", "url": "https://raw.githubusercontent.com/ID-10086/freenode/main/adiclash.yml"},
-    {"name": "TopChina/proxy-list", "url": "https://raw.githubusercontent.com/TopChina/proxy-list/main/clash_sub.yaml"},
-    {"name": "Gektor66/fastK", "url": "https://raw.githubusercontent.com/Gektor66/fastK/main/src_EtoNeYa_Black_SU_clash.yaml"},
-    {"name": "wlunlocker/vpn-configs", "url": "https://raw.githubusercontent.com/wlunlocker/vpn-configs/main/whitelist_all.txt"},
-    {"name": "Kefat/Scripts", "url": "https://raw.githubusercontent.com/Kefat/Scripts/main/QuantumultX/sub.yaml"},
-    {"name": "zyxusan/IPTV", "url": "https://raw.githubusercontent.com/zyxusan/IPTV/main/V2ray.txt"},
-    {"name": "lx9009/veless", "url": "https://raw.githubusercontent.com/lx9009/veless/main/sub/clash-meta.yml"},
-    {"name": "amirhosseinawaw/zargari-sub", "url": "https://raw.githubusercontent.com/amirhosseinawaw/zargari-sub/main/clash.yaml"},
-    {"name": "tianshifeixiang/iptv", "url": "https://raw.githubusercontent.com/tianshifeixiang/iptv/main/v2ray.txt"},
-    {"name": "SeyedZellollahi/V2ray-Collector", "url": "https://raw.githubusercontent.com/SeyedZellollahi/V2ray-Collector/main/all_configs.txt"},
-    {"name": "Abolfazlrwm/ProxyHunter", "url": "https://raw.githubusercontent.com/Abolfazlrwm/ProxyHunter/main/results/vless.txt"},
-    {"name": "WilliamQXZ/free-nodes-sr", "url": "https://raw.githubusercontent.com/WilliamQXZ/free-nodes-sr/main/sr-sub.yaml"},
-    {"name": "NKvSKY/nkvsky-sub", "url": "https://raw.githubusercontent.com/NKvSKY/nkvsky-sub/main/nkvsky-clash-config.yaml"},
-    {"name": "Phirisyyds/sysu-clash-sub", "url": "https://raw.githubusercontent.com/Phirisyyds/sysu-clash-sub/main/output/clash.yaml"},
-    {"name": "chaoranzhi/crzproaction", "url": "https://raw.githubusercontent.com/chaoranzhi/crzproaction/main/subscribe/gen_clash.yml"},
-    {"name": "q31r/Qode-free-v2ray-proxy", "url": "https://raw.githubusercontent.com/q31r/Qode-free-v2ray-proxy/main/nodes_curated.txt"},
-    {"name": "imanbarati/free2config", "url": "https://raw.githubusercontent.com/imanbarati/free2config/main/Clash_Reality"},
-    {"name": "rezamahandiz-byte/V2RAY-SUBSCRIPTION", "url": "https://raw.githubusercontent.com/rezamahandiz-byte/V2RAY-SUBSCRIPTION/main/output/subscription.txt"},
-    {"name": "vpnclashfa-backup/subconverter", "url": "https://raw.githubusercontent.com/vpnclashfa-backup/subconverter/main/output_configs/clash/MatinGhanbari_v2ray-configs-super-sub.yaml"},
-    {"name": "Jeffrey-done/CATVPN", "url": "https://raw.githubusercontent.com/Jeffrey-done/CATVPN/main/public/clash.yaml"},
-    {"name": "GGBoom0123/clashforlinux", "url": "https://raw.githubusercontent.com/GGBoom0123/clashforlinux/main/temp/clash_config.yaml"},
-    {"name": "WL12234L/free-nodes-sub", "url": "https://raw.githubusercontent.com/WL12234L/free-nodes-sub/main/clash.yaml"},
-    {"name": "AlirezaGh1993/Clash", "url": "https://raw.githubusercontent.com/AlirezaGh1993/Clash/main/a729ghClash.yml"},
-    {"name": "wuhanvpn/wuhanvpn.github.io", "url": "https://raw.githubusercontent.com/wuhanvpn/wuhanvpn.github.io/main/uploads/2026/11/0-20261106.txt"},
-    {"name": "dong2308/tansuo-sub", "url": "https://raw.githubusercontent.com/dong2308/tansuo-sub/main/clash.yaml"},
-    {"name": "asgharkapk/Sub-Config-Extractor", "url": "https://raw.githubusercontent.com/asgharkapk/Sub-Config-Extractor/main/output_configs/clash/MatinGhanbari/-super-sub.yaml"},
-    {"name": "AzadNetCH/Clash", "url": "https://raw.githubusercontent.com/AzadNetCH/Clash/main/AzadNet_hy.txt"},
-    {"name": "vastguo/clash-nodes", "url": "https://raw.githubusercontent.com/vastguo/clash-nodes/main/clash/latest.yaml"},
-    {"name": "splatedk-web/splatevpn-xray-client", "url": "https://raw.githubusercontent.com/splatedk-web/splatevpn-xray-client/main/app/src/main/assets/preset_harvester.txt"},
-    {"name": "oversizexl/FreeSubsCheck", "url": "https://raw.githubusercontent.com/oversizexl/FreeSubsCheck/main/kooker.jp.txt"},
-    {"name": "huajiacike888/chatgpt-bot", "url": "https://raw.githubusercontent.com/huajiacike888/chatgpt-bot/main/tools/mihomo/providers/subscription.yaml"},
-    {"name": "hkwgit2024/TVBOXZD2", "url": "https://raw.githubusercontent.com/hkwgit2024/TVBOXZD2/main/clash_config.yaml"},
-    {"name": "233mawile/subtrans", "url": "https://raw.githubusercontent.com/233mawile/subtrans/main/fixtures/largeSubscription.yaml"},
-    {"name": "lza6/YoloBase-VPN-Family-Reverse", "url": "https://raw.githubusercontent.com/lza6/YoloBase-VPN-Family-Reverse/main/data/pool/yolobase_family_pool.txt"},
-    {"name": "DTQHYW/Automatic_cawling_mibei_Nodes", "url": "https://raw.githubusercontent.com/DTQHYW/Automatic_cawling_mibei_Nodes/main/subscriptions/clash.yaml"},
-    {"name": "tglaoshiji/nodeshare", "url": "https://raw.githubusercontent.com/tglaoshiji/nodeshare/main/2025/8/clash.yaml"},
-    {"name": "ShatakVPN/ConfigForge-V2Ray", "url": "https://raw.githubusercontent.com/ShatakVPN/ConfigForge-V2Ray/main/configs/lt/vless.txt"},
-    {"name": "jiuzihe36/free-vpn-sub", "url": "https://raw.githubusercontent.com/jiuzihe36/free-vpn-sub/main/sub/all.raw.txt"},
-    {"name": "wa3duck/freenodes", "url": "https://raw.githubusercontent.com/wa3duck/freenodes/main/output/clash.yaml"},
-    {"name": "flaafix/AetrisVPN", "url": "https://raw.githubusercontent.com/flaafix/AetrisVPN/main/AetrisVPN.txt"},
-    {"name": "V2MA-VPN-CONFIGS/V2MA-vpn-v2ray-configs", "url": "https://raw.githubusercontent.com/V2MA-VPN-CONFIGS/V2MA-vpn-v2ray-configs/main/free sub/17@v2ma_apk(28-11-404).txt"},
-    {"name": "codelabhq/clash-warp-config", "url": "https://raw.githubusercontent.com/codelabhq/clash-warp-config/main/config/Computer.yaml"},
-    {"name": "farshid78/Free-v2ray-Configs", "url": "https://raw.githubusercontent.com/farshid78/Free-v2ray-Configs/main/all/clash.yaml"},
-    {"name": "ReaJason/Clash-Butler", "url": "https://raw.githubusercontent.com/ReaJason/Clash-Butler/master/clash.yaml"},
-    {"name": "aviamastersgh/vpn-free-russia", "url": "https://raw.githubusercontent.com/aviamastersgh/vpn-free-russia/main/all_configs.txt"},
-    {"name": "wjl110/sure_subscribe-main", "url": "https://raw.githubusercontent.com/wjl110/sure_subscribe-main/master/subscribe/clash.yml"},
-    {"name": "MatinGhanbari/v2ray-configs", "url": "https://raw.githubusercontent.com/MatinGhanbari/v2ray-configs/main/subscriptions/v2ray/subs/sub1.txt"},
-    {"name": "aivey565/free-nodes", "url": "https://raw.githubusercontent.com/aivey565/free-nodes/main/output/free-nodes-full.yaml"},
-    {"name": "farzadradin7/v22fr", "url": "https://raw.githubusercontent.com/farzadradin7/v22fr/main/sub.yaml"},
-    {"name": "mary20050218/aws-sub", "url": "https://raw.githubusercontent.com/mary20050218/aws-sub/main/aws-clash.yaml"},
-    {"name": "wzt20081/yaml", "url": "https://raw.githubusercontent.com/wzt20081/yaml/main/Nexitally_Clash.yml"},
-    {"name": "kitewright-dev/Panther-VPN", "url": "https://raw.githubusercontent.com/kitewright-dev/Panther-VPN/main/worker/fixtures/real-pool.txt"},
-    {"name": "proco2024/channel", "url": "https://raw.githubusercontent.com/proco2024/channel/main/Telegram:@config_proxy-14040909-042-clash.yaml"},
-    {"name": "FereydoonEisapour/Server-Tester", "url": "https://raw.githubusercontent.com/FereydoonEisapour/Server-Tester/main/recived_files/ServerByType/vless.txt"},
-    {"name": "maomao94/auto-subscribe", "url": "https://raw.githubusercontent.com/maomao94/auto-subscribe/main/subscribe/clash.yml"},
-    {"name": "2530ZZZ/free", "url": "https://raw.githubusercontent.com/2530ZZZ/free/main/mihomo.yaml"},
-    {"name": "starkiller43/sublist", "url": "https://raw.githubusercontent.com/starkiller43/sublist/main/clash.yml"},
-    {"name": "VOID-Anonymity/V.O.I.D-VPN_Bypass", "url": "https://raw.githubusercontent.com/VOID-Anonymity/V.O.I.D-VPN_Bypass/main/url_work.txt"},
-    {"name": "lutfiatuln/node-pool", "url": "https://raw.githubusercontent.com/lutfiatuln/node-pool/main/output/clash.yaml"},
-    {"name": "mehrasraziii/Mehrasrazi", "url": "https://raw.githubusercontent.com/mehrasraziii/Mehrasrazi/main/sub/clash-meta.yml"},
-    {"name": "reasw/permalink", "url": "https://raw.githubusercontent.com/reasw/permalink/main/proxy/clash.yaml"},
-    {"name": "hugohhuang/ql", "url": "https://raw.githubusercontent.com/hugohhuang/ql/main/clash_config.yaml"},
-    {"name": "Abdulhossein/V2RayCFGDumper", "url": "https://raw.githubusercontent.com/Abdulhossein/V2RayCFGDumper/main/sub.txt"},
-    {"name": "davudsedft/purvpn", "url": "https://raw.githubusercontent.com/davudsedft/purvpn/main/links/vless.txt"},
-    {"name": "YCHDDZZ/free-proxy", "url": "https://raw.githubusercontent.com/YCHDDZZ/free-proxy/main/free/cg2.txt"},
-    {"name": "user001-RGB/sub-pool", "url": "https://raw.githubusercontent.com/user001-RGB/sub-pool/main/sub.txt"},
-    {"name": "shihun1597/shihun1597", "url": "https://raw.githubusercontent.com/shihun1597/shihun1597/main/sub/sub.txt"},
-    {"name": "xifan001-lab/clash-sub", "url": "https://raw.githubusercontent.com/xifan001-lab/clash-sub/main/clash.yaml"},
-    {"name": "DukeMehdi/FreeList-V2ray-Configs", "url": "https://raw.githubusercontent.com/DukeMehdi/FreeList-V2ray-Configs/main/Configs/All-DukeMehdi-Configs.txt"},
-    {"name": "dostmehdi/v2ray-configs", "url": "https://raw.githubusercontent.com/dostmehdi/v2ray-configs/main/IRC_tested.txt"},
-    {"name": "MohsenReyhani/vless-subscriptions", "url": "https://raw.githubusercontent.com/MohsenReyhani/vless-subscriptions/main/subs.txt"},
-    {"name": "737656204-png/clash-meta-config", "url": "https://raw.githubusercontent.com/737656204-png/clash-meta-config/main/clash_meta_android.yaml"},
-    {"name": "lorenzazy7kenyon/free-vpn-subscriptions", "url": "https://raw.githubusercontent.com/lorenzazy7kenyon/free-vpn-subscriptions/main/output/clash.yaml"},
-    {"name": "Strongmiao168/Clash", "url": "https://raw.githubusercontent.com/Strongmiao168/Clash/main/0318clash.yml"},
-    {"name": "zhangph7/clash-sub", "url": "https://raw.githubusercontent.com/zhangph7/clash-sub/main/clash.yaml"},
-    {"name": "yjj798/free-hiddify-sub", "url": "https://raw.githubusercontent.com/yjj798/free-hiddify-sub/main/subscription.txt"},
-    {"name": "sfyyes92/ziyuanfenxiangshi", "url": "https://raw.githubusercontent.com/sfyyes92/ziyuanfenxiangshi/main/output/clash.yaml"},
-    {"name": "saadati-mohammad/proxy-subscription", "url": "https://raw.githubusercontent.com/saadati-mohammad/proxy-subscription/main/subscriptions/nl.yaml"},
-    {"name": "liketolivefree/kobabi", "url": "https://raw.githubusercontent.com/liketolivefree/kobabi/main/prov_clash.yaml"},
-    {"name": "arista-project/Arista-Panel", "url": "https://raw.githubusercontent.com/arista-project/Arista-Panel/main/Arista_clash.yaml"},
-    {"name": "xiaoxishui123/clash", "url": "https://raw.githubusercontent.com/xiaoxishui123/clash/master/new_subscription.yaml"},
-    {"name": "sunshinehome/zidong", "url": "https://raw.githubusercontent.com/sunshinehome/zidong/main/00627精选clash.yaml.txt"},
-    {"name": "lq707904686/free-nodes", "url": "https://raw.githubusercontent.com/lq707904686/free-nodes/main/links.txt"},
-    {"name": "meroseem/acaesub", "url": "https://raw.githubusercontent.com/meroseem/acaesub/main/output/clash.yaml"},
-    {"name": "cfen24713-debug/clash-merged-subscription", "url": "https://raw.githubusercontent.com/cfen24713-debug/clash-merged-subscription/main/clash.yaml"},
-    {"name": "vomw/sakha1370-OpenRay", "url": "https://raw.githubusercontent.com/vomw/sakha1370-OpenRay/main/output_iran/converted/others_top100_clash_config.yaml"},
-    {"name": "BarqDev1/vless-aggregator", "url": "https://raw.githubusercontent.com/BarqDev1/vless-aggregator/main/all_universal.txt"},
-    {"name": "Realmec21/Xer0x-vless-hub", "url": "https://raw.githubusercontent.com/Realmec21/Xer0x-vless-hub/main/subscriptions/clash.yaml"},
-    {"name": "zhangguanxi/VPN", "url": "https://raw.githubusercontent.com/zhangguanxi/VPN/main/12138clash.yml"},
-    {"name": "ResistalProxy/V2Ray", "url": "https://raw.githubusercontent.com/ResistalProxy/V2Ray/master/server.txt"},
-    {"name": "moneyfly1/jichangnodes", "url": "https://raw.githubusercontent.com/moneyfly1/jichangnodes/main/sub/250518/clash_config.yaml"},
-    {"name": "peacefish/nodefree", "url": "https://raw.githubusercontent.com/peacefish/nodefree/main/sub/newclash.yaml"},
-    {"name": "alpinebuster/continual-flowcrawl", "url": "https://raw.githubusercontent.com/alpinebuster/continual-flowcrawl/main/config/clash_config.yaml"},
-    {"name": "ches2010/free-sub", "url": "https://raw.githubusercontent.com/ches2010/free-sub/main/clash.yaml"},
-    {"name": "lyy00702/clash-node-aggregator", "url": "https://raw.githubusercontent.com/lyy00702/clash-node-aggregator/main/dist/clash.yaml"},
-    {"name": "sjq11111/clash-config", "url": "https://raw.githubusercontent.com/sjq11111/clash-config/main/clash_config.yaml"},
-    {"name": "EZI-JAN/mashti-vpn", "url": "https://raw.githubusercontent.com/EZI-JAN/mashti-vpn/main/v2ray.txt"},
-    {"name": "shunfengziyuan/DY-Clash", "url": "https://raw.githubusercontent.com/shunfengziyuan/DY-Clash/main/06081clash.yml"},
-    {"name": "LoneKingCode/free-proxy-db", "url": "https://raw.githubusercontent.com/LoneKingCode/free-proxy-db/main/proxies/all.txt"},
-    {"name": "xituimao/spider-clash", "url": "https://raw.githubusercontent.com/xituimao/spider-clash/main/output/subscribe_all.txt"},
-    {"name": "hzfsls/cfl", "url": "https://raw.githubusercontent.com/hzfsls/cfl/main/temp/clash_config.yaml"},
-    {"name": "flymyd/mydblog-next", "url": "https://raw.githubusercontent.com/flymyd/mydblog-next/main/public/sub.txt"},
-    {"name": "auuuu4/clash-sub-auto", "url": "https://raw.githubusercontent.com/auuuu4/clash-sub-auto/main/s/y37ocm2gmz4m018gwkfbrraeaijr/sub.yaml"},
-    {"name": "skxxxkx666/freeport-manifest", "url": "https://raw.githubusercontent.com/skxxxkx666/freeport-manifest/main/public/free/20260731/clash.yaml"},
-    {"name": "ssnn20012001-bot/v2ray-sub", "url": "https://raw.githubusercontent.com/ssnn20012001-bot/v2ray-sub/main/nodes.txt"},
-    {"name": "fanqiang123com/free-nodes", "url": "https://raw.githubusercontent.com/fanqiang123com/free-nodes/main/clash.yaml"},
-    {"name": "haishen121/haishen121.github.io", "url": "https://raw.githubusercontent.com/haishen121/haishen121.github.io/main/nodes/oneclash.yaml"},
-    {"name": "xiaobao1980/airport-hub", "url": "https://raw.githubusercontent.com/xiaobao1980/airport-hub/main/subs/merged/tested_within.yaml"},
-    {"name": "chhjb/free-sub", "url": "https://raw.githubusercontent.com/chhjb/free-sub/main/output/clash.yaml"},
-    {"name": "g-hunter-g/awesome-vpn", "url": "https://raw.githubusercontent.com/g-hunter-g/awesome-vpn/main/key.txt"},
-    {"name": "Lnkxx/Lnkx-test", "url": "https://raw.githubusercontent.com/Lnkxx/Lnkx-test/main/sub.txt"},
-    {"name": "kzeng/free-proxy-airport", "url": "https://raw.githubusercontent.com/kzeng/free-proxy-airport/main/output/clash.yaml"},
-    {"name": "xzm1219311/node-pipeline", "url": "https://raw.githubusercontent.com/xzm1219311/node-pipeline/main/out/1c-dc.yaml"},
-    {"name": "teknovpnhub/v2ray-subscription", "url": "https://raw.githubusercontent.com/teknovpnhub/v2ray-subscription/main/warp.yaml"},
-    {"name": "mahdisandughdaran-sys/vless-reality-sub", "url": "https://raw.githubusercontent.com/mahdisandughdaran-sys/vless-reality-sub/main/sub/lite.txt"},
-    {"name": "jctaoo/ClashConfig", "url": "https://raw.githubusercontent.com/jctaoo/ClashConfig/main/tests/__snapshots__/mihomo-with-landing.yaml"},
-    {"name": "getpower668/kuaiji-vpn", "url": "https://raw.githubusercontent.com/getpower668/kuaiji-vpn/master/dist/subscription.txt"},
-    {"name": "atomhb/Auto_Update_Sub", "url": "https://raw.githubusercontent.com/atomhb/Auto_Update_Sub/main/sub.yaml"},
-    {"name": "Z-ikko/ZikkO-Vpn-configs", "url": "https://raw.githubusercontent.com/Z-ikko/ZikkO-Vpn-configs/main/sub/2.txt"},
-    {"name": "Stream-L/rss_school", "url": "https://raw.githubusercontent.com/Stream-L/rss_school/main/clash_config.yaml"},
-    {"name": "owenlee3/my-nodes", "url": "https://raw.githubusercontent.com/owenlee3/my-nodes/main/output/shadowrocket.txt"},
-    {"name": "lumia-1270/proxy-subscription", "url": "https://raw.githubusercontent.com/lumia-1270/proxy-subscription/main/dist/clash.yaml"},
-    {"name": "mary20050218/fengniao-sub", "url": "https://raw.githubusercontent.com/mary20050218/fengniao-sub/main/fengniao-clash.yaml"},
-    {"name": "YangLang116/auto_gen", "url": "https://raw.githubusercontent.com/YangLang116/auto_gen/master/clash/gen_clash_config.yaml"},
-    {"name": "iboxz/free-v2ray-collector", "url": "https://raw.githubusercontent.com/iboxz/free-v2ray-collector/main/main/mix.txt"},
-    {"name": "flaafix/AetrisVPN-black-list", "url": "https://raw.githubusercontent.com/flaafix/AetrisVPN-black-list/main/configs.txt"},
-    {"name": "hermanb001/ProxyTest", "url": "https://raw.githubusercontent.com/hermanb001/ProxyTest/main/subscribe/clash.yml"},
-    {"name": "iii6/clash", "url": "https://raw.githubusercontent.com/iii6/clash/main/clash.yml"},
-    {"name": "LalatinaHub/LatinaSub", "url": "https://raw.githubusercontent.com/LalatinaHub/LatinaSub/main/result/clash.yaml"},
-    {"name": "AkitaFI/config", "url": "https://raw.githubusercontent.com/AkitaFI/config/main/sub/60d7ce57_vless.txt"},
-    {"name": "baittt122/clash-cn-subscription", "url": "https://raw.githubusercontent.com/baittt122/clash-cn-subscription/main/clash.yaml"},
-    {"name": "zengzhenhao8-hub/jp-fast-clean-sub", "url": "https://raw.githubusercontent.com/zengzhenhao8-hub/jp-fast-clean-sub/main/jp-fastest-green.yaml"},
-    {"name": "mahdisandughdaran-sys/xhttp-sub", "url": "https://raw.githubusercontent.com/mahdisandughdaran-sys/xhttp-sub/main/sub.txt"},
-    {"name": "kaneki649717/free-nodes-sub", "url": "https://raw.githubusercontent.com/kaneki649717/free-nodes-sub/main/sub.yaml"},
-    {"name": "sicenl67-create/clash-nodes", "url": "https://raw.githubusercontent.com/sicenl67-create/clash-nodes/main/clash-nodes.yaml"},
-    {"name": "mahdisandughdaran-sys/vless-ws-tls-sub", "url": "https://raw.githubusercontent.com/mahdisandughdaran-sys/vless-ws-tls-sub/main/sub/lite.txt"},
-    {"name": "DrMinh-cpac/vless", "url": "https://raw.githubusercontent.com/DrMinh-cpac/vless/main/sub/clash-meta.yml"},
-    {"name": "Daey886/warp-nodes", "url": "https://raw.githubusercontent.com/Daey886/warp-nodes/main/dist/clash.yaml"},
-    {"name": "saTrx/config", "url": "https://raw.githubusercontent.com/saTrx/config/main/v2ray"},
-    {"name": "loss-and-quick/Kasumi-Proxy", "url": "https://raw.githubusercontent.com/loss-and-quick/Kasumi-Proxy/main/crates/kasumi-core/src/sub_apply.rs"},
-    {"name": "leolong365/clashmgr", "url": "https://raw.githubusercontent.com/leolong365/clashmgr/main/fixtures/mihomo-sample.yaml"},
-    {"name": "lucas8864/freesub", "url": "https://raw.githubusercontent.com/lucas8864/freesub/main/output/clash.yaml"},
-    {"name": "xiaomai299/DY-Clash", "url": "https://raw.githubusercontent.com/xiaomai299/DY-Clash/main/1004clash.yml"},
-    {"name": "zxcursedzxc0721/vless-subscriptions", "url": "https://raw.githubusercontent.com/zxcursedzxc0721/vless-subscriptions/main/all/vless.txt"},
-    {"name": "st0rer/proxy-sub", "url": "https://raw.githubusercontent.com/st0rer/proxy-sub/main/clash.yaml"},
-    {"name": "splatedk-web/vless-splate-configs-country", "url": "https://raw.githubusercontent.com/splatedk-web/vless-splate-configs-country/main/subscriptions/clash.yaml"},
-    {"name": "yuhaoliang25/wula_reg", "url": "https://raw.githubusercontent.com/yuhaoliang25/wula_reg/main/sub.yaml"},
-    {"name": "imnocrew/vpn-configs", "url": "https://raw.githubusercontent.com/imnocrew/vpn-configs/master/ru.txt"},
-    {"name": "alirezaghta-cpu/config-boost-bot", "url": "https://raw.githubusercontent.com/alirezaghta-cpu/config-boost-bot/main/data/subscription.txt"},
-    {"name": "clashv2ray-hub/clashv2rayshare", "url": "https://raw.githubusercontent.com/clashv2ray-hub/clashv2rayshare/main/a/2024/1/20240101.txt"},
-    {"name": "VieNchikkk/VieNLink", "url": "https://raw.githubusercontent.com/VieNchikkk/VieNLink/main/seed.txt"},
-    {"name": "7Sageer/sublink-worker", "url": "https://raw.githubusercontent.com/7Sageer/sublink-worker/main/test/fixtures/client-compat/share-links.txt"},
-    {"name": "ziaistan-official/v2ray-configs", "url": "https://raw.githubusercontent.com/ziaistan-official/v2ray-configs/main/all_configs.txt"},
-    {"name": "oxi-proxy/clash-rs", "url": "https://raw.githubusercontent.com/oxi-proxy/clash-rs/master/bench/proxy-throughput.yaml"},
-    {"name": "357071618/PicGo", "url": "https://raw.githubusercontent.com/357071618/PicGo/main/clash.yml"},
-    {"name": "fgeeuu3u3u/CSST-TDA-CNN", "url": "https://raw.githubusercontent.com/fgeeuu3u3u/CSST-TDA-CNN/main/Clash.for.Linux/clash-for-linux/temp/clash_config.yaml"},
-    {"name": "elvisl8/sub-collector", "url": "https://raw.githubusercontent.com/elvisl8/sub-collector/main/out/merged-clash.yaml"},
-    {"name": "evangrubb/sub-speedtest", "url": "https://raw.githubusercontent.com/evangrubb/sub-speedtest/main/front.yaml"},
-    {"name": "lwq6504/DY-Clash", "url": "https://raw.githubusercontent.com/lwq6504/DY-Clash/main/1201Fi-fast-clash.yml"},
-    {"name": "sakha1370/OpenRay", "url": "https://raw.githubusercontent.com/sakha1370/OpenRay/main/output_iran/converted/mci_top100_clash_config.yaml"},
-    {"name": "AzurePath749/tvbox-subscription", "url": "https://raw.githubusercontent.com/AzurePath749/tvbox-subscription/main/dist/tvbox.yaml"},
-    {"name": "hulibuld/free-nodes-daily", "url": "https://raw.githubusercontent.com/hulibuld/free-nodes-daily/main/output/full_clash.yaml"},
-    {"name": "karingnode/karingnode.github.io", "url": "https://raw.githubusercontent.com/karingnode/karingnode.github.io/main/uploads/2025/12/0-20251201.txt"},
-    {"name": "awwy1222/node-checker-sub", "url": "https://raw.githubusercontent.com/awwy1222/node-checker-sub/main/sub.yaml"},
-    {"name": "telegeam/freenode", "url": "https://raw.githubusercontent.com/telegeam/freenode/master/clash.yaml"},
+# Compatibility re-exports: tests and callers historically used collector.collect.<writer>.
+__all__ = [
+    "SHARE_TYPES", "asia_fast_ok", "write_singbox_config",
+    "write_submorph_subscription", "write_subset_subscription", "write_v2ray_subscription",
 ]
+
+BUILTIN_SOURCES_FILE = Path(__file__).resolve().parent / "sources_builtin.json"
+
+
+def load_builtin_sources() -> list[dict]:
+    """Load the curated GitHub source catalog kept outside the main collector script."""
+    try:
+        raw = json.loads(BUILTIN_SOURCES_FILE.read_text("utf-8"))
+    except Exception as exc:
+        raise RuntimeError(f"cannot read {BUILTIN_SOURCES_FILE.name}: {exc}") from exc
+    if not isinstance(raw, list):
+        raise RuntimeError(f"{BUILTIN_SOURCES_FILE.name} must contain a JSON list")
+    out: list[dict] = []
+    for item in raw:
+        if not isinstance(item, dict):
+            continue
+        name, url = str(item.get("name") or "").strip(), str(item.get("url") or "").strip()
+        if name and url:
+            out.append({"name": name, "url": url})
+    return out
+
+
+SOURCES = load_builtin_sources()
 
 # 自动发现脚本（collector/discover.py）验证通过的新源会追加到 collector/sources_auto.json，
 # 采集时与内置 SOURCES 合并；不在本文件里手改自动源。
@@ -680,13 +146,6 @@ def load_web_sources() -> list[dict]:
 
 SOURCES += load_web_sources()
 
-# 订阅策略组里地区的展示顺序：常用的放前面，其余按节点数排序。
-REGION_ORDER = [
-    "HK", "TW", "JP", "SG", "US", "GB", "DE", "FR", "NL", "CA", "AU", "KR",
-    "RU", "IN", "TR", "BR", "UA", "ES", "IT", "PL", "MX", "SE", "CH", "FI",
-    "AR", "VN", "TH", "MY", "PH", "ID", "AE", "CN", "XX",
-]
-VERSION = "v0.19.0"
 LITE_COUNT = 30
 NODE_HISTORY_LEN = 48  # 每 30 分钟一轮，48 轮 = 24 小时
 GEO_LOOKUP_LIMIT = 300
@@ -696,7 +155,6 @@ EXIT_CHECK_BATCH = 100
 # 少于 2 次成功的节点直接淘汰，避免单次偶然低值（例如临时代理缓存/本地回环）污染排行。
 STRICT_LATENCY_SAMPLES = 3
 STRICT_LATENCY_MIN_OK = 2
-STRICT_LATENCY_URL = "https://www.gstatic.com/generate_204"
 # 深度体检：平台解锁（ChatGPT / Netflix / Disney+ / YouTube / Claude / Gemini / Spotify / TikTok / Wikipedia / Bilibili）
 # 与单连接下载速度探测（1.5MB 截断，仅作相对参考，不参与存活判定）。
 UNLOCK_TIMEOUT = 5.0
@@ -1038,8 +496,6 @@ def is_public_server(server: str) -> bool:
 
 
 # —— 分享链接由 submorph 引擎解析为 Mihomo/Clash 节点字典，这里只保留统一入口 ——
-SHARE_TYPES = frozenset({"vless", "vmess", "trojan", "ss", "hysteria2", "tuic"})
-
 
 def parse_share_links(text: str) -> list[dict]:
     """把分享链接、Base64 订阅或 Base64 YAML 交给 vendored submorph 解析成 Clash 代理字典。"""
@@ -2530,249 +1986,6 @@ def attach_node_history(alive_meta: list[dict], old_snapshot: dict) -> None:
         m["lat"] = lat
 
 
-def _clash_config(
-    alive_proxies: list[dict], alive_meta: list[dict], mixed_port: int = 7890, include_geoip: bool = True
-) -> tuple[dict, list[str]]:
-    """Build the shared Mihomo/Clash config (proxies + groups + rules) used by subscriptions and exports."""
-    names = [p["name"] for p in alive_proxies]
-    meta_by_name = {m["name"]: m for m in alive_meta}
-    by_region: dict[str, dict] = {}
-    for p in alive_proxies:
-        m = meta_by_name[p["name"]]
-        slot = by_region.setdefault(m["region_code"], {"zh": m["region"], "flag": m["flag"], "names": []})
-        slot["names"].append(p["name"])
-
-    def region_sort_key(code: str):
-        if code in REGION_ORDER:
-            return (0, REGION_ORDER.index(code), 0, code)
-        return (1, 0, -len(by_region[code]["names"]), code)
-
-    region_codes = sorted(by_region, key=region_sort_key)
-    region_groups = [f"{by_region[c]['flag']} {by_region[c]['zh']}" for c in region_codes]
-    probe_url = STRICT_LATENCY_URL
-
-    groups: list[dict] = [
-        {"name": "PROXY", "type": "select", "proxies": ["AUTO", *region_groups, "DIRECT"]},
-        {
-            "name": "AUTO",
-            "type": "url-test",
-            "url": probe_url,
-            "interval": 300,
-            "timeout": 5000,
-            "tolerance": 80,
-            "proxies": names,
-        },
-    ]
-    for code in region_codes:
-        info = by_region[code]
-        groups.append({
-            "name": f"{info['flag']} {info['zh']}",
-            "type": "url-test",
-            "url": probe_url,
-            "interval": 300,
-            "timeout": 5000,
-            "tolerance": 80,
-            "proxies": info["names"],
-        })
-    rules = ["DOMAIN-SUFFIX,cn,DIRECT"]
-    if include_geoip:
-        rules.append("GEOIP,CN,DIRECT")
-    rules.append("MATCH,PROXY")
-    cfg = {
-        "mixed-port": mixed_port,
-        "allow-lan": False,
-        "bind-address": "127.0.0.1",
-        "mode": "rule",
-        "log-level": "warning",
-        "ipv6": False,
-        "unified-delay": True,
-        "tcp-concurrent": True,
-        "proxies": alive_proxies,
-        "proxy-groups": groups,
-        "rules": rules,
-    }
-    return cfg, region_codes
-
-
-def write_subscription(alive_proxies: list[dict], alive_meta: list[dict], dest: Path, generated_at: str, title: str = "NodePulse 自动收集订阅") -> None:
-    cfg, region_codes = _clash_config(alive_proxies, alive_meta)
-    header = (
-        f"# {title}\n"
-        f"# 生成时间: {generated_at}\n"
-        f"# 节点: {len(cfg['proxies'])} 个，覆盖 {len(region_codes)} 个地区\n"
-        "# 策略组: PROXY(手动) / AUTO(自动测速) / 各地区分组\n"
-        "# 来源: 公开订阅源（GitHub + 非 GitHub 网站/每日文章）；公共节点不要登录敏感账号、不要输入密码/验证码/绑卡。\n"
-    )
-    dest.write_text(header + dump_yaml(cfg), encoding="utf-8")
-
-
-def _empty_singbox_config() -> dict:
-    return {
-        "log": {"level": "warn"},
-        "inbounds": [{"type": "mixed", "tag": "mixed-in", "listen": "127.0.0.1", "listen_port": 2080}],
-        "outbounds": [
-            {"type": "selector", "tag": "PROXY", "outbounds": ["DIRECT"], "default": "DIRECT"},
-            {"type": "direct", "tag": "DIRECT"},
-        ],
-        "route": {"final": "PROXY", "auto_detect_interface": True},
-    }
-
-
-def write_singbox_config(alive_proxies: list[dict], alive_meta: list[dict], dest: Path) -> tuple[int, int, int]:
-    """Render the fixed sing-box config via the vendored submorph engine; returns (nodes, skipped, regions)."""
-    if not alive_proxies:
-        dest.write_text(json.dumps(_empty_singbox_config(), ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-        return 0, 0, 0
-    # include_geoip=False keeps the single-box config self-contained: only DOMAIN-SUFFIX,cn direct + final PROXY.
-    cfg, _ = _clash_config(alive_proxies, alive_meta, mixed_port=2080, include_geoip=False)
-    try:
-        resp = submorph_convert(json.dumps(cfg, ensure_ascii=False), "sing-box", {"singBoxVersion": "1.14"})
-    except SubmorphError:
-        dest.write_text(json.dumps(_empty_singbox_config(), ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-        return 0, len(alive_proxies), 0
-    sb = json.loads(resp["output"])
-    for ib in sb.get("inbounds") or []:
-        if isinstance(ib, dict) and ib.get("type") == "mixed":
-            ib["listen"] = "127.0.0.1"
-            ib["listen_port"] = 2080
-    route = sb.setdefault("route", {})
-    route["auto_detect_interface"] = True
-    dest.write_text(json.dumps(sb, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    kept_names = {str(n.get("name")) for n in (resp.get("nodes") or []) if n.get("keptByTarget")}
-    meta_by_name = {m["name"]: m for m in alive_meta}
-    kept_regions = {str(meta_by_name.get(name, {}).get("region_code") or "XX") for name in kept_names}
-    return len(kept_names), max(0, len(alive_proxies) - len(kept_names)), len(kept_regions)
-
-
-def write_submorph_subscription(
-    alive_proxies: list[dict], alive_meta: list[dict], dest: Path, target: str
-) -> tuple[int, int]:
-    """Convert the full Clash config (proxies + groups + rules) for third-party client formats.
-
-    Passing only ``{"proxies": [...]}`` makes submorph emit empty proxy groups and rules (or
-    ``FINAL,DIRECT``), which leaves imported profiles with no proxy policy. Build the same
-    self-contained config used by sing-box so every fixed format carries region groups and
-    a ``PROXY``/``AUTO`` policy plus the CN-direct rule. Returns ``(kept, skipped)``.
-    """
-    if not alive_proxies:
-        dest.write_text("", encoding="utf-8")
-        return 0, 0
-    meta_by_name = {m["name"]: m for m in alive_meta}
-    fallback = [
-        meta_by_name.get(p["name"]) or {
-            "name": p["name"],
-            "region": "其他",
-            "region_code": "XX",
-            "flag": "🌐",
-        }
-        for p in alive_proxies
-    ]
-    # include_geoip=False keeps every converted profile self-contained: DOMAIN-SUFFIX,cn,DIRECT
-    # then MATCH,PROXY, without requiring a client-side GeoIP database.
-    cfg, _ = _clash_config(alive_proxies, fallback, mixed_port=2080, include_geoip=False)
-    try:
-        resp = submorph_convert(json.dumps(cfg, ensure_ascii=False), target, {"addDefaults": False})
-    except SubmorphError:
-        dest.write_text("", encoding="utf-8")
-        return 0, len(alive_proxies)
-    nodes = resp.get("nodes") or []
-    kept = sum(1 for n in nodes if n.get("keptByTarget"))
-    if not nodes:
-        # Some targets report node metadata differently; fall back to a non-empty output check.
-        kept = len(alive_proxies) if (resp.get("output") or "").strip() else 0
-    dest.write_text(resp.get("output") or "", encoding="utf-8")
-    return kept, max(0, len(alive_proxies) - kept)
-
-
-def write_v2ray_subscription(alive_proxies: list[dict], dest: Path) -> int:
-    """Write the Base64 share-link subscription via the vendored submorph engine; returns link count."""
-    chosen = [p for p in alive_proxies if str(p.get("type") or "").lower() in SHARE_TYPES]
-    if not chosen:
-        dest.write_text("", encoding="utf-8")
-        return 0
-    try:
-        resp = submorph_convert(json.dumps({"proxies": chosen}, ensure_ascii=False), "v2ray", {"addDefaults": False})
-    except SubmorphError:
-        dest.write_text("", encoding="utf-8")
-        return 0
-    dest.write_text(resp.get("output") or "", encoding="utf-8")
-    return sum(1 for n in (resp.get("nodes") or []) if n.get("keptByTarget"))
-
-
-def write_subset_subscription(
-    alive_proxies: list[dict], alive_meta: list[dict], dest: Path, generated_at: str,
-    title: str, keep,
-) -> int:
-    """Write a filtered Clash subscription sharing the same proxy names / groups as the main one."""
-    proxy_by_name = {p["name"]: p for p in alive_proxies}
-    sub_meta = [m for m in alive_meta if keep(m) and m["name"] in proxy_by_name]
-    sub_proxies = [proxy_by_name[m["name"]] for m in sub_meta]
-    if not sub_proxies:
-        cfg = {
-            "mixed-port": 7890,
-            "allow-lan": False,
-            "bind-address": "127.0.0.1",
-            "mode": "rule",
-            "log-level": "warning",
-            "ipv6": False,
-            "proxies": [],
-            "proxy-groups": [{"name": "PROXY", "type": "select", "proxies": ["DIRECT"]}],
-            "rules": ["MATCH,DIRECT"],
-        }
-        header = (
-            f"# {title}\n"
-            f"# 生成时间: {generated_at}\n"
-            "# 当前没有符合条件的节点（0 个）；这是合法的空配置，客户端更新后会拿到最新名单。\n"
-        )
-        dest.write_text(header + dump_yaml(cfg), encoding="utf-8")
-        return 0
-    write_subscription(sub_proxies, sub_meta, dest, generated_at, title=title)
-    return len(sub_proxies)
-
-
-def ai_unlock_ok(meta: dict) -> bool:
-    unlock = meta.get("unlock") or {}
-    if unlock:
-        chatgpt = unlock.get("chatgpt") or {}
-        return chatgpt.get("level") == "full" and "claude" in unlock and "gemini" in unlock
-    return {"chatgpt", "claude", "gemini"}.issubset(set(meta.get("svc") or []))
-
-
-def media_unlock_ok(meta: dict) -> bool:
-    unlock = meta.get("unlock") or {}
-    if unlock:
-        netflix = unlock.get("netflix") or {}
-        disney = unlock.get("disney") or {}
-        return (
-            netflix.get("level") == "full"
-            and disney.get("level") == "full"
-            and "youtube" in unlock
-            and "tiktok" in unlock
-        )
-    return {"youtube", "netflix", "disney", "tiktok"}.issubset(set(meta.get("svc") or []))
-
-
-ASIA_REGION_CODES = {"HK", "TW", "JP", "KR", "SG", "MO"}
-
-
-def asia_ok(meta: dict) -> bool:
-    return str(meta.get("region_code") or "").upper() in ASIA_REGION_CODES
-
-
-def fast_ok(meta: dict) -> bool:
-    return isinstance(meta.get("speed_kbps"), (int, float)) and int(meta["speed_kbps"]) >= 1500
-
-
-def asia_fast_ok(meta: dict) -> bool:
-    return asia_ok(meta) and fast_ok(meta)
-
-
-def write_proxies_json(alive_proxies: list[dict], dest: Path, generated_at: str) -> None:
-    """Raw Clash proxy dicts keyed by the display names; the page's custom-subscription builder fetches this on demand."""
-    payload = {"version": VERSION, "generated_at": generated_at, "proxies": alive_proxies}
-    dest.write_text(json.dumps(payload, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
-
-
 def build_snapshot(
     source_infos: list[dict],
     total_collected: int,
@@ -2780,6 +1993,7 @@ def build_snapshot(
     generated_at: str,
     history: list[dict],
     quality: dict,
+    outputs: dict | None = None,
 ) -> dict:
     try:
         gen_dt = datetime.fromisoformat(generated_at)
@@ -2798,6 +2012,7 @@ def build_snapshot(
         "alive": len(alive_meta),
         "stable": sum(1 for n in alive_meta if int(n.get("streak") or 1) >= 2),
         "quality": quality,
+        "outputs": outputs or {"schema": 1, "total": len(alive_meta), "formats": {}},
         "history": history,
         "nodes": alive_meta,
     }
@@ -2997,64 +2212,6 @@ def main() -> int:
         "new": new_count, "dropped": dropped_count,
     })
 
-    lite_n = min(LITE_COUNT, len(alive_proxies))
-    write_subscription(alive_proxies, alive_meta, site / "clash.yaml", generated_at)
-    write_subscription(
-        alive_proxies[:lite_n], alive_meta[:lite_n], site / "clash-lite.yaml", generated_at,
-        title=f"NodePulse 轻量订阅（延迟最低的前 {lite_n} 个）",
-    )
-    stable_n = write_subset_subscription(
-        alive_proxies, alive_meta, site / "clash-stable.yaml", generated_at,
-        title="NodePulse 稳定优先订阅（连续存活 ≥ 2 轮）",
-        keep=lambda m: int(m.get("streak") or 1) >= 2,
-    )
-    pure_n = write_subset_subscription(
-        alive_proxies, alive_meta, site / "clash-pure.yaml", generated_at,
-        title="NodePulse 纯净优先订阅（纯净度 B 级及以上，≥ 60 分）",
-        keep=lambda m: m.get("purity") is not None and int(m.get("purity") or 0) >= 60,
-    )
-    ai_n = write_subset_subscription(
-        alive_proxies, alive_meta, site / "clash-ai.yaml", generated_at,
-        title="NodePulse AI 全通订阅（ChatGPT 全解锁 + Claude + Gemini 可用）",
-        keep=ai_unlock_ok,
-    )
-    media_n = write_subset_subscription(
-        alive_proxies, alive_meta, site / "clash-media.yaml", generated_at,
-        title="NodePulse 流媒体全通订阅（Netflix + Disney+ 全解锁 + YouTube + TikTok 可用）",
-        keep=media_unlock_ok,
-    )
-    asia_n = write_subset_subscription(
-        alive_proxies, alive_meta, site / "clash-asia.yaml", generated_at,
-        title="NodePulse 亚洲订阅（香港 / 台湾 / 日本 / 韩国 / 新加坡 / 澳门）",
-        keep=asia_ok,
-    )
-    fast_n = write_subset_subscription(
-        alive_proxies, alive_meta, site / "clash-fast.yaml", generated_at,
-        title="NodePulse 高速订阅（下载测速 ≥ 1.5 MB/s）",
-        keep=fast_ok,
-    )
-    asia_fast_n = write_subset_subscription(
-        alive_proxies, alive_meta, site / "clash-asia-fast.yaml", generated_at,
-        title="NodePulse 亚洲高速订阅（亚洲节点且下载测速 ≥ 1.5 MB/s）",
-        keep=asia_fast_ok,
-    )
-    v2ray_n = write_v2ray_subscription(alive_proxies, site / "v2ray.txt")
-    shutil.copyfile(site / "v2ray.txt", site / "shadowrocket.txt")
-    extra_outputs: dict[str, int] = {}
-    for target, filename in (
-        ("surge", "surge.conf"),
-        ("surfboard", "surfboard.conf"),
-        ("quantumultx", "quantumultx.conf"),
-        ("loon", "loon.conf"),
-        ("shadowrocket", "shadowrocket.conf"),
-        ("stash", "stash.yaml"),
-        ("egern", "egern.yaml"),
-        ("xray", "xray.json"),
-        ("uri", "uri.txt"),
-    ):
-        kept, skipped = write_submorph_subscription(alive_proxies, alive_meta, site / filename, target)
-        extra_outputs[filename] = kept
-        print(f"{filename}: kept={kept} skipped={skipped} ({target})")
     prev_proxies: list[dict] = []
     proxies_path = site / "proxies.json"
     if proxies_path.exists():
@@ -3064,32 +2221,41 @@ def main() -> int:
                 prev_proxies = [x for x in prev_payload["proxies"] if isinstance(x, dict)]
         except Exception:
             prev_proxies = []
+
+    outputs = write_all_outputs(site, alive_proxies, alive_meta, generated_at, lite_count=LITE_COUNT)
+    fmt = outputs["formats"]
     pool_kept = update_revival_pool(
         site, old_snapshot, prev_proxies, alive_proxies, alive_meta, generated_at,
         keep_rounds=args.revival_keep_rounds,
     )
     print(f"revival pool history: kept {pool_kept} failed/offline candidates for up to {args.revival_keep_rounds} rounds")
-    write_proxies_json(alive_proxies, site / "proxies.json", generated_at)
-    sb_n, sb_skip, sb_regions = write_singbox_config(alive_proxies, alive_meta, site / "singbox.json")
     snapshot = build_snapshot(
         source_infos, len(proxies), alive_meta, generated_at,
-        history=history, quality=quality,
+        history=history, quality=quality, outputs=outputs,
     )
     data_path.write_text(json.dumps(snapshot, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     index = site / "index.html"
     if index.exists() and not inject_snapshot(index, snapshot):
         print("error: snapshot marker not found in site/index.html; refusing to publish stale HTML", file=sys.stderr)
         return 1
+    ok, errors, checked_counts = validate_site(site)
+    counts_text = " ".join(f"{name}={n}" for name, n in checked_counts.items() if name in (
+        "clash.yaml", "clash-lite.yaml", "clash-stable.yaml", "clash-pure.yaml", "clash-ai.yaml",
+        "clash-media.yaml", "clash-asia.yaml", "clash-fast.yaml", "clash-asia-fast.yaml",
+        "v2ray.txt", "shadowrocket.txt", "surge.conf", "surfboard.conf", "quantumultx.conf",
+        "loon.conf", "shadowrocket.conf", "stash.yaml", "egern.yaml", "xray.json", "uri.txt",
+        "singbox.json", "proxies.json",
+    ))
+    if not ok:
+        for err in errors:
+            print(f"selfcheck: {err}", file=sys.stderr)
+        print("selfcheck: FAILED — refusing to publish invalid artifacts", file=sys.stderr)
+        return 1
+    print(f"selfcheck: OK {len(checked_counts)}/{len(checked_counts)} outputs | {counts_text}")
     print(
-        f"wrote {site / 'data.json'}, {site / 'clash.yaml'}, {site / 'clash-lite.yaml'}, "
-        f"clash-stable.yaml ({stable_n}), clash-pure.yaml ({pure_n}), clash-ai.yaml ({ai_n}), clash-media.yaml ({media_n}), "
-        f"clash-asia.yaml ({asia_n}), clash-fast.yaml ({fast_n}), clash-asia-fast.yaml ({asia_fast_n}), "
-        f"v2ray.txt ({v2ray_n}), shadowrocket.txt ({v2ray_n}), "
-        f"extra formats: surge={extra_outputs.get('surge.conf')} surfboard={extra_outputs.get('surfboard.conf')} "
-        f"qx={extra_outputs.get('quantumultx.conf')} loon={extra_outputs.get('loon.conf')} "
-        f"shadowrocket={extra_outputs.get('shadowrocket.conf')} stash={extra_outputs.get('stash.yaml')} "
-        f"egern={extra_outputs.get('egern.yaml')} xray={extra_outputs.get('xray.json')} uri={extra_outputs.get('uri.txt')}, "
-        f"singbox.json ({sb_n} nodes / {sb_regions} regions / skipped {sb_skip}) and proxies.json (stable={stable})"
+        f"wrote {site / 'data.json'} (version={VERSION}, alive={len(alive_meta)}, stable={stable}, "
+        f"clash-lite={fmt['clash-lite.yaml']['count']}, stable-sub={fmt['clash-stable.yaml']['count']}, "
+        f"format counts recorded in data.json outputs)"
     )
     return 0
 
