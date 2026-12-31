@@ -1,4 +1,4 @@
-# clash-verge-rev/clash-verge-rev 审计（初步）
+# clash-verge-rev/clash-verge-rev 审计
 
 - Commit：`7513f34`，许可证 GPL-3.0
 - 定位：Rust + Tauri 2 桌面客户端，内置 Mihomo 内核。

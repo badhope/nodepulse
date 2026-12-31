@@ -1,4 +1,4 @@
-# 2dust/v2rayN 审计（初步）
+# 2dust/v2rayN 审计
 
 - Commit：`565b03d`，许可证 GPL-3.0
 - 定位：Windows / Linux / macOS 多协议桌面客户端，支持 Xray、sing-box 等内核。

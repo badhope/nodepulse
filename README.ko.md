@@ -71,6 +71,7 @@
 | 구독과 내보내기 | `clash.yaml`, `clash-lite.yaml`, `clash-stable.yaml`, `clash-pure.yaml`, `clash-ai.yaml`, `clash-media.yaml`, `clash-asia.yaml`, `clash-fast.yaml`, `clash-asia-fast.yaml`, `v2ray.txt`, `shadowrocket.txt`, `surge.conf`, `surfboard.conf`, `quantumultx.conf`, `loon.conf`, `shadowrocket.conf`, `stash.yaml`, `egern.yaml`, `xray.json`, `uri.txt`, `singbox.json`, `proxies.json`. 사용자 지정 구독에서 지역·프로토콜·연속 생존·순도·플랫폼 잠금해제·이름 포함/제외 키워드·개수를 선택해 Clash / Mihomo 또는 sing-box JSON 생성. |
 | 웹 화면 | 개요, 노드, 지역, 점검, 구독, IP 점검, Android, FAQ 8개 화면. 다중 선택·플랫폼 잠금해제·속도 필터, 용도 프리셋(AI 전체 / 스트리밍 / 소셜 / 고순도 / 안정 / 저지연 / 고속 / 신규), 노드 상세 창(속도·잠금해제 상세), 24시간 생존 막대, 공유 가능한 필터 hash. |
 | 자동 탐색 | GitHub 저장소·코드 검색과 비 GitHub 사이트, Bing 검색, 외부 링크를 수집. 후보는 같은 파서와 Mihomo 샘플 실측을 통과해야 등록되며, 갱신이 멈췄거나 깨진 자동 게시글 소스는 자동 삭제. |
+| 로컬 속도 재측정과 소스 상태 | IP 점검에 브라우저 기반 로컬 네트워크 재측정 추가(3회 지연·지터, 1.5MB 다운로드, 512KB 업로드, Cloudflare 공개 엔드포인트 직접 호출, 수집기 평균과 비교 및 결과 복사). 푸터 소스 상태는 정상/웹 소스 수와 이전 대비 신규 실패·복구·지속 실패를 표시. 모바일 노드·비교·QR 대화상자는 하단 시트로 전환. |
 | Android | 독립 WebView 클라이언트 v0.14.0: Clash 원탭 실행, Android 공유 시트, 사용자 설정 저장, 오프라인 재시도, 셸 업데이트 안내. v0.11.0부터 고정 서명이라 덮어쓰기 설치가 됩니다. |
 
 ## 데이터 흐름

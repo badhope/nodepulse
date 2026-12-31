@@ -233,3 +233,173 @@ async function runIpCheck() {
     status.textContent = "检测失败：" + (e.message || "请稍后重试");
   } finally { if (seq === ipRunSeq) { btn.disabled = false; btn.textContent = "重新检测出口 IP"; } }
 }
+
+/* ===== 本机网络复测（浏览器直连 Cloudflare 公开测速端点，与采集机同口径） ===== */
+let speedState = null, speedRunSeq = 0;
+const SPEED_DOWN_URL = "https://speed.cloudflare.com/__down?bytes=";
+const SPEED_UP_URL = "https://speed.cloudflare.com/__up";
+const SPEED_DOWN_BYTES = 1572864; // 1.5 MB，与采集机 measure_download 同口径
+const SPEED_UP_BYTES = 524288;     // 512 KB，与采集机 measure_upload 同口径
+function speedMbps(kbps) { return Number(kbps || 0) * 8 / 1024; }
+function fmtMbps(kbps) {
+  const m = speedMbps(kbps);
+  return (m >= 100 ? m.toFixed(0) : m.toFixed(1)) + " Mbps";
+}
+async function measureSpeedLatency(samples = 3) {
+  const out = [];
+  let lastErr = null;
+  for (let i = 0; i < samples; i++) {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 5000);
+    const url = `${SPEED_DOWN_URL}0&t=${Date.now()}-${i}-${Math.random().toString(36).slice(2)}`;
+    try {
+      const t0 = performance.now();
+      const r = await fetch(url, { cache: "no-store", signal: ctrl.signal, headers: { "Accept": "*/*" } });
+      const ms = performance.now() - t0;
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      try { await r.arrayBuffer(); } catch (_) {}
+      out.push(ms);
+    } catch (e) { lastErr = e; } finally { clearTimeout(timer); }
+    if (i < samples - 1) await new Promise(resolve => setTimeout(resolve, 120));
+  }
+  if (!out.length) throw new Error("延迟测试失败：" + ((lastErr && lastErr.message) || "网络不可达"));
+  out.sort((a, b) => a - b);
+  return {
+    latencyMs: Math.round(out[Math.floor(out.length / 2)]),
+    jitterMs: Math.round(Math.max(...out) - Math.min(...out)),
+    samples: out.map(x => Math.round(x)),
+  };
+}
+async function measureSpeedDownload() {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 12000);
+  const url = `${SPEED_DOWN_URL}${SPEED_DOWN_BYTES}&t=${Date.now()}-${Math.random().toString(36).slice(2)}`;
+  let total = 0, colo = "", err = null;
+  const t0 = performance.now();
+  try {
+    const r = await fetch(url, { cache: "no-store", signal: ctrl.signal, headers: { "Accept": "*/*" } });
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    colo = r.headers.get("cf-meta-colo") || "";
+    if (!r.body || typeof r.body.getReader !== "function") {
+      total = (await r.arrayBuffer()).byteLength;
+    } else {
+      const reader = r.body.getReader();
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        total += value ? value.byteLength : 0;
+      }
+    }
+  } catch (e) { err = e; } finally { clearTimeout(timer); }
+  const secs = Math.max((performance.now() - t0) / 1000, 0.05);
+  if (total < 65536) throw new Error("下载测速失败：" + ((err && err.message) || "收到的数据不足 64 KB"));
+  return { downloadKbps: Math.round(total / secs / 1024), downloadBytes: total, downloadMs: Math.round(secs * 1000), colo };
+}
+async function measureSpeedUpload() {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 12000);
+  const payload = new Uint8Array(SPEED_UP_BYTES);
+  const t0 = performance.now();
+  try {
+    const r = await fetch(SPEED_UP_URL, {
+      method: "POST", body: payload, cache: "no-store", signal: ctrl.signal,
+      headers: { "Content-Type": "application/octet-stream", "Accept": "*/*" },
+    });
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    try { await r.arrayBuffer(); } catch (_) {}
+  } catch (e) {
+    throw new Error("上传测速失败：" + (e.name === "AbortError" ? "超时" : (e.message || "网络不可达")));
+  } finally { clearTimeout(timer); }
+  const secs = Math.max((performance.now() - t0) / 1000, 0.05);
+  return { uploadKbps: Math.round(SPEED_UP_BYTES / secs / 1024), uploadBytes: SPEED_UP_BYTES, uploadMs: Math.round(secs * 1000) };
+}
+function speedVerdictInfo() {
+  if (!speedState) return { cls: "", text: "" };
+  const q = (data.quality && typeof data.quality === "object") ? data.quality : {};
+  const avgDown = Number(q.avg_speed_kbps), avgUp = Number(q.avg_upload_kbps);
+  if (!(avgDown > 0)) return { cls: "", text: "当前快照没有节点平均测速基线，仅展示本机复测结果；可到节点页查看各节点实测速度。" };
+  const ratio = speedState.downloadKbps / avgDown;
+  const cls = ratio >= 1.25 ? "ok" : (ratio <= 0.8 ? "warn" : "");
+  const cmp = ratio >= 1.25 ? "高于" : (ratio <= 0.8 ? "低于" : "接近");
+  let text = `本机下载 ${fmtMbps(speedState.downloadKbps)}（${fmtSpeed(speedState.downloadKbps)}），是本站采集机节点单连接均速 ${fmtSpeed(avgDown)}（${Number(q.speed_checked) || 0} 个节点）的 ${ratio.toFixed(1)} 倍，${cmp}采集机基线。`;
+  if (avgUp > 0 && speedState.uploadKbps > 0) {
+    const r2 = speedState.uploadKbps / avgUp;
+    const c2 = r2 >= 1.25 ? "高于" : (r2 <= 0.8 ? "低于" : "接近");
+    text += ` 本机上传 ${fmtMbps(speedState.uploadKbps)}（${fmtSpeed(speedState.uploadKbps)}），${c2}采集机均值 ${fmtSpeed(avgUp)}。`;
+  }
+  text += " 两边测速点和路由不同，只作量级参考；开启代理时测到的是代理链路速度。";
+  return { cls, text };
+}
+function speedShareText() {
+  if (!speedState) return "";
+  const r = speedState;
+  const v = speedVerdictInfo();
+  return [
+    "NodePulse 本机网络复测",
+    `下载：${fmtMbps(r.downloadKbps)}（${fmtSpeed(r.downloadKbps)}，1.5MB 单连接）`,
+    `上传：${fmtMbps(r.uploadKbps)}（${fmtSpeed(r.uploadKbps)}，512KB POST）`,
+    `延迟：${r.latencyMs} ms · 抖动 ${r.jitterMs} ms（3 次小请求）`,
+    `测速点：Cloudflare${r.colo ? " " + r.colo : ""}（speed.cloudflare.com）`,
+    `对比：${v.text}`,
+    `时间：${r.when instanceof Date ? r.when.toLocaleString("zh-CN", { hour12: false }) : "—"}`,
+  ].join("\n");
+}
+function renderSpeedResult() {
+  const r = speedState;
+  const result = el("ip-speed-result"), empty = el("ip-speed-empty"), verdict = el("ip-speed-verdict"), cardsBox = el("ip-speed-cards");
+  if (!result || !empty || !verdict || !cardsBox) return;
+  if (!r) { result.hidden = true; empty.hidden = false; verdict.hidden = true; return; }
+  result.hidden = false; empty.hidden = true;
+  const cards = [
+    ["下载速度", fmtMbps(r.downloadKbps), `${fmtSpeed(r.downloadKbps)} · 1.5MB 单连接`],
+    ["上传速度", fmtMbps(r.uploadKbps), `${fmtSpeed(r.uploadKbps)} · 512KB POST`],
+    ["延迟 / 抖动", `${r.latencyMs} ms`, `抖动 ${r.jitterMs} ms · 3 次小请求`],
+    ["测速节点", r.colo ? `Cloudflare ${r.colo}` : "Cloudflare", "speed.cloudflare.com 直连"],
+  ];
+  cardsBox.innerHTML = "";
+  cards.forEach(([k, v, sub]) => {
+    const c = document.createElement("div"); c.className = "ip-card";
+    const kk = document.createElement("div"); kk.className = "ip-k"; kk.textContent = k;
+    const vv = document.createElement("div"); vv.className = "ip-v"; vv.textContent = v || "—";
+    const ss = document.createElement("div"); ss.className = "ip-sub"; ss.textContent = sub || "";
+    c.append(kk, vv, ss); cardsBox.appendChild(c);
+  });
+  const v = speedVerdictInfo();
+  verdict.hidden = false;
+  verdict.className = "ip-verdict" + (v.cls ? " " + v.cls : "");
+  verdict.textContent = v.text;
+}
+async function runNetworkSpeedTest() {
+  const btn = el("ip-speed-run"), status = el("ip-speed-status"), copyBtn = el("ip-speed-copy");
+  if (!btn || btn.disabled) return;
+  const seq = ++speedRunSeq;
+  btn.disabled = true; btn.textContent = "正在复测…";
+  if (copyBtn) copyBtn.hidden = true;
+  if (status) status.textContent = "正在测延迟（3 次小请求）…";
+  try {
+    const lat = await measureSpeedLatency(3);
+    if (seq !== speedRunSeq) return;
+    if (status) status.textContent = "正在测下载（1.5MB，单连接）…";
+    const down = await measureSpeedDownload();
+    if (seq !== speedRunSeq) return;
+    if (status) status.textContent = "正在测上传（512KB，单连接）…";
+    const up = await measureSpeedUpload();
+    if (seq !== speedRunSeq) return;
+    speedState = { ...lat, ...down, uploadKbps: up.uploadKbps, uploadBytes: up.uploadBytes, uploadMs: up.uploadMs, when: new Date() };
+    renderSpeedResult();
+    if (status) status.textContent = `复测完成 · ${new Date().toLocaleTimeString("zh-CN", { hour12: false })} · 下方已和本站采集机均值对照`;
+    if (copyBtn) copyBtn.hidden = false;
+  } catch (e) {
+    if (seq !== speedRunSeq) return;
+    speedState = null;
+    renderSpeedResult();
+    const empty = el("ip-speed-empty");
+    if (empty) {
+      empty.hidden = false;
+      empty.textContent = "复测失败：可能被浏览器扩展、当前网络或代理拦截，或者网络太慢。可以关闭代理后再试一次。";
+    }
+    if (status) status.textContent = "复测失败：" + (e.message || "请稍后重试");
+  } finally {
+    if (seq === speedRunSeq) { btn.disabled = false; btn.textContent = "重新测本机网络"; }
+  }
+}

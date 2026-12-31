@@ -800,6 +800,10 @@
         <summary>「IP 自检」测什么？准吗？</summary>
         <p>它由你的浏览器直接请求 ipwho.is（失败时换 ipapi.is），显示当前出口 IP、国家地区、城市、ISP/ASN、机房或住宅类型，并尝试用 WebRTC 看有没有暴露另一个出口 IP。本站不中转也不保存结果；可以选一个页面里的节点做对照，判断代理是否生效、地区是否一致。第三方接口本身有误差和频率限制，结果仅供参考，不代表完整黑产/欺诈分。</p>
       </details>
+      <details class="faq">
+        <summary>「本机网络复测」和节点测速有什么区别？</summary>
+        <p>节点测速是采集机通过每个节点下载 1.5MB 文件，衡量的是「海外采集机 ↔ 节点 ↔ Cloudflare」；本机复测是你在当前浏览器里直接请求 Cloudflare 测速端点，衡量的是「你的网络（或当前代理链路）↔ 就近 Cloudflare 边缘」。页面会把你的下载 / 上传速度和本站节点的平均值换算倍数并给出「高于 / 接近 / 低于」提示，但两边测速点和路由不同，只适合判断量级，不能当作严格排名；开启代理时测到的是代理链路速度，关闭代理才接近宽带本身速度。</p>
+      </details>
       <details>
         <summary>怎么同时筛选多个地区/协议？定制订阅能导出什么格式？</summary>
         <p>节点页的地区与协议筛选都是多选菜单，此外还能按平台解锁（如只看已解锁 ChatGPT 的节点）和下载速度筛选；当前筛选会写进地址栏 hash，复制链接即可分享同一组条件。订阅页的「定制订阅」支持地区、协议、连存、纯净度、平台解锁、名称包含/排除关键词（可切正则表达式）、7 种排序方式、重命名模板（<code>{name}</code> <code>{flag}</code> <code>{region}</code> <code>{code}</code> <code>{index}</code> <code>{delay}</code> <code>{est}</code> <code>{speed}</code> <code>{upload}</code> <code>{type}</code> <code>{purity}</code> <code>{grade}</code>）与数量筛选，并导出 Clash / Mihomo YAML 或 sing-box JSON。固定订阅除了 Clash 系列（含 stable / pure / ai / media / asia / fast / asia-fast），还提供 <code>v2ray.txt</code>、<code>shadowrocket.txt</code>、<code>singbox.json</code>、<code>clash-ai.yaml</code>、<code>clash-media.yaml</code>，以及由内置 submorph 引擎转换的 <code>surge.conf</code>、<code>surfboard.conf</code>、<code>quantumultx.conf</code>、<code>loon.conf</code>、<code>shadowrocket.conf</code>、<code>stash.yaml</code>、<code>egern.yaml</code>、<code>xray.json</code>、<code>uri.txt</code>；不支持的协议会自动跳过。所有转换都在本地或仓库内完成，不经过第三方转换服务。</p>
@@ -827,6 +831,10 @@
       <details>
         <summary>什么是「历史召回」节点？</summary>
         <p>每轮采集在正常源探测完成后，会把上一轮存活但本轮源没再给出的节点（最多 80 个，优先连续存活久、纯净度和速度高的）从上一轮快照中取出，重新走 3 次严格延迟、平台解锁、测速、SSH 22 与 DNS 区域体检；仍存活才会保留并在卡片和弹窗标注「历史召回」，死掉的节点会在严格延迟阶段淘汰。它不会伪造新节点，只是给上游源临时抖动时的一个兜底。</p>
+      </details>
+      <details class="faq">
+        <summary>页脚「源健康」里的新增失败 / 恢复是什么意思？</summary>
+        <p>每轮采集都会和上一轮快照里的每个源逐项对比：上一轮正常、这一轮失败的算「新增失败」；上一轮失败、这一轮恢复的算「恢复」；连续失败的是「持续失败」。摘要会同时显示正常源总数、网页源健康和失败源名称，鼠标悬停（或手机点按）失败源标签可看到错误原因。源健康只是采集状态提示，单次失败不会阻断其他源与整轮刷新。</p>
       </details>
       <details>
         <summary>安卓客户端是什么？怎么更新？</summary>
@@ -875,6 +883,21 @@
         <div class="ip-verdict" id="ip-verdict" hidden></div>
         <div class="ip-leak" id="ip-leak"></div>
         <div class="ip-note">检测由浏览器直接请求 ipwho.is（失败时改请求 ipapi.is），可能受接口限流、CDN 分流或代理 DNS 影响；WebRTC 检测使用公共 STUN 服务器，部分网络或浏览器会直接屏蔽。本站不代查、不记录你的 IP。</div>
+      </div>
+    </div>
+
+    <div class="panel ip-panel speed-panel">
+      <div class="panel-head"><span class="panel-title">本机网络复测</span><span class="panel-meta">在你的浏览器里测下载 / 上传 / 延迟，只和本站采集机均值做量级对照</span></div>
+      <div class="ip-actions">
+        <button class="btn btn-primary" id="ip-speed-run" type="button">测本机网络</button>
+        <button class="btn btn-plain" id="ip-speed-copy" type="button" hidden>复制复测结果</button>
+        <span class="panel-meta" id="ip-speed-status">点一下开始：3 次小请求测延迟与抖动，再测 1.5MB 下载和 512KB 上传</span>
+      </div>
+      <div class="ip-empty" id="ip-speed-empty">还没有复测结果。测试由浏览器直接请求 Cloudflare 公开测速端点（不经过本站服务器），结果只留在当前页面，刷新即清除。</div>
+      <div class="speed-result" id="ip-speed-result" hidden>
+        <div class="ip-cards" id="ip-speed-cards"></div>
+        <div class="ip-verdict" id="ip-speed-verdict" hidden></div>
+        <div class="ip-note">口径与采集机体检一致：单连接 1.5MB 下载、512KB 上传、3 次小请求延迟；抖动取 3 次最大值与最小值之差。你的测速点是就近 Cloudflare 边缘，采集机是海外节点链路，两者只能作量级参考；如果当前开了代理，测到的就是代理链路速度（不是宽带本身速度）。单个小样本可能受 Wi-Fi / 蜂窝波动影响，建议测 2–3 次。</div>
       </div>
     </div>
 
@@ -985,6 +1008,7 @@
     <div>
       <strong>数据从哪来</strong><br>
       所有节点均收集自公开订阅源（GitHub 仓库、非 GitHub 节点站与每日文章），经 Mihomo 延迟探测与体检后发布。它们不属于本站，也不保证长期可用。
+      <div class="source-health" id="source-health" hidden></div>
       <div class="sources" id="sources"></div>
     </div>
     <div class="footer-right">

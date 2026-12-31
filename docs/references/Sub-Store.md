@@ -19,7 +19,7 @@
 - 借助仓库内置的 submorph 0.1.2 引擎新增 Surge、Surfboard、Quantumult X、Loon、Shadowrocket、Stash、Egern、Xray JSON、URI 明文共 9 种输出格式，加上现有 Clash/Mihomo/sing-box/v2ray/JSON，输出覆盖超过原参考项目；
 - 订阅页新增「更多客户端格式」面板，固定地址 + 一键复制/下载。
 
-## 暂缓 / 不采用
+## 不采用边界
 
 - 运行时 JavaScript Filter/Operator、云端同步、分享站和脚本市场：NodePulse 无后端账户系统，且轻量优先；
 - 已落地：名称包含/排除支持正则模式、JS 过滤表达式（v0.18.0）；跨订阅云端组合/正则改名不引入（无账户静态站边界）；

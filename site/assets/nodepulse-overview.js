@@ -67,7 +67,7 @@ function renderFacts(q, total, alive, sources, history) {
     ["存活率", total ? `${(alive * 100 / total).toFixed(1)}%` : "—"],
     ["历史采样", `${history.length} 次`],
     ["已测出口", q.checked ? `${q.checked} 个（${q.graded || 0} 个有分）` : "—"],
-    ["源健康", `${sources.filter(s => s.ok).length} / ${sources.length} 正常${sources.some(s => !s.ok) ? `（${sources.filter(s => !s.ok).length} 个失败）` : ""}`],
+    ["源健康", (() => { const info = sourceHealthSummary(sources); let t = `${info.okN} / ${info.total} 正常`; if (info.failed.length) t += `（${info.failed.length} 个失败`; if (info.compared && info.newFailed.length) t += `，新增 ${info.newFailed.length}`; if (info.compared && info.recovered.length) t += `，恢复 ${info.recovered.length}`; if (info.failed.length) t += info.failed.length ? "）" : ""; if (info.compared && !info.failed.length && info.recovered.length) t += `，恢复 ${info.recovered.length}`; return t; })()],
     ["延迟口径", "海外采集机 · 3 次中位"],
     ["测速结果", q.speed_checked ? `下载 ${q.speed_checked} 个 · 均 ${fmtSpeed(q.avg_speed_kbps)} · 峰值 ${fmtSpeed(q.max_speed_kbps)}；上传 ${q.upload_checked || 0} 个${q.avg_upload_kbps != null ? ` · 均 ${fmtSpeed(q.avg_upload_kbps)}` : ""}` : "—"],
     ["SSH 22 / DNS", `SSH 22 可连 ${q.ssh22_ok || 0}/${q.ssh22_checked || 0} · DNS 已测 ${q.dns_checked || 0}（与出口不一致 ${q.dns_mismatch || 0}）`],

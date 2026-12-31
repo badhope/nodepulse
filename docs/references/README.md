@@ -17,10 +17,10 @@
 | `AirportR/fulltclash` | `7917069` | BSD-2-Clause | 已完成（v0.13.0） | [fulltclash.md](fulltclash.md) |
 | `sub-store-org/Sub-Store` | `ab7afad` | AGPL-3.0 | 已完成（v0.16.0） | [Sub-Store.md](Sub-Store.md) |
 | `realchendahuang/sub-store-cloudflare` | `3ca370f` | AGPL-3.0 | 已完成（v0.16.0） | [sub-store-cloudflare.md](sub-store-cloudflare.md) |
-| `lemonnova/free-clash-nodes` | `9b30aa6` | 无 LICENSE 文件 | 已完成（v0.13.0） | [free-clash-nodes.md](free-clash-nodes.md) |
-| `MetaCubeX/metacubexd` | `6239a89` | MIT | 已完成（v0.16.0） | [metacubexd.md](metacubexd.md) |
+| `lemonnova/free-clash-nodes` | `9b30aa6` | 无 LICENSE 文件 | 已完成（v0.13.0，v0.23.0 补本机复测/源健康） | [free-clash-nodes.md](free-clash-nodes.md) |
+| `MetaCubeX/metacubexd` | `6239a89` | MIT | 已完成（v0.16.0，v0.23.0 UI 收口） | [metacubexd.md](metacubexd.md) |
 | `MetaCubeX/ClashMetaForAndroid` | `1ab81ff` | GPL-3.0 | 已完成（v0.16.0） | [ClashMetaForAndroid.md](ClashMetaForAndroid.md) |
-| `concord-net/FlClash` | `3bd22c4` | GPL-3.0 | 已完成（v0.16.0） | [FlClash.md](FlClash.md) |
+| `concord-net/FlClash` | `3bd22c4` | GPL-3.0 | 已完成（v0.16.0，v0.23.0 移动端面板） | [FlClash.md](FlClash.md) |
 | `clash-verge-rev/clash-verge-rev` | `7513f34` | GPL-3.0 | 已完成（v0.16.0） | [clash-verge-rev.md](clash-verge-rev.md) |
 | `2dust/v2rayN` | `565b03d` | GPL-3.0 | 已完成（v0.16.0） | [v2rayN.md](v2rayN.md) |
 | `tindy2013/subconverter` | `a0d4eab` | GPL-3.0 | 已完成（v0.16.0） | [subconverter.md](subconverter.md) |

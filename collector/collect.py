@@ -348,7 +348,7 @@ def main() -> int:
     print(f"revival pool history: kept {pool_kept} failed/offline candidates for up to {args.revival_keep_rounds} rounds")
     snapshot = build_snapshot(
         source_infos, len(proxies), alive_meta, generated_at,
-        history=history, quality=quality, outputs=outputs,
+        history=history, quality=quality, outputs=outputs, old_snapshot=old_snapshot,
     )
     data_path.write_text(json.dumps(snapshot, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     index = site / "index.html"

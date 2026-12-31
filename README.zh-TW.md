@@ -70,6 +70,7 @@
 | 訂閱與匯出 | `clash.yaml`、`clash-lite.yaml`、`clash-stable.yaml`、`clash-pure.yaml`、`clash-ai.yaml`、`clash-media.yaml`、`clash-asia.yaml`、`clash-fast.yaml`、`clash-asia-fast.yaml`、`v2ray.txt`、`shadowrocket.txt`、`surge.conf`、`surfboard.conf`、`quantumultx.conf`、`loon.conf`、`shadowrocket.conf`、`stash.yaml`、`egern.yaml`、`xray.json`、`uri.txt`、`singbox.json`、`proxies.json`；頁面「自訂訂閱」可按地區、協定、連存、純淨度、平台解鎖、名稱包含/排除關鍵詞、6 種分流規則範本與數量匯出 12 種用戶端格式（含 Clash / Mihomo、sing-box JSON、v2ray / Shadowrocket Base64 分享連結），URI 與 Base64 輸出保持純連結／純 Base64。 |
 | 頁面 | 8 個視圖：總覽、節點、地區、體檢、訂閱、IP 自檢、安卓端、問答；多選篩選、情境預設（AI 助手 / 看串流 / 社群 / 高純淨 / 穩定 / 低延遲 / 本輪新增）、節點彈窗、24 小時存活條、可分享篩選 hash。 |
 | 自動發現 | GitHub 倉庫 / 程式碼搜尋 + 非 GitHub 站點、Bing 搜尋與外鏈；候選來源要經過同一套解析與 Mihomo 抽樣實測，存活率達標才入庫；停更或失效的自動網頁源會自動清掉。 |
+| 本機複測與來源健康 | IP 自檢新增瀏覽器端本機網路複測（3 次延遲/抖動、1.5MB 下載、512KB 上傳，對照本站節點均速並可複製）；頁尾來源健康顯示正常/網頁來源統計與上一輪新增失敗/恢復/持續失敗對比；行動端節點、對比與 QR 彈窗改為底部面板。 |
 | 安卓端 | 獨立 WebView 用戶端 v0.14.0：一鍵喚起 Clash、系統分享訂閱、儲存自訂設定、離線重試與殼版本更新提示；v0.11.0 起使用固定發布簽章，可直接覆蓋升級。 |
 
 ## 資料流

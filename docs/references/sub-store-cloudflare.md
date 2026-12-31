@@ -20,7 +20,7 @@
 - 继续沿用并扩大 Cloudflare 边缘缓存（HTML + 公共 JSON/YAML/conf/txt 60s 缓存），新增格式同样走边缘缓存；
 - 结构上保持无 D1、无登录、无后台管理的静态站 + 单一 Worker 调度器，避免引入订阅数据持久化面。
 
-## 不采用 / 暂缓
+## 不采用边界
 
 - D1 数据库、管理页面、Token 授权下载、回收站、备份恢复、脚本插件系统：需要账户和服务端状态，与 NodePulse 定位冲突；
 - Cloudflare Workers Cache API 自建缓存层：现有 Cache Rule 已实现边缘缓存，无需增加 Worker 代理；

@@ -299,6 +299,15 @@
   .sources { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 10px; }
   .source { border: 1px solid var(--line); border-radius: 999px; padding: 3px 9px; font-size: 11px; background: rgba(255,255,255,.25); }
   .source.bad { color: #9d4b30; border-color: rgba(196, 90, 56, .35); }
+  .source.new-bad { background: rgba(196, 90, 56, .10); border-color: rgba(196, 90, 56, .55); font-weight: 700; }
+  .source.persistent-bad { border-style: dashed; }
+  .source.recovered { color: #1c5a45; border-color: rgba(42, 107, 88, .35); background: rgba(42, 107, 88, .08); }
+  .source-health { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 10px; font-size: 11px; line-height: 1.6; }
+  .source-health .sh-pill { border-radius: 999px; padding: 3px 9px; border: 1px solid var(--line); background: rgba(255,255,255,.32); color: var(--ink-soft); }
+  .source-health .sh-pill.ok { color: #1c5a45; border-color: rgba(42, 107, 88, .3); background: rgba(42, 107, 88, .07); }
+  .source-health .sh-pill.warn { color: #8a3d24; border-color: rgba(196, 90, 56, .35); background: rgba(196, 90, 56, .08); }
+  .source-health .sh-pill.muted { color: var(--muted); }
+  .source-health .sh-failed-names { color: #8a3d24; overflow-wrap: anywhere; }
   .footer-right { text-align: right; }
 
   /* ===== 弹窗 / toast ===== */
@@ -535,6 +544,10 @@
   .ip-leak { margin-top: 8px; font-size: 12px; line-height: 1.75; color: var(--ink-soft); }
   .ip-note { margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--line); font-size: 11px; color: var(--muted); line-height: 1.8; }
   .ip-empty { font-size: 13px; color: var(--muted); line-height: 1.8; padding: 12px 0 2px; }
+  .speed-result { margin-top: 14px; border-top: 1px dashed var(--line); padding-top: 14px; }
+  .speed-result[hidden] { display: none !important; }
+  .ip-speed-empty[hidden] { display: none !important; }
+  .ip-card .ip-sub { font-size: 11px; color: var(--muted); margin-top: 4px; line-height: 1.55; overflow-wrap: anywhere; }
   .dot-list { margin: 0; padding-left: 19px; font-size: 13px; color: var(--ink-soft); line-height: 1.9; }
   .dot-list li + li { margin-top: 3px; }
   .android-tip { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; background: #e3efe9; border: 1px solid rgba(42, 107, 88, .24); color: var(--ink); border-radius: 14px; padding: 10px 14px; margin: 0 0 12px; font-size: 13px; line-height: 1.7; }
@@ -581,3 +594,20 @@
     .fmt-actions { width: 100%; }
     .fmt-actions .btn { flex: 1 1 auto; }
   }
+
+/* Mobile bottom-sheet dialogs (v0.23.0): keep long node/compare panels thumb-friendly. */
+@media (max-width: 620px) {
+  dialog.check-dialog {
+    width: 100%;
+    max-width: 100%;
+    margin: auto 0 0;
+    border-radius: 20px 20px 0 0;
+    border-left: 0;
+    border-right: 0;
+    border-bottom: 0;
+    max-height: 88vh;
+  }
+  dialog.check-dialog .dlg-head { border-radius: 18px 18px 0 0; }
+  dialog.check-dialog .dlg-body { max-height: calc(88vh - 64px - env(safe-area-inset-bottom)); padding-bottom: calc(20px + env(safe-area-inset-bottom)); }
+  dialog.check-dialog::backdrop { background: rgba(15, 31, 26, .58); }
+}

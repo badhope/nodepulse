@@ -189,6 +189,11 @@ el("qr-close").addEventListener("click", () => el("qr-dialog").close());
 el("qr-dialog").addEventListener("click", e => { if (e.target === el("qr-dialog")) el("qr-dialog").close(); });
 el("ip-run").addEventListener("click", runIpCheck);
 el("ip-compare").addEventListener("change", () => { if (ipState) renderIpResult(); });
+el("ip-speed-run").addEventListener("click", runNetworkSpeedTest);
+el("ip-speed-copy").addEventListener("click", () => {
+  if (!speedState) { showToast("先测一次本机网络"); return; }
+  copyText(speedShareText(), "复测结果已复制", "复制失败，请手动复制");
+});
 el("fmt-copy-stable").addEventListener("click", () => copyText(STABLE_URL, "稳定优先订阅地址已复制", "稳定优先：" + STABLE_URL));
 el("fmt-copy-pure").addEventListener("click", () => copyText(PURE_URL, "纯净优先订阅地址已复制", "纯净优先：" + PURE_URL));
 el("fmt-copy-ai").addEventListener("click", () => copyText(AI_URL, "AI 全通订阅地址已复制", "AI 全通：" + AI_URL));

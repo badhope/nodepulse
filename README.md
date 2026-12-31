@@ -77,6 +77,7 @@
 | 自定义过滤脚本 | 定制订阅可选 JS 过滤表达式（节点对象 `n`，返回真值保留），例如 `n.region_code === "US" && n.delay_ms <= 200`；浏览器本地执行，默认留空不启用，语法/运行错误直接提示。 |
 | 可选刷新 Webhook | GitHub Actions Secrets 配 `REFRESH_WEBHOOK_URL` 后，每轮刷新提交同步完推送摘要，支持通用 JSON / 飞书 / Discord；不配置零影响、发送失败不阻断刷新。 |
 | 生成后自检 | 每轮发布前运行 `collector/selfcheck.py`：校验全部 22 个固定产物的 JSON/YAML 可解析、策略组与规则完整、真实节点/链接数量与 `data.json` 元数据一致、页面内嵌快照与 `data.json` 一致；异常直接阻断提交与部署。订阅页展示的是每轮实际 kept 数量，不再按协议类型估算。 |
+| 本机复测与源健康 | 「IP 自检」新增浏览器端本机网络复测：直连 Cloudflare 公开端点测 3 次延迟/抖动、1.5MB 单连接下载、512KB 上传，自动换算与本站采集机节点均速的倍数并给出高于/接近/低于对照，支持复制结果；页脚「源健康」显示正常源/网页源统计，并与上一轮逐源对比新增失败/恢复/持续失败，失败源可悬停看错误原因；移动端节点/对比/二维码弹窗改为底部面板（安全区适配）。 |
 | 安卓端 | 独立 WebView 客户端 v0.14.0：一键唤起 Clash、系统分享订阅、保存定制配置、离线重试与壳版本更新提示；v0.11.0 起使用固定发布签名，可直接覆盖升级。 |
 
 完整能力覆盖矩阵与自主执行队列见 [docs/REFERENCES-PARITY.md](docs/REFERENCES-PARITY.md)、[docs/PARITY-MASTER-PLAN.md](docs/PARITY-MASTER-PLAN.md)。

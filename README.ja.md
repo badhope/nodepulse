@@ -71,6 +71,7 @@
 | 購読と出力 | `clash.yaml`、`clash-lite.yaml`、`clash-stable.yaml`、`clash-pure.yaml`、`clash-ai.yaml`、`clash-media.yaml`、`clash-asia.yaml`、`clash-fast.yaml`、`clash-asia-fast.yaml`、`v2ray.txt`、`shadowrocket.txt`、`surge.conf`、`surfboard.conf`、`quantumultx.conf`、`loon.conf`、`shadowrocket.conf`、`stash.yaml`、`egern.yaml`、`xray.json`、`uri.txt`、`singbox.json`、`proxies.json`。ページ内の「カスタム購読」は地域・プロトコル・連続生存・純度・名前条件・6 種類のルールプリセット・件数を指定し、Clash / Mihomo、sing-box JSON を含む 12 種類のクライアント形式にブラウザー内で出力できます。 |
 | Web 画面 | 概要・ノード・地域・チェック・購読・IP チェック・Android・FAQ の 8 ビュー。複数選択フィルター、用途別プリセット（AI アシスタント / 動画配信 / SNS / 高純度 / 安定 / 低遅延 / 新規）、ノード詳細ダイアログ、24 時間生存バー、共有可能なフィルターハッシュ。 |
 | 自動探索 | GitHub のリポジトリ / コード検索と、非 GitHub サイト・Bing 検索結果・外部リンクを巡回。候補は同じパーサーと Mihomo のサンプル実測を通ったものだけを採用し、更新停止や壊れた記事ソースは自動で削除します。 |
+| ローカル速度再計測とソース健全性 | IP チェックにブラウザー側の再計測を追加（3 回の遅延・ジッター、1.5MB ダウンロード、512KB アップロードを Cloudflare 公開エンドポイントで計測し、収集機の平均と比較・コピー可能）。フッターのソース健全性は正常/Web ソース数と前回比の新規失敗・復旧・継続失敗を表示。モバイルのノード・比較・QR ダイアログはボトムシート化。 |
 | Android | 独立した WebView クライアント v0.14.0：Clash ワンタップ起動、Android 共有シート、カスタム設定保存、オフライン再試行、シェル更新通知。v0.11.0 以降は固定署名のため上書きインストール可能です。 |
 
 ## データフロー

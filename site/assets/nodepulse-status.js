@@ -17,6 +17,49 @@ function updateFreshness() {
     status.classList.remove("stale");
   }
 }
+function sourceHealthSummary(sources) {
+  const sh = (data.source_health && typeof data.source_health === "object" && !Array.isArray(data.source_health)) ? data.source_health : null;
+  const okN = sources.filter(x => x.ok !== false).length;
+  const failed = sources.filter(x => x.ok === false);
+  const web = sources.filter(x => x.via === "web");
+  const webOk = web.filter(x => x.ok !== false).length;
+  const newFailed = sh && Array.isArray(sh.new_failed) ? sh.new_failed.slice() : [];
+  const recovered = sh && Array.isArray(sh.recovered) ? sh.recovered.slice() : [];
+  const persistent = sh && Array.isArray(sh.persistent_failed) ? sh.persistent_failed.slice() : [];
+  const compared = !!(sh && sh.compared);
+  return { sh, okN, failed, web, webOk, newFailed, recovered, persistent, compared, total: sources.length };
+}
+function renderSourceHealth(sources) {
+  const box = el("source-health");
+  if (!box) return;
+  const info = sourceHealthSummary(sources);
+  box.innerHTML = "";
+  if (!info.total) { box.hidden = true; return; }
+  box.hidden = false;
+  const addPill = (cls, text) => {
+    const pill = document.createElement("span");
+    pill.className = "sh-pill" + (cls ? " " + cls : "");
+    pill.textContent = text;
+    box.appendChild(pill);
+    return pill;
+  };
+  addPill(info.failed.length ? "warn" : "ok", `源健康 ${info.okN}/${info.total} 正常`);
+  if (info.web.length) addPill(info.webOk === info.web.length ? "ok" : "warn", `网页源 ${info.webOk}/${info.web.length}`);
+  if (info.compared) {
+    if (info.newFailed.length) addPill("warn", `新增失败 ${info.newFailed.length}`);
+    if (info.recovered.length) addPill("ok", `恢复 ${info.recovered.length}`);
+    if (info.persistent.length) addPill("muted", `持续失败 ${info.persistent.length}`);
+    if (!info.newFailed.length && !info.recovered.length && !info.persistent.length) addPill("muted", "与上一轮一致");
+  }
+  if (info.failed.length) {
+    const names = info.failed.slice(0, 4).map(x => x.name || "source").join("、");
+    const extra = info.failed.length > 4 ? ` 等 ${info.failed.length} 个` : "";
+    const txt = document.createElement("span");
+    txt.className = "sh-failed-names";
+    txt.textContent = `${names}${extra}${info.newFailed.length ? "（含新增失败）" : ""}`;
+    box.appendChild(txt);
+  }
+}
 function renderSources() {
   const s = el("sources");
   if (!s) return;
@@ -24,13 +67,26 @@ function renderSources() {
   const sources = Array.isArray(data.sources) ? data.sources : [];
   const srcN = sources.length;
   if (srcN) document.querySelectorAll(".src-count").forEach(x => { x.textContent = srcN; });
+  const info = sourceHealthSummary(sources);
+  const newSet = new Set(info.newFailed);
+  const recoveredSet = new Set(info.recovered);
+  const persistentSet = new Set(info.persistent);
   sources.forEach(it => {
+    const key = String(it.url || it.name || "").trim();
+    const failed = it.ok === false;
+    let cls = "source";
+    let suffix = failed ? "失败" : String(it.count || 0);
+    if (failed && newSet.has(key)) { cls += " bad new-bad"; suffix = "新增失败"; }
+    else if (failed && persistentSet.has(key)) { cls += " bad persistent-bad"; suffix = "持续失败"; }
+    else if (failed) cls += " bad";
+    if (!failed && recoveredSet.has(key)) { cls += " recovered"; suffix += " · 恢复"; }
     const i = document.createElement("span");
-    i.className = "source" + (it.ok === false ? " bad" : "");
-    i.textContent = `${it.name || "source"} · ${it.ok === false ? "失败" : (it.count || 0)}`;
+    i.className = cls;
+    i.textContent = `${it.name || "source"} · ${suffix}`;
     i.title = [it.error, it.article ? `最新文章 ${it.article}${it.article_date ? "（" + it.article_date + "）" : ""}` : "", it.resolved ? `解析 ${it.resolved.length} 个订阅` : "", it.url].filter(Boolean).join("\n");
     s.appendChild(i);
   });
+  renderSourceHealth(sources);
 }
 function outputInfo(file) {
   const formats = (data.outputs && data.outputs.formats) || {};
@@ -102,6 +158,7 @@ function render() {
   renderCheck();
   updateFreshness();
   renderSources();
+  if (speedState) renderSpeedResult();
   const alive = Number(data.alive);
   el("hint").textContent = alive
     ? `最近一次采集在 ${formatTime(data.generated_at)} 完成。延迟为海外采集机 3 次中位值、纯净度与服务连通均为当轮探测的参考值；公共节点随时可能失效。`
