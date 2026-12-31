@@ -107,6 +107,10 @@ def load_web_sources() -> list[dict]:
             out.append(src)
     return out
 
+
+# 合并手工 + 自动网页源，collect.py 采集时直接遍历 SOURCES（必须放在函数定义之后）。
+SOURCES += load_web_sources()
+
 # —— 分享链接由 submorph 引擎解析为 Mihomo/Clash 节点字典，这里只保留统一入口 ——
 
 def parse_share_links(text: str) -> list[dict]:

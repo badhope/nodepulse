@@ -1,3 +1,4 @@
+import json
 import sys
 import unittest
 from pathlib import Path
@@ -36,6 +37,20 @@ class ModuleSplitTests(unittest.TestCase):
             "update_revival_pool", "load_revival_pool", "parse_share_links", "ipwho_lookup",
         ):
             self.assertTrue(hasattr(C, name), name)
+
+    def test_web_sources_are_merged_into_sources_catalog(self):
+        urls = [str(s.get("url") or "") for s in sources.SOURCES]
+        self.assertEqual(len(urls), len(set(urls)), "combined source catalog must not contain duplicate URLs")
+        web = [s for s in sources.SOURCES if s.get("_web")]
+        self.assertGreaterEqual(len(web), 10, "manual + auto web sources must be merged into SOURCES")
+        expected = set()
+        for path in (sources.WEB_SOURCES_FILE, sources.WEB_SOURCES_AUTO_FILE):
+            for it in json.loads(path.read_text("utf-8")):
+                if isinstance(it, dict) and it.get("url"):
+                    expected.add(str(it["url"]))
+        self.assertTrue(expected)
+        self.assertFalse(expected - set(urls), "all web source configs must be present in SOURCES")
+        self.assertIn("web/nodetoolbox.net", {s.get("name") for s in web})
 
 
 if __name__ == "__main__":
