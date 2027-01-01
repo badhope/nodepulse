@@ -1,6 +1,6 @@
 # NodePulse 亚洲高速订阅（亚洲节点且下载测速 ≥ 1.5 MB/s）
-# 生成时间: 2027-01-01T11:50:14+08:00
-# 节点: 9 个，覆盖 3 个地区
+# 生成时间: 2027-01-01T12:48:10+08:00
+# 节点: 8 个，覆盖 3 个地区
 # 策略组: PROXY(手动) / AUTO(自动测速) / 各地区分组
 # 来源: 公开订阅源（GitHub + 非 GitHub 网站/每日文章）；公共节点不要登录敏感账号、不要输入密码/验证码/绑卡。
 mixed-port: 7890
@@ -17,28 +17,74 @@ proxies:
   server: 104.16.244.34
   port: 2053
   uuid: 97514cec-cf70-42b1-9743-3f89122adc8e
-  network: ws
   tls: true
   servername: cffq.pages.dev
-  client-fingerprint: chrome
+  network: ws
   ws-opts:
-    path: /?ed=2560
+    path: '%2F%3Fed%3D2560'
     headers:
       Host: cffq.pages.dev
-- name: SG-06
-  type: vless
-  server: 104.17.3.81
-  port: 443
-  uuid: fc60147e-76b8-4bc5-b691-90b2da79e3d2
-  network: ws
-  tls: true
-  servername: nautica-cff.kloningstrife002.workers.dev
-  client-fingerprint: chrome
+- udp: true
   ws-opts:
-    path: /47.74.254.191-8900
+    headers:
+      Host: liusuyan.cc.cd
+    path: /proxyip=ProxyIP.SG.CMLiussss.Net
+  servername: liusuyan.cc.cd
+  client-fingerprint: chrome
+  tls: true
+  skip-cert-verify: false
+  uuid: 889fa37f-6bce-4674-8a49-1cc435e11de7
+  network: ws
+  name: SG-05
+  type: vless
+  server: cf.090227.xyz
+  port: 8443
+- client-fingerprint: chrome
+  name: JP-01
+  network: ws
+  port: 443
+  server: 162.159.228.255
+  tls: true
+  type: vless
+  udp: true
+  uuid: b135a1e0-ebdb-4d46-b3fa-bd1e78580244
+  ws-opts:
+    headers:
+      Host: wjwkhoaftdgrt8qus.mp8pmwdgwf3sdapasouszjobjr57nrxxgtx9n.workers.dev
+      User-Agent: Mozilla/5.0 (Windows NT 6.1; Win64; x64) AppleWebKit/537.36 (KHTML,
+        like Gecko) Chrome/58.0.3029.81 Safari/537.36
+    path: /@Marisa_kristi
+  servername: wjwkhoaftdgrt8qus.mp8pmwdgwf3sdapasouszjobjr57nrxxgtx9n.workers.dev
+- client-fingerprint: chrome
+  name: SG-02
+  network: ws
+  port: 443
+  server: 104.17.3.81
+  tls: true
+  type: vless
+  udp: true
+  uuid: fc60147e-76b8-4bc5-b691-90b2da79e3d2
+  ws-opts:
     headers:
       Host: nautica-cff.kloningstrife002.workers.dev
-- name: SG-02
+      User-Agent: Mozilla/5.0 (Windows NT 6.1; WOW64) AppleWebKit/537.36 (KHTML, like
+        Gecko) Chrome/48.0.2564.116 Safari/537.36
+    path: /138.2.74.219-28616
+  servername: nautica-cff.kloningstrife002.workers.dev
+- name: SG-01
+  type: vless
+  server: 104.21.70.21
+  port: 443
+  uuid: fc60147e-76b8-4bc5-b691-90b2da79e3d2
+  tls: true
+  servername: nautica-cff.kloningstrife002.workers.dev
+  client-fingerprint: edge
+  network: ws
+  ws-opts:
+    path: '%2F138.2.74.219-28616'
+    headers:
+      Host: nautica-cff.kloningstrife002.workers.dev
+- name: SG-04
   type: vless
   server: 104.25.33.15
   port: 443
@@ -51,88 +97,27 @@ proxies:
     path: /138.2.74.219-28616
     headers:
       Host: nautica-cff.kloningstrife002.workers.dev
-- name: SG-05
-  type: vless
-  server: 104.21.70.21
-  port: 443
-  uuid: fc60147e-76b8-4bc5-b691-90b2da79e3d2
+- name: SG-03
   network: ws
-  tls: true
-  servername: nautica-cff.kloningstrife002.workers.dev
-  client-fingerprint: edge
-  ws-opts:
-    path: /138.2.74.219-28616
-    headers:
-      Host: nautica-cff.kloningstrife002.workers.dev
-- name: SG-04
-  type: vless
-  server: 104.21.70.21
   port: 8080
-  uuid: fc60147e-76b8-4bc5-b691-90b2da79e3d2
-  udp: true
-  network: ws
-  ws-opts:
-    path: /138.2.74.219-28616
-    headers:
-      Host: nautica-cff.kloningstrife002.workers.dev
-- name: JP-01
-  type: vless
-  server: 162.159.228.255
-  port: 443
-  uuid: b135a1e0-ebdb-4d46-b3fa-bd1e78580244
-  network: ws
-  tls: true
-  udp: true
-  servername: wjwkhoaftdgrt8qus.mp8pmwdgwf3sdapasouszjobjr57nrxxgtx9n.workers.dev
-  client-fingerprint: chrome
-  ws-opts:
-    path: /@Marisa_kristifp=chrome
-    headers:
-      Host: wjwkhoaftdgrt8qus.mp8pmwdgwf3sdapasouszjobjr57nrxxgtx9n.workers.dev
-- name: HK-01
-  type: vless
-  server: 104.16.113.211
-  port: 443
-  uuid: 50c8d28c-bf5b-4c25-ae75-27cd4b40a92c
-  tls: true
-  servername: cfapex-tvbs747.pages.dev
-  client-fingerprint: chrome
-  network: ws
-  ws-opts:
-    path: /?ed=2048
-    headers:
-      Host: cfapex-tvbs747.pages.dev
-- client-fingerprint: chrome
-  name: SG-03
-  network: ws
-  port: 443
-  server: 188.114.97.6
-  tls: true
+  server: 104.21.70.21
   type: vless
   udp: true
   uuid: fc60147e-76b8-4bc5-b691-90b2da79e3d2
   ws-opts:
     headers:
       Host: nautica-cff.kloningstrife002.workers.dev
-      User-Agent: Mozilla/5.0 (Windows NT 6.3; WOW64) AppleWebKit/537.36 (KHTML, like
-        Gecko) Chrome/41.0.2272.76 Safari/537.36
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; WOW64) AppleWebKit/537.36 (KHTML,
+        like Gecko) Chrome/70.0.3538.102 Safari/537.36
     path: /138.2.74.219-28616
   servername: nautica-cff.kloningstrife002.workers.dev
-- udp: true
-  ws-opts:
-    headers:
-      Host: liusuyan.cc.cd
-    path: /proxyip=ProxyIP.SG.CMLiussss.Net
-  servername: liusuyan.cc.cd
-  client-fingerprint: chrome
-  tls: true
-  skip-cert-verify: false
-  uuid: 889fa37f-6bce-4674-8a49-1cc435e11de7
-  network: ws
-  name: SG-01
-  type: vless
-  server: cf.090227.xyz
-  port: 8443
+- name: HK-01
+  type: hysteria2
+  server: e0064cf5-tmm5c0-to0mym-z93q.hk3.hyhuawei.com
+  port: 443
+  password: 40639730-e027-11ea-87ad-f23c913c8d2b
+  sni: e0064cf5-tmm5c0-to0mym-z93q.hk3.hyhuawei.com
+  skip-cert-verify: true
 proxy-groups:
 - name: PROXY
   type: select
@@ -150,14 +135,13 @@ proxy-groups:
   tolerance: 80
   proxies:
   - JP-02
-  - SG-06
-  - SG-02
   - SG-05
-  - SG-04
   - JP-01
-  - HK-01
-  - SG-03
+  - SG-02
   - SG-01
+  - SG-04
+  - SG-03
+  - HK-01
 - name: "\U0001F1ED\U0001F1F0 香港"
   type: url-test
   url: https://www.gstatic.com/generate_204
@@ -182,12 +166,11 @@ proxy-groups:
   timeout: 5000
   tolerance: 80
   proxies:
-  - SG-06
-  - SG-02
   - SG-05
+  - SG-02
+  - SG-01
   - SG-04
   - SG-03
-  - SG-01
 rules:
 - DOMAIN-SUFFIX,cn,DIRECT
 - GEOIP,CN,DIRECT
