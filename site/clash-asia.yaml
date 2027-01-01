@@ -1,6 +1,6 @@
 # NodePulse 亚洲订阅（香港 / 台湾 / 日本 / 韩国 / 新加坡 / 澳门）
-# 生成时间: 2027-01-01T17:48:37+08:00
-# 节点: 11 个，覆盖 5 个地区
+# 生成时间: 2027-01-01T18:45:11+08:00
+# 节点: 10 个，覆盖 5 个地区
 # 策略组: PROXY(手动) / AUTO(自动测速) / 各地区分组
 # 来源: 公开订阅源（GitHub + 非 GitHub 网站/每日文章）；公共节点不要登录敏感账号、不要输入密码/验证码/绑卡。
 mixed-port: 7890
@@ -28,20 +28,15 @@ proxies:
     headers:
       Host: 8n9qi6t-owl.gevc9s4n60cc3wzcmwhjyezydpmbchocxp.workers.dev
 - name: JP-02
-  server: 80.240.18.227
-  port: 10051
-  type: vless
-  uuid: 711b6476-63fc-4f01-b4e0-d44e17d79383
+  type: vmess
+  server: 136.176.200.6
+  port: 11371
+  uuid: 5c040f1d-45db-43bd-8d46-e4950e433735
+  alterId: 0
+  cipher: auto
   tls: true
-  udp: true
-  sni: o-85ley6knn8ut.6nvkygqh144t7xtdyvh0y3o4gzo3ujhnk8n.workers.dev
-  servername: o-85ley6knn8ut.6nvkygqh144t7xtdyvh0y3o4gzo3ujhnk8n.workers.dev
-  network: ws
-  ws-opts:
-    path: /@Marisa_kristifp=chrome
-    headers:
-      Host: o-85ley6knn8ut.6nvkygqh144t7xtdyvh0y3o4gzo3ujhnk8n.workers.dev
-- name: TW-03
+  servername: xmfhlpy.com
+- name: TW-01
   server: 35.236.181.93
   port: 443
   type: vless
@@ -56,7 +51,7 @@ proxies:
     support-x25519mlkem768: true
   client-fingerprint: chrome
   network: tcp
-- name: TW-01
+- name: TW-02
   server: vpn-tw-002.fastervpn.world
   port: 443
   type: hysteria2
@@ -64,15 +59,7 @@ proxies:
   skip-cert-verify: true
   up: 50
   down: 100
-- name: TW-02
-  server: 160.187.100.109
-  port: 443
-  type: hysteria2
-  password: H7mP2xY9kJ4nQ8wR5tF6vB3z
-  skip-cert-verify: true
-  up: 50
-  down: 100
-- name: TW-04
+- name: TW-03
   server: 1.165.0.22
   port: 443
   type: vless
@@ -87,41 +74,6 @@ proxies:
     support-x25519mlkem768: true
   client-fingerprint: chrome
   network: tcp
-- name: HK-01
-  type: vmess
-  server: 103.225.22.54
-  port: 56780
-  skip-cert-verify: true
-  udp: true
-  uuid: 17e42a50-debe-461d-91ea-0fca3b99fb9f
-  cipher: auto
-  alterId: 0
-  network: ws
-  ws-opts:
-    headers:
-      Host: www.bing.com
-    path: /17e42a50-debe-461d-91ea-0fca3b99fb9f-vm
-- port: 443
-  server: fan.240104.xyz
-  skip-cert-verify: true
-  tls: true
-  type: http
-  udp: true
-  name: HK-02
-  _ip_data:
-    ip: 151.242.183.28
-    info:
-      country: 中国
-      countryCode: CN
-      regionName: Guangdong
-      city: Taoyuan
-      isp: AS10753 Level 3 Parent, LLC
-      org: AS10753 Level 3 Parent, LLC
-      query: 151.242.183.28
-      hosting: null
-      asn: AS10753
-    is_residential: false
-  client-fingerprint: chrome
 - name: KR-01
   type: vless
   server: 141.164.34.105
@@ -135,34 +87,47 @@ proxies:
   reality-opts:
     public-key: JUkCK2CiHZ92Em3r49FEwQ8HXflDOnPXYWnrSmDG22s
     short-id: d4b7e8c1a9f2b3e5
-- name: SG-01
-  type: vless
-  server: 217.119.143.18
-  port: 52014
-  uuid: 652c1a22-1b2a-42f0-8b01-16de5ca99da3
-  udp: true
-  flow: xtls-rprx-vision
-  tls: true
-  servername: cloudflare.com
-  client-fingerprint: random
-  reality-opts:
-    public-key: JUkCK2CiHZ92Em3r49FEwQ8HXflDOnPXYWnrSmDG22s
-    short-id: d4b7e8c1a9f2b3e5
-- name: SG-02
+- name: HK-02
   type: vmess
-  server: 155.117.141.17
+  network: ws
+  server: 103.225.22.54
+  port: 56780
+  uuid: 17e42a50-debe-461d-91ea-0fca3b99fb9f
+  skip-cert-verify: true
+  alterId: 0
+  cipher: auto
+  ws-opts:
+    headers:
+      Host: www.bing.com
+    path: /17e42a50-debe-461d-91ea-0fca3b99fb9f-vm
+- name: HK-01
+  type: hysteria2
+  server: f7f4da49-tmm5c0-tqgocx-1plv4.hk3.hyhuawei.com
+  port: 443
+  password: 28213b50-7ed5-11ee-add6-f23c91369f2d
+  sni: f7f4da49-tmm5c0-tqgocx-1plv4.hk3.hyhuawei.com
+  skip-cert-verify: true
+- name: SG-01
+  type: vmess
+  server: 155.117.141.8
   port: 1270
   uuid: 5c040f1d-45db-43bd-8d46-e4950e433735
   alterId: 0
   cipher: auto
-  network: tcp
+  tls: true
+  servername: xmfhlpy.com
+  skip-cert-verify: true
+- name: SG-02
+  server: 217.119.143.17
+  port: 11371
+  udp: true
+  type: vmess
+  uuid: 5c040f1d-45db-43bd-8d46-e4950e433735
+  alterId: 0
+  cipher: auto
   tls: true
   servername: xmfhlpy.com
   skip-cert-verify: false
-  client-fingerprint: chrome
-  alpn:
-  - h2
-  - http/1.1
 proxy-groups:
 - name: PROXY
   type: select
@@ -183,13 +148,12 @@ proxy-groups:
   proxies:
   - JP-01
   - JP-02
-  - TW-03
   - TW-01
   - TW-02
-  - TW-04
-  - HK-01
-  - HK-02
+  - TW-03
   - KR-01
+  - HK-02
+  - HK-01
   - SG-01
   - SG-02
 - name: "\U0001F1ED\U0001F1F0 香港"
@@ -199,8 +163,8 @@ proxy-groups:
   timeout: 5000
   tolerance: 80
   proxies:
-  - HK-01
   - HK-02
+  - HK-01
 - name: "\U0001F1F9\U0001F1FC 台湾"
   type: url-test
   url: https://www.gstatic.com/generate_204
@@ -208,10 +172,9 @@ proxy-groups:
   timeout: 5000
   tolerance: 80
   proxies:
-  - TW-03
   - TW-01
   - TW-02
-  - TW-04
+  - TW-03
 - name: "\U0001F1EF\U0001F1F5 日本"
   type: url-test
   url: https://www.gstatic.com/generate_204
