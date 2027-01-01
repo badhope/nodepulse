@@ -1,8 +1,10 @@
 <p align="center">
-  <img src="docs/assets/logo.svg" alt="NodePulse logo" width="112">
+  <img src="docs/assets/logo.svg" alt="NodePulse · 節點脈搏" width="96">
 </p>
 
 <h1 align="center">NodePulse · 節點脈搏</h1>
+
+<p align="center"><b>每 30 分鐘，只留下還活著的節點。</b></p>
 
 <p align="center">
   <a href="README.md">简体中文</a> · <b>繁體中文</b> · <a href="README.en.md">English</a> · <a href="README.ja.md">日本語</a> · <a href="README.ko.md">한국어</a> · <a href="README.ru.md">Русский</a>
@@ -10,150 +12,129 @@
 
 <p align="center">
   <a href="https://nodepulse.badhope.top/"><img alt="網站上線" src="https://img.shields.io/badge/site-online-17352d?style=flat-square"></a>
-  <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/badge/license-MIT-c45a38?style=flat-square"></a>
-  <a href="https://github.com/badhope/nodepulse/actions/workflows/refresh.yml"><img alt="Refresh nodes" src="https://img.shields.io/github/actions/workflow/status/badhope/nodepulse/refresh.yml?branch=main&style=flat-square&label=refresh"></a>
-  <a href="https://nodepulse.pages.dev/"><img alt="Cloudflare Pages" src="https://img.shields.io/badge/host-Cloudflare%20Pages-f38020?style=flat-square&logo=cloudflare&logoColor=white"></a>
+  <a href="https://github.com/badhope/nodepulse/releases"><img alt="Release" src="https://img.shields.io/github/v/release/badhope/nodepulse?style=flat-square&color=c45a38"></a>
+  <a href="https://github.com/badhope/nodepulse/actions/workflows/refresh.yml"><img alt="每 30 分鐘自動刷新" src="https://img.shields.io/github/actions/workflow/status/badhope/nodepulse/refresh.yml?branch=main&style=flat-square&label=refresh"></a>
+  <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/badge/license-MIT-17352d?style=flat-square"></a>
 </p>
-
-**NodePulse · 節點脈搏** 每 30 分鐘從 300+ 個公開訂閱源收集 Clash 節點，用 Mihomo 逐節點實測，只留下還在呼吸的節點；順手做一次出口 IP、純淨度、12 項服務連通、10 項平台解鎖、下載/上傳速度、SSH 22 與 DNS 解析區域體檢，再產生可以直接匯入 Clash / Mihomo / sing-box / v2rayN / Shadowrocket / Surge / Loon / Quantumult X / Stash 的訂閱。
-
-不賣流量，沒有機場推薦，也不託管節點；只整理公開來源裡還能用的那些。
-
-## 線上入口
-
-| 入口 | 地址 | 說明 |
-| --- | --- | --- |
-| 網站 | <https://nodepulse.badhope.top/> | Cloudflare Pages 主站；備用 <https://nodepulse.pages.dev/> |
-| Clash / Mihomo | `https://nodepulse.badhope.top/clash.yaml` | 按實測出口地區分組，含 `PROXY` / `AUTO` |
-| 輕量訂閱 | `https://nodepulse.badhope.top/clash-lite.yaml` | 延遲最低的前 30 個節點 |
-| 穩定優先 | `https://nodepulse.badhope.top/clash-stable.yaml` | 連續存活 ≥ 2 輪 |
-| 純淨優先 | `https://nodepulse.badhope.top/clash-pure.yaml` | 純淨度 B 級以上（≥ 60） |
-| AI 全通 | `https://nodepulse.badhope.top/clash-ai.yaml` | ChatGPT 全解鎖 + Claude + Gemini 可用 |
-| 流媒體全通 | `https://nodepulse.badhope.top/clash-media.yaml` | Netflix + Disney+ 全解鎖 + YouTube + TikTok 可用 |
-| 亞洲專線 | `https://nodepulse.badhope.top/clash-asia.yaml` | 香港 / 台灣 / 日本 / 韓國 / 新加坡 / 澳門 |
-| 高速優先 | `https://nodepulse.badhope.top/clash-fast.yaml` | 下載測速 ≥ 1.5 MB/s |
-| 亞洲高速 | `https://nodepulse.badhope.top/clash-asia-fast.yaml` | 亞洲節點且下載測速 ≥ 1.5 MB/s |
-| sing-box | `https://nodepulse.badhope.top/singbox.json` | 固定設定，mixed 入站 `127.0.0.1:2080` |
-| 通用 Base64 | `https://nodepulse.badhope.top/v2ray.txt` | v2rayN / Shadowrocket / NekoBox 等 |
-| 安卓用戶端 | <https://github.com/badhope/nodepulse/releases/latest/download/nodepulse-android.apk> | 固定簽章 APK，安裝說明見網站「安卓端」 |
-
-## 截圖
-
-| 總覽 | 節點 |
-| --- | --- |
-| ![總覽](docs/screenshots/overview.webp) | ![節點](docs/screenshots/nodes.webp) |
-| **地區** | **體檢** |
-| ![地區](docs/screenshots/regions.webp) | ![體檢](docs/screenshots/check.webp) |
-| **訂閱與自訂匯出** | **安卓端** |
-| ![訂閱](docs/screenshots/subscribe.webp) | ![安卓端](docs/screenshots/download.webp) |
 
 <p align="center">
-  <img src="docs/screenshots/mobile.webp" alt="行動端總覽" width="280">
+  <a href="https://nodepulse.badhope.top/"><img src="docs/screenshots/demo.gif" alt="NodePulse 實拍示範：總覽、節點篩選、體檢詳情、訂閱定製與 IP 自檢" width="880"></a>
   <br>
-  <sub>行動端自適應版面</sub>
+  <sub>線上實拍：總覽 → 節點篩選 → 體檢詳情 → 訂閱定製 → IP 與網速自檢</sub>
 </p>
 
-## 它有什麼不同
+**NodePulse** 每 30 分鐘從 **370+ 個公開訂閱源**收集 Clash 節點，用 Mihomo 逐一實測，只留下還活著的；再給出真實出口、純淨度、12 項服務連通、10 項平台解鎖、下載／上傳測速、SSH 22 與 DNS 解析區域體檢，最後產生 **22 份**可直接匯入常見用戶端的訂閱。
 
-- **真測，不擺樣子**：用 Mihomo 逐節點請求 `generate_204`，名字看不出地區的再用真實出口確認；不是把訂閱源裡寫的節點原樣轉發。
-- **真體檢**：每個存活節點都有真實出口 IP、ISP / ASN、機房或代理標記、純淨度 A–D、12 項服務連通、10 項平台解鎖、單連接下載與上傳速度、SSH 22、EDNS DNS 解析區域、丟包率、48 輪存活與延遲歷史，地區不一致會單獨標出。
-- **真自動**：每 30 分鐘刷新一次，每 8 小時自動發現新源，並在 GitHub Actions 裡完成解析、測速、體檢、產生，最後同步部署到 Cloudflare Pages 與 GitHub / Gitee / GitCode。
-- **不依賴外部轉換服務**：分享連結解析、sing-box 出站與設定產生，採集器與頁面都使用倉庫內建的開源 [submorph](https://github.com/Juwan-Hwang/submorph)（Rust → WebAssembly，MIT）離線完成。
+不賣流量，不推機場，也不代管節點。只把公開源裡真正還能用的節點整理出來。
 
-## 主要功能
+## 立即試試
 
-| 模組 | 說明 |
+| 入口 | 位址 |
 | --- | --- |
-| 採集與清洗 | 並行拉取 GitHub 倉庫、網頁直鏈與每日文章源；支援 Clash YAML、Base64 訂閱、`vless` / `vmess` / `trojan` / `ss` / `hysteria2` / `tuic` 分享連結；去重、過濾私網位址、清洗外掛與列舉欄位。 |
-| 實測與篩選 | 逐節點延遲探測；按出口國家歸類（不是按節點名）；地區保底 + 軟配額，避免單一地區刷屏；記錄 `streak` 連存輪數；每輪最多保留 200 個節點。 |
-| 節點體檢 | 出口 IP / 地區、ISP / ASN、IP 類型、純淨度 A/B/C/D、12 項服務連通、10 項平台實際解鎖（含地區與全解鎖/部分等級）、1.5MB 下載與 512KB POST 上傳測速、3 次延遲丟包率、SSH 22、EDNS DNS 解析區域，以及地區一致性。 |
-| 訂閱與匯出 | `clash.yaml`、`clash-lite.yaml`、`clash-stable.yaml`、`clash-pure.yaml`、`clash-ai.yaml`、`clash-media.yaml`、`clash-asia.yaml`、`clash-fast.yaml`、`clash-asia-fast.yaml`、`v2ray.txt`、`shadowrocket.txt`、`surge.conf`、`surfboard.conf`、`quantumultx.conf`、`loon.conf`、`shadowrocket.conf`、`stash.yaml`、`egern.yaml`、`xray.json`、`uri.txt`、`singbox.json`、`proxies.json`；頁面「自訂訂閱」可按地區、協定、連存、純淨度、平台解鎖、名稱包含/排除關鍵詞、6 種分流規則範本與數量匯出 12 種用戶端格式（含 Clash / Mihomo、sing-box JSON、v2ray / Shadowrocket Base64 分享連結），URI 與 Base64 輸出保持純連結／純 Base64。 |
-| 頁面 | 8 個視圖：總覽、節點、地區、體檢、訂閱、IP 自檢、安卓端、問答；多選篩選、情境預設（AI 助手 / 看串流 / 社群 / 高純淨 / 穩定 / 低延遲 / 本輪新增）、節點彈窗、24 小時存活條、可分享篩選 hash。 |
-| 自動發現 | GitHub 倉庫 / 程式碼搜尋 + 非 GitHub 站點、Bing 搜尋與外鏈；候選來源要經過同一套解析與 Mihomo 抽樣實測，存活率達標才入庫；停更或失效的自動網頁源會自動清掉。 |
-| 本機複測與來源健康 | IP 自檢新增瀏覽器端本機網路複測（3 次延遲/抖動、1.5MB 下載、512KB 上傳，對照本站節點均速並可複製）；頁尾來源健康顯示正常/網頁來源統計與上一輪新增失敗/恢復/持續失敗對比；行動端節點、對比與 QR 彈窗改為底部面板。 |
-| 安卓端 | 獨立 WebView 用戶端 v0.14.0：一鍵喚起 Clash、系統分享訂閱、儲存自訂設定、離線重試與殼版本更新提示；v0.11.0 起使用固定發布簽章，可直接覆蓋升級。 |
+| 🌐 線上體驗 | **<https://nodepulse.badhope.top/>**（備用：<https://nodepulse.pages.dev/>） |
+| ⚡ 智慧訂閱 | `https://nodepulse.badhope.top/sub`（依用戶端自動選格式，也可用 `?format=surge` 指定） |
+| 🧩 Clash / Mihomo | `https://nodepulse.badhope.top/clash.yaml` |
+| 📦 sing-box | `https://nodepulse.badhope.top/singbox.json` |
+| 🤖 安卓用戶端 | <https://github.com/badhope/nodepulse/releases/latest/download/nodepulse-android.apk>（v0.23.0，固定簽章可直接覆蓋升級） |
 
-## 資料流
+<details>
+<summary><b>更多固定訂閱（12 種格式 · 6 套分流範本 · 頁面內本機定製）</b></summary>
+
+| 訂閱 | 路徑 | 適合誰 |
+| --- | --- | --- |
+| 精簡 | `/clash-lite.yaml` | 延遲最低的前 30 個節點 |
+| 穩定優先 | `/clash-stable.yaml` | 連續存活 ≥ 2 輪 |
+| 純淨優先 | `/clash-pure.yaml` | 純淨度 B 級以上（≥ 60） |
+| AI 全通 | `/clash-ai.yaml` | ChatGPT 全解鎖 + Claude + Gemini 可用 |
+| 串流全通 | `/clash-media.yaml` | Netflix + Disney+ 全解鎖 + YouTube + TikTok 可用 |
+| 亞洲專線 | `/clash-asia.yaml` | 香港 / 台灣 / 日本 / 韓國 / 新加坡 / 澳門 |
+| 高速優先 | `/clash-fast.yaml` | 下載測速 ≥ 1.5 MB/s |
+| 亞洲高速 | `/clash-asia-fast.yaml` | 亞洲節點且下載測速 ≥ 1.5 MB/s |
+| 通用 Base64 | `/v2ray.txt` | v2rayN / Shadowrocket / NekoBox |
+| 固定用戶端設定 | `/surge.conf`、`/surfboard.conf`、`/quantumultx.conf`、`/loon.conf`、`/shadowrocket.conf`、`/shadowrocket.txt`、`/stash.yaml`、`/egern.yaml`、`/xray.json`、`/uri.txt`、`/proxies.json` | 對應用戶端直接匯入 |
+
+以上路徑都接在 `https://nodepulse.badhope.top` 後面。網頁「訂閱」頁還能依地區、協定、純淨度、平台解鎖、測速、SSH 22、DNS 區域與關鍵字自由篩選，套用 6 種分流規則範本（國內直連 / AI·串流·社群分流 / 僅 AI / 僅串流 / 僅社群 / 全域），重新命名並匯出 12 種格式；轉換全部在瀏覽器本機完成。
+
+</details>
+
+## 為什麼值得一試
+
+- **真測，不玩虛的**：每個節點都由 Mihomo 請求 `generate_204`，名稱看不出地區的再查真實出口；上一輪存活名單與 6 輪歷史回收池還會複測召回，通過才回到列表。
+- **體檢項目拉滿**：真實出口 IP、ISP / ASN、機房或住宅、A–D 純淨度、12 項服務連通、10 項平台解鎖、單連線 1.5MB 下載與 512KB 上傳、丟包、SSH 22、EDNS DNS 區域、48 輪存活與延遲歷史，地區與出口不一致會單獨標出。
+- **全自動無人值守**：每 30 分鐘刷新、每 8 小時自動發現新源；產生後由 `selfcheck.py` 檢查 22 份產物數量與策略組，失敗直接阻斷提交；通過後自動部署 Cloudflare Pages 並同步 GitHub / Gitee / GitCode。
+- **在瀏覽器裡就能定製**：場景預設（AI 全通 / 看串流 / 社群 / 高純淨 / 穩定 / 低延遲 / 高速 / 本輪新增）、多選篩選、節點對比（2 個節點 × 15 項指標）、JS 過濾表達式、分享連結與 QR Code；資料不上傳伺服器。
+- **手機端也完整**：亮／暗主題、節點與對比底部面板、離線重試、殼版本更新提示；安卓 WebView 用戶端 v0.23.0 支援一鍵喚起 Clash、系統分享與儲存定製訂閱。
+
+## 實拍截圖
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/overview.webp" alt="NodePulse 總覽"><br><sub><b>總覽</b> · 存活節點、純淨分、地區分布與 48 輪存活趨勢</sub></td>
+    <td width="50%"><img src="docs/screenshots/nodes.webp" alt="NodePulse 節點列表"><br><sub><b>節點</b> · 場景預設、多選篩選與每個節點的體檢摘要</sub></td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/node-detail.webp" alt="NodePulse 節點體檢詳情"><br><sub><b>體檢詳情</b> · 出口、純淨度、解鎖、測速、SSH 22、DNS 與 24h 趨勢</sub></td>
+    <td><img src="docs/screenshots/subscribe.webp" alt="NodePulse 訂閱與定製匯出"><br><sub><b>訂閱與定製</b> · 12 種格式、6 套規則範本、篩選與重新命名</sub></td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/ipcheck.webp" alt="NodePulse IP 自檢與本機網速複測"><br><sub><b>IP 自檢與本機複測</b> · 出口對照，真實測下載／上傳／延遲</sub></td>
+    <td><img src="docs/screenshots/download.webp" alt="NodePulse 安卓用戶端"><br><sub><b>安卓端</b> · v0.23.0 輕量 WebView 殼，固定簽章覆蓋升級</sub></td>
+  </tr>
+</table>
+
+<p align="center">
+  <img src="docs/screenshots/mobile.webp" alt="NodePulse 手機端總覽" width="260">
+  &nbsp;&nbsp;&nbsp;
+  <img src="docs/screenshots/mobile-node.webp" alt="NodePulse 手機端節點底部面板" width="260">
+  <br>
+  <sub>手機端自適應 · 節點詳情底部面板</sub>
+</p>
+
+## 它是怎麼運作的
 
 ```mermaid
 flowchart LR
-    A["公開訂閱源<br/>300+ GitHub / 網頁 / 每日文章"] --> B["採集與清洗<br/>YAML · Base64 · 分享連結"]
+    A["370+ 公開訂閱源<br/>GitHub / 網頁 / 每日文章"] --> B["採集與清洗<br/>YAML · Base64 · 分享連結"]
     B --> C["Mihomo 逐節點實測<br/>延遲 · 存活"]
-    C --> D["真實出口歸屬<br/>Cloudflare trace"]
-    D --> E["節點體檢<br/>出口 IP · 純淨度 · 12 項服務 · 10 項解鎖 · 下載速度"]
-    E --> F["產生快照與訂閱<br/>data.json · clash*.yaml · singbox.json"]
+    C --> D["真實出口歸屬<br/>地區 · 純淨度 · 解鎖 · 測速"]
+    D --> E["產生快照與 22 份訂閱<br/>data.json · 多格式 · 子集"]
+    E --> F["selfcheck 門禁<br/>數量 · 策略組 · 快照一致"]
     F --> G["Cloudflare Pages<br/>nodepulse.badhope.top"]
-    F --> H["GitHub Actions<br/>每 30 分鐘刷新 · 三端同步"]
+    F --> H["每 30 分鐘自動刷新<br/>GitHub / Gitee / GitCode 同步"]
 ```
 
-## 快速使用
+## 核心能力
 
-1. 打開 <https://nodepulse.badhope.top/>，點「一鍵匯入 Clash」或複製訂閱地址到 Clash Verge Rev / Clash Meta for Android / FlClash。
-2. sing-box 使用者直接匯入 <https://nodepulse.badhope.top/singbox.json>，或在「訂閱」頁按需自訂一份。
-3. 安卓手機可在頁面「安卓端」下載 APK；WebView 用戶端只承載本站頁面與下載，不內建任何節點設定。
+| 模組 | 說明 |
+| --- | --- |
+| 採集與實測 | 並行拉取 GitHub 儲存庫、網頁直鏈與每日文章源；支援 Clash YAML、Base64、`vless` / `vmess` / `trojan` / `ss` / `hysteria2` / `tuic`；去重、過濾私網位址；Mihomo 延遲探測，依真實出口歸類，地區保底 + 軟配額。 |
+| 節點體檢 | 出口 IP、地區、ISP / ASN、IP 類型、由詐欺分換算的 A–D 純淨度、12 項服務連通與 10 項平台解鎖（含地區與全解鎖／部分等級）、下載／上傳測速、丟包、SSH 22、EDNS DNS 解析區域、地區一致性、48 輪歷史。 |
+| 訂閱與匯出 | 22 份固定產物 + `/sub` 智慧分發（21 種用戶端分流）；頁面內定製支援 12 種格式、6 種分流範本、7 種排序、13 個佔位符重新命名、JS 過濾表達式與自訂數量，全部瀏覽器本機完成；URI／Base64 輸出保持純連結，避免用戶端解析失敗。 |
+| 頁面體驗 | 8 個視圖：總覽、節點、地區、體檢、訂閱、IP 自檢、安卓端、問答；亮／暗主題、場景預設、多選篩選、2 節點 × 15 項對比、QR Code 與可分享篩選連結、頁尾源健康對比。 |
+| 自動化與門禁 | 每 30 分鐘刷新、每 8 小時發現新源；22 份產物先過 `selfcheck.py`（JSON／YAML 可解析、策略組／規則完整、真實數量與中繼資料一致、內嵌快照一致），異常阻斷提交與部署；全源失敗時保留上一版不覆蓋線上。 |
+| 安卓用戶端 | 輕量 WebView 殼 v0.23.0（Android 8.0+）：一鍵喚起 Clash、系統分享訂閱、儲存定製設定到下載目錄、離線重試、殼版本更新提示；v0.11.0 起固定發布簽章，可直接覆蓋升級。 |
 
-## 本地執行
+## 本機執行
 
-需要 **Python 3.11+**、**Node.js 18+**（執行倉庫內建的 submorph 轉換引擎）與可執行的 **Mihomo**。`site/vendor/submorph/` 已隨倉庫提供，不需要 `npm install`，也不會聯網下載轉換元件。
+需要 **Python 3.11+**、**Node.js 18+** 與可執行的 **Mihomo**；`site/vendor/submorph/` 已內建開源轉換引擎，無需 `npm install`。
 
 ```bash
 python3 -m pip install -r collector/requirements.txt
 python3 collector/collect.py --mihomo /path/to/mihomo --max-alive 200
 python3 -m unittest discover -s collector/tests -v
+python3 collector/selfcheck.py --site site
 ```
 
-常用參數：
+常用參數：`--mihomo`（或 `MIHOMO_BIN`）、`--timeout-ms 4000`、`--workers 256`、`--max-alive 200`。更完整的資料源、架構與開源參考對標見下方文件。
 
-| 參數 | 預設值 | 說明 |
-| --- | --- | --- |
-| `--project-root` | 腳本上層目錄 | 專案根目錄，輸出到其下的 `site/` |
-| `--mihomo` | `MIHOMO_BIN` 環境變數 | Mihomo 執行檔路徑 |
-| `--timeout-ms` | `4000` | 單節點延遲探測逾時 |
-| `--workers` | `256` | 並行探測執行緒數 |
-| `--max-alive` | `200` | 最多保留的存活節點數 |
+## 文件
 
-如果所有來源都請求失敗，或沒有任何節點通過探測，腳本會保留上一版訂閱與頁面資料並回傳非零，不會用空結果覆蓋線上。
-
-## 專案結構
-
-```text
-collector/                    採集、清洗、測速、體檢、自動發現
-  collect.py                  採集入口與相容門面
-  regions.py / sources.py / normalize.py / probes.py / quality.py / history.py / snapshot.py
-                              地區判定、抓取/解析、正規化、延遲探測、深度體檢、歷史/回收池、快照與資源版本注入
-  outputs.py                  22 個固定產物產生、共用策略組/規則與真實計數
-  selfcheck.py                產物自檢門禁（解析、策略組/規則、數量、快照/資源版本一致）
-  sources_builtin.json        290 個內建 GitHub 訂閱源
-  submorph_client.py          常駐 Node/submorph 轉換用戶端
-  version.py                  版本號單一真源
-  discover.py                 GitHub 新源發現
-  discover_web.py             網頁 / 每日文章源發現
-  submorph_bridge.mjs         常駐 Node 橋（呼叫內建 submorph 引擎）
-  tests/                      離線單元測試
-site/                         靜態站點與產生產物（index.html、data.json、訂閱）
-  assets/                     頁面樣式與 8 個依序載入的 classic 腳本模組（core/overview/nodes/node/ip/status/custom/shell），index.html 引用自動加上 ?v=<快照版本>
-  vendor/submorph/            內建開源轉換引擎（MIT，WASM）
-  _headers                    Cloudflare Pages 快取與安全回應標頭
-android/                      安卓 WebView 用戶端（Gradle + Java）
-.github/workflows/            refresh / discover / android / cloudflare 部署
-ops/cloudflare-scheduler/    Cloudflare Worker Cron（每 30 分鐘觸發刷新、每天 3 次觸發發現）
-docs/                         資料源清單、截圖與品牌素材
-CHANGELOG.md                  更新記錄
-```
-
-## 文件與更多
-
+- [更新記錄 CHANGELOG](CHANGELOG.md)
 - [資料源清單](docs/SOURCES.md)
-- [更新記錄](CHANGELOG.md)
-- [简体中文](README.md) · [English](README.en.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [Русский](README.ru.md)
+- [開源參考對標與能力矩陣](docs/REFERENCES-PARITY.md)
+- [自主執行計畫](docs/PARITY-MASTER-PLAN.md)
 - [MIT License](LICENSE)
 
 ## 免責聲明
 
-- 免費公開節點極不穩定，可能幾分鐘後就失效，這是常態而不是故障。
-- 不要在這些節點上登入敏感帳號、輸入密碼或驗證碼、綁卡或進行支付。
-- 本專案僅用於學習網路工具與自動化採集，請遵守所在地區的法律法規與網路使用約定。
-
-## 授權
-
-[MIT](LICENSE) © 2026 badhope
+免費公共節點極不穩定，幾分鐘後失效是常態。請不要在這些節點上登入敏感帳號、輸入密碼或驗證碼、綁卡或付款。本專案僅用於學習網路工具與自動化採集，請遵守所在地區的法律法規與網路使用約定。

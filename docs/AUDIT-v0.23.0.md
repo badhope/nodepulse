@@ -82,5 +82,5 @@ v0.22.0 之后的 `docs/PARITY-MASTER-PLAN.md` 勾选项已全部完成；逐篇
 
 - 不引入本地报告文件上传/读取（本机复测直接在浏览器测速，保持静态站零权限、不读取用户文件）；
 - 不引入 Web 管理后台、Telegram Bot、原生 VPN/TUN、账户/数据库；
-- 不复制 GPL/AGPL 源码；Android WebView 壳仍为 v0.14.0（本版无原生壳改动），Worker 路由未改；
+- 不复制 GPL/AGPL 源码；Android WebView 壳已在收尾轮统一升到 v0.23.0 并随 v0.23.0 Release 重新构建（固定签名不变），Worker 路由未改；
 - `clash-asia-fast.yaml` 当轮为 0 节点是严格「亚洲 + ≥1.5MB/s」口径下的合法结果，生成器仍输出完整配置并通过自检，不降低门槛伪造节点。

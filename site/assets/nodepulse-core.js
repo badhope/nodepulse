@@ -1,7 +1,7 @@
 /* NodePulse page 核心模块：常量、全局状态、收藏/对比、格式化、hash 路由与视图切换。
  * 由 site/index.html 按顺序加载；共享 classic script 全局作用域，构建/版本由注入阶段统一打 ?v= 查询串。 */
 const BASE_URL = "https://nodepulse.badhope.top";
-const ANDROID_SHELL_VERSION = "0.14.0";
+const ANDROID_SHELL_VERSION = "0.23.0";
 const ANDROID_SIGNED_FROM = "0.11.0";
 const ANDROID_APK_URL = "https://github.com/badhope/nodepulse/releases/latest/download/nodepulse-android.apk";
 const SUB_URL = BASE_URL + "/clash.yaml";

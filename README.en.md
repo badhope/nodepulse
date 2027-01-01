@@ -1,8 +1,10 @@
 <p align="center">
-  <img src="docs/assets/logo.svg" alt="NodePulse logo" width="112">
+  <img src="docs/assets/logo.svg" alt="NodePulse logo" width="96">
 </p>
 
 <h1 align="center">NodePulse</h1>
+
+<p align="center"><b>Only live nodes. Every 30 minutes.</b></p>
 
 <p align="center">
   <a href="README.md">简体中文</a> · <a href="README.zh-TW.md">繁體中文</a> · <b>English</b> · <a href="README.ja.md">日本語</a> · <a href="README.ko.md">한국어</a> · <a href="README.ru.md">Русский</a>
@@ -10,94 +12,111 @@
 
 <p align="center">
   <a href="https://nodepulse.badhope.top/"><img alt="Site online" src="https://img.shields.io/badge/site-online-17352d?style=flat-square"></a>
-  <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/badge/license-MIT-c45a38?style=flat-square"></a>
-  <a href="https://github.com/badhope/nodepulse/actions/workflows/refresh.yml"><img alt="Refresh nodes" src="https://img.shields.io/github/actions/workflow/status/badhope/nodepulse/refresh.yml?branch=main&style=flat-square&label=refresh"></a>
-  <a href="https://nodepulse.pages.dev/"><img alt="Cloudflare Pages" src="https://img.shields.io/badge/host-Cloudflare%20Pages-f38020?style=flat-square&logo=cloudflare&logoColor=white"></a>
+  <a href="https://github.com/badhope/nodepulse/releases"><img alt="Release" src="https://img.shields.io/github/v/release/badhope/nodepulse?style=flat-square&color=c45a38"></a>
+  <a href="https://github.com/badhope/nodepulse/actions/workflows/refresh.yml"><img alt="Auto refresh every 30 min" src="https://img.shields.io/github/actions/workflow/status/badhope/nodepulse/refresh.yml?branch=main&style=flat-square&label=refresh"></a>
+  <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/badge/license-MIT-17352d?style=flat-square"></a>
 </p>
 
-**NodePulse** collects Clash nodes from 300+ public subscription sources every 30 minutes, probes each one with Mihomo, keeps only live nodes, and also checks exit IP, purity, 12-service connectivity, 10-platform unlock status, download/upload speed, SSH 22 and DNS resolver region before publishing subscriptions for Clash / Mihomo / sing-box / v2rayN / Shadowrocket / Surge / Loon / Quantumult X / Stash.
+<p align="center">
+  <a href="https://nodepulse.badhope.top/"><img src="docs/screenshots/demo.gif" alt="NodePulse live demo: overview, node filters, health details, subscription builder and IP check" width="880"></a>
+  <br>
+  <sub>Captured live: overview → node filters → health details → subscription builder → IP &amp; speed check</sub>
+</p>
 
-No traffic resale, no paid airport referrals, no node hosting — just the usable ones from public sources.
+Every 30 minutes **NodePulse** gathers Clash nodes from **370+ public subscription sources**, probes each one through Mihomo, and keeps only what is still alive. Every survivor gets a real-exit check — IP, purity, 12-service connectivity, 10-platform unlocks, download/upload speed, SSH 22 and DNS resolver region — before it goes into **22 ready-to-import subscriptions** for popular clients.
 
-## Live endpoints
+No traffic resale, no paid airport referrals, no node hosting. Just the usable nodes from public sources, measured and organized.
 
-| Entry | URL | Notes |
+## Try it now
+
+| Entry | URL |
+| --- | --- |
+| 🌐 Live site | **<https://nodepulse.badhope.top/>** (mirror: <https://nodepulse.pages.dev/>) |
+| ⚡ Smart subscription | `https://nodepulse.badhope.top/sub` (picks the format from your client, or pass `?format=surge`) |
+| 🧩 Clash / Mihomo | `https://nodepulse.badhope.top/clash.yaml` |
+| 📦 sing-box | `https://nodepulse.badhope.top/singbox.json` |
+| 🤖 Android app | <https://github.com/badhope/nodepulse/releases/latest/download/nodepulse-android.apk> (v0.23.0, fixed signature, installs over older versions) |
+
+<details>
+<summary><b>More fixed profiles (12 formats · 6 routing templates · local in-page builder)</b></summary>
+
+| Profile | Path | Best for |
 | --- | --- | --- |
-| Website | <https://nodepulse.badhope.top/> | Primary Cloudflare Pages site; mirror <https://nodepulse.pages.dev/> |
-| Smart `/sub` | `https://nodepulse.badhope.top/sub` | Auto-selects format by client User-Agent; override with `?format=surge` etc. Also supports two-node comparison, 12 custom export formats and 6 routing rule presets. Also supports custom JS filter expressions and an optional refresh webhook. |
-| Clash / Mihomo | `https://nodepulse.badhope.top/clash.yaml` | Grouped by measured exit region, with `PROXY` / `AUTO` |
-| Lite profile | `https://nodepulse.badhope.top/clash-lite.yaml` | 30 lowest-latency nodes |
-| Stable profile | `https://nodepulse.badhope.top/clash-stable.yaml` | Alive for at least 2 consecutive rounds |
-| Pure profile | `https://nodepulse.badhope.top/clash-pure.yaml` | Purity grade B or above (≥ 60) |
-| AI unlock | `https://nodepulse.badhope.top/clash-ai.yaml` | ChatGPT full + Claude + Gemini |
-| Media unlock | `https://nodepulse.badhope.top/clash-media.yaml` | Netflix + Disney+ full + YouTube + TikTok |
-| Asia region | `https://nodepulse.badhope.top/clash-asia.yaml` | Hong Kong / Taiwan / Japan / Korea / Singapore / Macau |
-| Fast profile | `https://nodepulse.badhope.top/clash-fast.yaml` | Download speed ≥ 1.5 MB/s |
-| Asia fast | `https://nodepulse.badhope.top/clash-asia-fast.yaml` | Asian nodes with download speed ≥ 1.5 MB/s |
-| sing-box | `https://nodepulse.badhope.top/singbox.json` | Fixed config, mixed inbound `127.0.0.1:2080` |
-| Base64 links | `https://nodepulse.badhope.top/v2ray.txt` | v2rayN / Shadowrocket / NekoBox and friends |
-| Smart `/sub` | Cloudflare Worker dispatches Clash / Surge / Shadowrocket / Stash / Quantumult X / Loon / sing-box / v2rayN / Xray by User-Agent, with `?format=` override; previous-round revival pool retests up to 80 nodes. |
-| Android APK | <https://github.com/badhope/nodepulse/releases/latest/download/nodepulse-android.apk> | Stable release signature; see the Android tab on the site |
+| Lite | `/clash-lite.yaml` | 30 lowest-latency nodes |
+| Stable | `/clash-stable.yaml` | Alive for at least 2 consecutive rounds |
+| Pure | `/clash-pure.yaml` | Purity grade B or higher (≥ 60) |
+| AI-ready | `/clash-ai.yaml` | ChatGPT fully unlocked + Claude + Gemini |
+| Media-ready | `/clash-media.yaml` | Netflix + Disney+ fully unlocked + YouTube + TikTok |
+| Asia | `/clash-asia.yaml` | Hong Kong / Taiwan / Japan / Korea / Singapore / Macau |
+| Fast | `/clash-fast.yaml` | Download speed ≥ 1.5 MB/s |
+| Asia fast | `/clash-asia-fast.yaml` | Asian nodes with download speed ≥ 1.5 MB/s |
+| Base64 links | `/v2ray.txt` | v2rayN / Shadowrocket / NekoBox |
+| Native configs | `/surge.conf`, `/surfboard.conf`, `/quantumultx.conf`, `/loon.conf`, `/shadowrocket.conf`, `/shadowrocket.txt`, `/stash.yaml`, `/egern.yaml`, `/xray.json`, `/uri.txt`, `/proxies.json` | Import directly into the matching client |
+
+All paths are relative to `https://nodepulse.badhope.top`. The **Subscribe** page goes further: filter by region, protocol, purity, platform unlock, speed, SSH 22, DNS region and keywords; apply one of 6 routing templates (CN direct / AI·media·social / AI only / media only / social only / global); rename nodes and export 12 formats. Everything runs locally in your browser.
+
+</details>
+
+## Why try it
+
+- **Actually measured**: every node is probed against `generate_204` through Mihomo. Names that hide the real region get a real-exit check, and last round's survivors plus a 6-round revival pool are retested before they can return.
+- **Health data that goes deep**: real exit IP, ISP / ASN, hosting or residential type, A–D purity, 12-service connectivity, 10-platform unlock results, single-connection 1.5 MB download and 512 KB upload, packet loss, SSH 22, EDNS DNS resolver region, 48 rounds of alive/latency history, plus a flag when the claimed region differs from the exit country.
+- **Hands-off automation**: refresh every 30 minutes, new-source discovery every 8 hours. `selfcheck.py` validates the 22 artifacts (counts, policy groups, embedded snapshot) and blocks bad deploys; good runs ship to Cloudflare Pages and mirror `main` to GitHub / Gitee / GitCode.
+- **Customize in the browser**: scenario presets (AI-ready / streaming / social / high purity / stable / low latency / fast / new this round), multi-select filters, two-node comparison across 15 metrics, JS filter expressions, shareable links and QR codes. No data leaves your device.
+- **Complete on mobile**: light/dark themes, bottom-sheet node and compare dialogs, offline retry and shell-update hints. The v0.23.0 Android WebView app adds one-tap Clash launch, the system share sheet and saving custom configs.
 
 ## Screenshots
 
-| Overview | Nodes |
-| --- | --- |
-| ![Overview](docs/screenshots/overview.webp) | ![Nodes](docs/screenshots/nodes.webp) |
-| **Regions** | **Health check** |
-| ![Regions](docs/screenshots/regions.webp) | ![Health check](docs/screenshots/check.webp) |
-| **Subscriptions & custom export** | **Android client** |
-| ![Subscriptions](docs/screenshots/subscribe.webp) | ![Android client](docs/screenshots/download.webp) |
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/overview.webp" alt="NodePulse overview"><br><sub><b>Overview</b> · live nodes, purity score, regions and 48-round alive trend</sub></td>
+    <td width="50%"><img src="docs/screenshots/nodes.webp" alt="NodePulse node list"><br><sub><b>Nodes</b> · scenario presets, multi-select filters and a health summary on every card</sub></td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/node-detail.webp" alt="NodePulse node health details"><br><sub><b>Health details</b> · exit, purity, unlocks, speed, SSH 22, DNS and 24h trend</sub></td>
+    <td><img src="docs/screenshots/subscribe.webp" alt="NodePulse subscription builder"><br><sub><b>Subscribe &amp; build</b> · 12 formats, 6 routing templates, filters and rename rules</sub></td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/ipcheck.webp" alt="NodePulse IP check and local speed test"><br><sub><b>IP check &amp; local retest</b> · compare exits, then measure real download / upload / latency</sub></td>
+    <td><img src="docs/screenshots/download.webp" alt="NodePulse Android app"><br><sub><b>Android</b> · v0.23.0 lightweight WebView shell with a fixed release signature</sub></td>
+  </tr>
+</table>
 
 <p align="center">
-  <img src="docs/screenshots/mobile.webp" alt="Mobile overview" width="280">
+  <img src="docs/screenshots/mobile.webp" alt="NodePulse mobile overview" width="260">
+  &nbsp;&nbsp;&nbsp;
+  <img src="docs/screenshots/mobile-node.webp" alt="NodePulse mobile node bottom sheet" width="260">
   <br>
-  <sub>Responsive mobile layout</sub>
+  <sub>Responsive mobile layout · node details as a bottom sheet</sub>
 </p>
 
-## What makes it different
-
-- **Actually measured**: every node is probed against `generate_204` through Mihomo; nodes whose names hide their region are checked via their real exit. Sources are not republished blindly.
-- **Real health data**: each live node carries its exit IP, ISP / ASN, hosting or proxy flags, A–D purity score, 12-service connectivity, 10-platform unlock results (with region and full/partial levels), single-connection download and upload speed, SSH 22, EDNS DNS resolver region, packet loss, 48 rounds of alive and latency history, plus a mismatch flag when the claimed region differs from the exit country.
-- **Hands-off automation**: a refresh every 30 minutes, new-source discovery every 8 hours, and the whole parse → probe → health-check → generate → deploy pipeline runs on GitHub Actions and publishes to Cloudflare Pages, with `main` mirrored to GitHub / Gitee / GitCode.
-- **No external conversion service**: share-link parsing, sing-box outbounds and config generation run locally in both the collector and the browser via the bundled open-source [submorph](https://github.com/Juwan-Hwang/submorph) engine (Rust → WebAssembly, MIT).
-
-## Features
-
-| Area | What it does |
-| --- | --- |
-| Collection & cleanup | Concurrently pulls GitHub repos, direct web subscriptions and daily-article sources; supports Clash YAML, Base64 subscriptions and `vless` / `vmess` / `trojan` / `ss` / `hysteria2` / `tuic` share links; deduplicates, drops private addresses and normalizes plugin and enum fields. |
-| Probing & selection | Per-node latency probing; regions come from real exit countries, not names; per-region floor and soft quota; tracks `streak` alive rounds; keeps up to 200 nodes per round. |
-| Health check | Exit IP / country, ISP / ASN, IP type, purity score from a fraud score (A/B/C/D), 12-service connectivity across Google / YouTube / GitHub / ChatGPT / Claude / Gemini / Netflix / Disney+ / TikTok / Spotify / Telegram / X, single-connection 1.5 MB download, 512 KB upload, 3-sample packet loss, SSH 22, EDNS DNS resolver region and claimed-vs-exit consistency. |
-| Subscriptions & export | `clash.yaml`, `clash-lite.yaml`, `clash-stable.yaml`, `clash-pure.yaml`, `clash-ai.yaml`, `clash-media.yaml`, `clash-asia.yaml`, `clash-fast.yaml`, `clash-asia-fast.yaml`, `v2ray.txt`, `shadowrocket.txt`, `surge.conf`, `surfboard.conf`, `quantumultx.conf`, `loon.conf`, `shadowrocket.conf`, `stash.yaml`, `egern.yaml`, `xray.json`, `uri.txt`, `singbox.json`, `proxies.json`; the in-page Custom Subscription builder filters by region, protocol, streak, purity, platform unlock, name include/exclude keywords (with regex mode), upload/loss/SSH 22/DNS thresholds, 7 sort modes, rename template and count, offers 6 routing presets (CN direct / AI·media·social / AI-only / media-only / social-only / global), and exports 12 client formats (Clash / Mihomo, sing-box, Surge, Surfboard, Quantumult X, Loon, Shadowrocket, Stash, Egern, Xray, URI, v2ray / Shadowrocket Base64 links) entirely in the browser; URI and Base64 exports stay raw so clients can parse them. |
-| Web app | Eight views: Overview, Nodes, Regions, Check, Subscribe, IP Check, Android, FAQ; multi-select filters, scenario presets (AI assistants / streaming / social / high purity / stable / low latency / new), upload/loss/SSH 22/DNS region filters, light/dark theme toggle, node details dialog (download/upload speed, loss, SSH 22, DNS region, single-node share QR), local MIT `qrcode-generator` QR codes, 24-hour alive strips and shareable filter hashes. |
-| Auto discovery | GitHub repo and code search plus non-GitHub sites, Bing results and outbound links; candidates must pass the same parser and sampled Mihomo probing; stale or broken auto-discovered article sources are pruned automatically. |
-| Output self-check | Before every publish, `collector/selfcheck.py` parses all 22 fixed artifacts, verifies policy groups/rules, compares real kept node/link counts with `data.json` metadata, and checks that the embedded page snapshot equals `data.json`; any failure blocks commit and deploy. Subscription cards show actual kept counts instead of protocol estimates. |
-| Local speed retest & source health | The IP Check view adds a browser-side network retest: it calls Cloudflare public speed endpoints directly for 3 latency/jitter samples, a 1.5 MB single-connection download and a 512 KB upload, compares the result with the published collector-pool average and labels it above / close to / below, with one-click copy; the footer source-health strip shows OK/web-source counts and a per-source diff against the previous snapshot (new failure / recovered / still failing) with error details on hover; mobile node, compare and QR dialogs become bottom sheets with safe-area padding. |
-| Android | Standalone WebView shell v0.14.0: one-tap Clash import, Android share sheet, save custom config, offline retry and shell-update hints; fixed release signature since v0.11.0. |
-
-## Data flow
+## How it works
 
 ```mermaid
 flowchart LR
-    A["Public sources<br/>300+ GitHub / web / daily posts"] --> B["Collect & normalize<br/>YAML · Base64 · share links"]
-    B --> C["Mihomo per-node probe<br/>latency · alive"]
-    C --> D["Exit region lookup<br/>Cloudflare trace"]
-    D --> E["Node health check<br/>exit IP · purity · 12 services · 10 unlocks · speed"]
-    E --> F["Snapshots & subscriptions<br/>data.json · clash*.yaml · singbox.json"]
+    A["370+ public sources<br/>GitHub / web / daily posts"] --> B["Collect &amp; clean<br/>YAML · Base64 · share links"]
+    B --> C["Mihomo probe<br/>latency · alive"]
+    C --> D["Real exit data<br/>region · purity · unlocks · speed"]
+    D --> E["Snapshot &amp; 22 profiles<br/>data.json · formats · subsets"]
+    E --> F["selfcheck gate<br/>counts · groups · snapshot"]
     F --> G["Cloudflare Pages<br/>nodepulse.badhope.top"]
-    F --> H["GitHub Actions<br/>refresh every 30 min · 3-way mirror"]
+    F --> H["Refresh every 30 min<br/>GitHub / Gitee / GitCode sync"]
 ```
 
-## Quick start
+## Core capabilities
 
-1. Open <https://nodepulse.badhope.top/>, click **Import into Clash**, or copy the subscription URL into Clash Verge Rev / Clash Meta for Android / FlClash.
-2. sing-box users can import <https://nodepulse.badhope.top/singbox.json> directly, or build a custom config on the Subscribe tab.
-3. On Android, download the APK from the Android tab. The WebView shell only hosts the site and downloads; it ships no built-in node config.
+| Area | What it does |
+| --- | --- |
+| Collection & probing | Concurrently pulls GitHub repos, direct web links and daily-post sources; reads Clash YAML, Base64 and `vless` / `vmess` / `trojan` / `ss` / `hysteria2` / `tuic`; deduplicates and drops private addresses; Mihomo latency probing, real-exit regions, per-region floor and soft quotas. |
+| Health check | Exit IP, region, ISP / ASN, IP type, A–D purity from a fraud score, 12-service connectivity and 10-platform unlocks (with region and full/partial level), download/upload speed, packet loss, SSH 22, EDNS DNS resolver region, region consistency and 48 rounds of history. |
+| Subscriptions & export | 22 fixed artifacts plus smart `/sub` dispatch (21 client routes); in-page builder with 12 formats, 6 routing templates, 7 sort modes, 13-slot rename templates, JS filter expressions and custom counts, all client-side; URI/Base64 stay raw so clients parse them cleanly. |
+| Web app | Eight views: Overview, Nodes, Regions, Check, Subscribe, IP Check, Android, FAQ; light/dark themes, scenario presets, multi-select filters, 2-node × 15-metric comparison, QR codes, shareable filter links and source-health footer. |
+| Automation & gates | Refresh every 30 min, source discovery every 8 hours; all 22 artifacts must pass `selfcheck.py` (JSON/YAML parse, policy groups/rules, real counts vs metadata, embedded snapshot equality) before deploy; total-source failure keeps the last good release online. |
+| Android | Lightweight WebView shell v0.23.0 (Android 8.0+): one-tap Clash launch, share sheet, save custom config to Downloads, offline retry and update hints; fixed release signature since v0.11.0 means in-place upgrades. |
 
 ## Run locally
 
-Requires **Python 3.11+**, **Node.js 18+** (for the bundled submorph engine) and an executable **Mihomo**. `site/vendor/submorph/` is included in the repo — no `npm install` or network download for the converter.
+You need **Python 3.11+**, **Node.js 18+** and an executable **Mihomo**. The open-source conversion engine is bundled in `site/vendor/submorph/` — no `npm install` needed.
 
 ```bash
 python3 -m pip install -r collector/requirements.txt
@@ -106,63 +125,16 @@ python3 -m unittest discover -s collector/tests -v
 python3 collector/selfcheck.py --site site
 ```
 
-Useful flags:
+Common flags: `--mihomo` (or `MIHOMO_BIN`), `--timeout-ms 4000`, `--workers 256`, `--max-alive 200`. See the docs below for sources, architecture and the open-source parity matrix.
 
-| Flag | Default | Description |
-| --- | --- | --- |
-| `--project-root` | parent of the script | Project root; output goes to its `site/` |
-| `--mihomo` | `MIHOMO_BIN` env var | Path to the Mihomo binary |
-| `--timeout-ms` | `4000` | Per-node latency probe timeout |
-| `--workers` | `256` | Concurrent probe workers |
-| `--max-alive` | `200` | Maximum number of live nodes to keep |
+## Docs
 
-If every source fails or no node passes probing, the script keeps the previous subscription and page snapshot and exits non-zero instead of overwriting production with empty data.
-
-## Project layout
-
-```text
-collector/                    collection, cleanup, probing, health checks, discovery, output validation
-  collect.py                  collector entry point and compatibility facade
-  regions.py                  country/region names, name-based region guessing and IP geolocation
-  sources.py                  source catalog loading, fetching, web/article resolution and share-link parsing
-  normalize.py                proxy sanitising, field normalization and de-duplication
-  probes.py                   Mihomo probe lifecycle, latency retest and exit-country check
-  quality.py                  exit IP/fraud/purity, unlock, speed, SSH/DNS checks and summaries
-  history.py                  region-quota selection, revival pool and 48-round node history
-  snapshot.py                 snapshot building, HTML injection, asset/footer version stamping
-  outputs.py                  22 fixed artifact writers, shared policy/rule builder and real-count metadata
-  selfcheck.py                post-generation gate (parsing, policies/rules, counts, snapshot/asset-version consistency)
-  sources_builtin.json        290 built-in GitHub source entries
-  submorph_client.py          persistent Node/submorph client
-  version.py                  single source of truth for the release version
-  discover.py                 GitHub source discovery
-  discover_web.py             web / daily-article source discovery
-  submorph_bridge.mjs         persistent Node bridge to the bundled engine
-  tests/                      offline unit tests (including self-check contract tests)
-site/                         static site and generated output
-  assets/                     page stylesheet and 8 ordered classic script modules (core/overview/nodes/node/ip/status/custom/shell); index.html references are auto-stamped with ?v=<snapshot version>
-  vendor/submorph/            bundled open-source converter (MIT, WASM)
-  _headers                    Cloudflare Pages cache and security headers
-android/                      Android WebView client (Gradle + Java)
-.github/workflows/            refresh / discover / android / cloudflare deploy
-ops/cloudflare-scheduler/    Cloudflare Worker cron (refresh every 30 min, discovery 3×/day)
-docs/                         source list, screenshots and brand assets
-CHANGELOG.md                  release history
-```
-
-## More
-
-- [Source list](docs/SOURCES.md)
 - [Changelog](CHANGELOG.md)
-- [简体中文](README.md) · [繁體中文](README.zh-TW.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [Русский](README.ru.md)
+- [Source catalog](docs/SOURCES.md)
+- [Open-source reference parity & capability matrix](docs/REFERENCES-PARITY.md)
+- [Autonomous execution plan](docs/PARITY-MASTER-PLAN.md)
 - [MIT License](LICENSE)
 
 ## Disclaimer
 
-- Free public nodes are unstable and may stop working within minutes — that is normal, not a bug.
-- Do not log into sensitive accounts, enter passwords or verification codes, bind cards, or make payments through these nodes.
-- This project is for learning about network tooling and automation only; follow the laws and network policies of your region.
-
-## License
-
-[MIT](LICENSE) © 2026 badhope
+Free public nodes are unstable; going offline within minutes is normal. Do not log into sensitive accounts, enter passwords or codes, add payment cards or pay through these nodes. This project is for learning network tooling and automation; follow the laws and network rules of your region.

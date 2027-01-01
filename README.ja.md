@@ -1,8 +1,10 @@
 <p align="center">
-  <img src="docs/assets/logo.svg" alt="NodePulse logo" width="112">
+  <img src="docs/assets/logo.svg" alt="NodePulse ロゴ" width="96">
 </p>
 
-<h1 align="center">NodePulse · 节点脉搏</h1>
+<h1 align="center">NodePulse</h1>
+
+<p align="center"><b>30 分ごとに、生きているノードだけを残す。</b></p>
 
 <p align="center">
   <a href="README.md">简体中文</a> · <a href="README.zh-TW.md">繁體中文</a> · <a href="README.en.md">English</a> · <b>日本語</b> · <a href="README.ko.md">한국어</a> · <a href="README.ru.md">Русский</a>
@@ -10,149 +12,129 @@
 
 <p align="center">
   <a href="https://nodepulse.badhope.top/"><img alt="サイト公開中" src="https://img.shields.io/badge/site-online-17352d?style=flat-square"></a>
-  <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/badge/license-MIT-c45a38?style=flat-square"></a>
-  <a href="https://github.com/badhope/nodepulse/actions/workflows/refresh.yml"><img alt="Refresh nodes" src="https://img.shields.io/github/actions/workflow/status/badhope/nodepulse/refresh.yml?branch=main&style=flat-square&label=refresh"></a>
-  <a href="https://nodepulse.pages.dev/"><img alt="Cloudflare Pages" src="https://img.shields.io/badge/host-Cloudflare%20Pages-f38020?style=flat-square&logo=cloudflare&logoColor=white"></a>
+  <a href="https://github.com/badhope/nodepulse/releases"><img alt="Release" src="https://img.shields.io/github/v/release/badhope/nodepulse?style=flat-square&color=c45a38"></a>
+  <a href="https://github.com/badhope/nodepulse/actions/workflows/refresh.yml"><img alt="30 分ごとに自動更新" src="https://img.shields.io/github/actions/workflow/status/badhope/nodepulse/refresh.yml?branch=main&style=flat-square&label=refresh"></a>
+  <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/badge/license-MIT-17352d?style=flat-square"></a>
 </p>
 
-**NodePulse** は 300 以上の公開購読ソースから 30 分ごとに Clash ノードを集め、Mihomo で 1 つずつ実測し、まだ生きているノードだけを残します。さらに出口 IP・純度・12 サービスの疎通チェックを行い、Clash / Mihomo / sing-box / v2rayN にそのまま読み込める購読ファイルを生成します。
+<p align="center">
+  <a href="https://nodepulse.badhope.top/"><img src="docs/screenshots/demo.gif" alt="NodePulse 実画面デモ：概要、ノード絞り込み、ヘルス詳細、サブスク作成、IP チェック" width="880"></a>
+  <br>
+  <sub>実際の画面：概要 → ノード絞り込み → ヘルス詳細 → サブスク作成 → IP・速度チェック</sub>
+</p>
 
-回線の販売や有料プロバイダーの紹介、ノードのホスティングは行いません。公開ソースで使えるものを整理するだけです。
+**NodePulse** は 30 分ごとに **370+ の公開サブスク源**から Clash ノードを集め、Mihomo で 1 つずつ実測し、まだ生きているものだけを残します。残ったノードには実際の出口 IP、純度、12 サービスの疎通、10 プラットフォームのアンロック、ダウンロード／アップロード速度、SSH 22、DNS リゾルバ地域のチェックを実施し、主要クライアントへそのまま取り込める **22 本のサブスク**を生成します。
 
-## 公開エンドポイント
+流量の販売も、有料空港の紹介も、ノードのホスティングもありません。公開源で本当に使えるノードだけを、計測して整理します。
 
-| 入口 | URL | 内容 |
+## いますぐ試す
+
+| 入口 | URL |
+| --- | --- |
+| 🌐 ライブサイト | **<https://nodepulse.badhope.top/>**（ミラー：<https://nodepulse.pages.dev/>） |
+| ⚡ スマートサブスク | `https://nodepulse.badhope.top/sub`（クライアントに合わせて自動選択、`?format=surge` で指定可） |
+| 🧩 Clash / Mihomo | `https://nodepulse.badhope.top/clash.yaml` |
+| 📦 sing-box | `https://nodepulse.badhope.top/singbox.json` |
+| 🤖 Android アプリ | <https://github.com/badhope/nodepulse/releases/latest/download/nodepulse-android.apk>（v0.23.0、固定署名で上書きアップデート可） |
+
+<details>
+<summary><b>その他の固定プロファイル（12 形式 · 6 ルーティングテンプレート · ページ内ローカル作成）</b></summary>
+
+| プロファイル | パス | 向いている用途 |
 | --- | --- | --- |
-| サイト | <https://nodepulse.badhope.top/> | Cloudflare Pages 本番。予備は <https://nodepulse.pages.dev/> |
-| Clash / Mihomo | `https://nodepulse.badhope.top/clash.yaml` | 実測出口地域ごとのグループ、`PROXY` / `AUTO` 付き |
-| 軽量プロファイル | `https://nodepulse.badhope.top/clash-lite.yaml` | レイテンシが低い上位 30 ノード |
-| 安定優先 | `https://nodepulse.badhope.top/clash-stable.yaml` | 2 ラウンド以上連続で生存 |
-| 純度優先 | `https://nodepulse.badhope.top/clash-pure.yaml` | 純度 B 以上（60 以上） |
-| AI 全通 | `https://nodepulse.badhope.top/clash-ai.yaml` | ChatGPT 全解除 + Claude + Gemini |
-| メディア全通 | `https://nodepulse.badhope.top/clash-media.yaml` | Netflix + Disney+ 全解除 + YouTube + TikTok |
-| アジア専線 | `https://nodepulse.badhope.top/clash-asia.yaml` | 香港 / 台湾 / 日本 / 韓国 / シンガポール / マカオ |
-| 高速優先 | `https://nodepulse.badhope.top/clash-fast.yaml` | ダウンロード ≥ 1.5 MB/s |
-| アジア高速 | `https://nodepulse.badhope.top/clash-asia-fast.yaml` | アジアノードかつダウンロード ≥ 1.5 MB/s |
-| sing-box | `https://nodepulse.badhope.top/singbox.json` | 固定設定、mixed 入力 `127.0.0.1:2080` |
-| Base64 リンク | `https://nodepulse.badhope.top/v2ray.txt` | v2rayN / Shadowrocket / NekoBox など |
-| スマート購読 `/sub` | Cloudflare Worker が User-Agent に応じて Clash / Surge / Shadowrocket / Stash / Quantumult X / Loon / sing-box / v2rayN / Xray を自動返却、`?format=` で強制指定可能。前ラウンド存活の再検査プール（最大 80 件）も搭載。 2 ノード比較、12 種類のカスタム出力と 6 種類のルールプリセットにも対応。 カスタム JS フィルター式とオプションの更新 Webhook にも対応。 |
-| Android APK | <https://github.com/badhope/nodepulse/releases/latest/download/nodepulse-android.apk> | 固定署名 APK。手順はサイトの Android タブへ |
+| 軽量 | `/clash-lite.yaml` | 遅延が低い上位 30 ノード |
+| 安定優先 | `/clash-stable.yaml` | 2 ラウンド以上連続で生存 |
+| 純度優先 | `/clash-pure.yaml` | 純度 B 以上（≥ 60） |
+| AI 全対応 | `/clash-ai.yaml` | ChatGPT 全解除 + Claude + Gemini 利用可 |
+| メディア全対応 | `/clash-media.yaml` | Netflix + Disney+ 全解除 + YouTube + TikTok 利用可 |
+| アジア専用 | `/clash-asia.yaml` | 香港 / 台湾 / 日本 / 韓国 / シンガポール / マカオ |
+| 高速優先 | `/clash-fast.yaml` | ダウンロード速度 ≥ 1.5 MB/s |
+| アジア高速 | `/clash-asia-fast.yaml` | アジアノードかつダウンロード速度 ≥ 1.5 MB/s |
+| 汎用 Base64 | `/v2ray.txt` | v2rayN / Shadowrocket / NekoBox |
+| クライアント別設定 | `/surge.conf`、`/surfboard.conf`、`/quantumultx.conf`、`/loon.conf`、`/shadowrocket.conf`、`/shadowrocket.txt`、`/stash.yaml`、`/egern.yaml`、`/xray.json`、`/uri.txt`、`/proxies.json` | 各クライアントへ直接取り込み |
+
+パスはすべて `https://nodepulse.badhope.top` の後ろに付きます。サイトの「サブスク」ページでは、地域・プロトコル・純度・プラットフォーム解除・速度・SSH 22・DNS 地域・キーワードで絞り込み、6 つのルーティングテンプレート（中国直通 / AI・メディア・SNS 分流 / AI のみ / メディアのみ / SNS のみ / 全グローバル）を適用し、名前を変更して 12 形式で書き出せます。変換はすべてブラウザ内で完結します。
+
+</details>
+
+## おすすめポイント
+
+- **実際に計測**：すべてのノードを Mihomo から `generate_204` にアクセスして確認。名前から地域が分からないノードは実出口で判定し、前回の生存ノードと 6 ラウンド分の復活プールは再テストに合格してから一覧へ戻ります。
+- **ヘルス情報が細かい**：実出口 IP、ISP / ASN、データセンターか住宅か、A–D 純度、12 サービス疎通、10 プラットフォーム解除、単一接続 1.5MB ダウンロードと 512KB アップロード、パケットロス、SSH 22、EDNS DNS 地域、48 ラウンドの生存・遅延履歴。申告地域と出口国が違う場合は個別に表示します。
+- **完全自動・無人運用**：30 分ごとの更新、8 時間ごとの新規ソース探索。生成後に `selfcheck.py` が 22 本の成果物の件数とポリシーグループを検証し、失敗時はコミットを停止。成功時は Cloudflare Pages へ自動デプロイし、GitHub / Gitee / GitCode を同期します。
+- **ブラウザ内でカスタマイズ**：シーンプリセット（AI 全対応 / 動画 / SNS / 高純度 / 安定 / 低遅延 / 高速 / 今回の新規）、複数選択フィルター、2 ノード × 15 指標の比較、JS フィルター式、共有リンクと QR コード。データはサーバーへ送信しません。
+- **モバイルも一通り**：ライト／ダークテーマ、ノード・比較のボトムシート、オフライン再試行、シェル更新通知。Android WebView アプリ v0.23.0 は Clash のワンタップ起動、共有シート、カスタム設定の保存に対応します。
 
 ## スクリーンショット
 
-| 概要 | ノード |
-| --- | --- |
-| ![概要](docs/screenshots/overview.webp) | ![ノード](docs/screenshots/nodes.webp) |
-| **地域** | **ヘルスチェック** |
-| ![地域](docs/screenshots/regions.webp) | ![ヘルスチェック](docs/screenshots/check.webp) |
-| **購読とカスタム出力** | **Android クライアント** |
-| ![購読](docs/screenshots/subscribe.webp) | ![Android](docs/screenshots/download.webp) |
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/overview.webp" alt="NodePulse 概要"><br><sub><b>概要</b> · 生存ノード、純度スコア、地域分布、48 ラウンド推移</sub></td>
+    <td width="50%"><img src="docs/screenshots/nodes.webp" alt="NodePulse ノード一覧"><br><sub><b>ノード</b> · シーンプリセット、複数フィルター、各カードのヘルス要約</sub></td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/node-detail.webp" alt="NodePulse ノードヘルス詳細"><br><sub><b>ヘルス詳細</b> · 出口、純度、解除、速度、SSH 22、DNS、24h 推移</sub></td>
+    <td><img src="docs/screenshots/subscribe.webp" alt="NodePulse サブスク作成"><br><sub><b>サブスク作成</b> · 12 形式、6 ルーティング、絞り込み、名前変更</sub></td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/ipcheck.webp" alt="NodePulse IP チェックとローカル速度再測定"><br><sub><b>IP チェック・速度再測定</b> · 出口を比較し、DL／UL／遅延を実測</sub></td>
+    <td><img src="docs/screenshots/download.webp" alt="NodePulse Android アプリ"><br><sub><b>Android</b> · v0.23.0 軽量 WebView シェル、固定署名で更新</sub></td>
+  </tr>
+</table>
 
 <p align="center">
-  <img src="docs/screenshots/mobile.webp" alt="モバイル概要" width="280">
+  <img src="docs/screenshots/mobile.webp" alt="NodePulse モバイル概要" width="260">
+  &nbsp;&nbsp;&nbsp;
+  <img src="docs/screenshots/mobile-node.webp" alt="NodePulse モバイルのノードボトムシート" width="260">
   <br>
-  <sub>モバイル向けレスポンシブ表示</sub>
+  <sub>モバイル対応 · ノード詳細はボトムシート表示</sub>
 </p>
 
-## 特徴
+## 仕組み
 
-- **実際に計測**：Mihomo で全ノードを `generate_204` へ疎通させ、名前から地域が分からないノードは実際の出口国で判定します。購読元の記載をそのまま転載しません。
-- **本物のヘルスデータ**：生存ノードごとに出口 IP、ISP / ASN、データセンター / プロキシ種別、A〜D の純度、12 サービスの疎通、10 プラットフォームの実アクセス解放判定（地域・完全/一部付き）、単一接続のダウンロード速度、48 ラウンドの生存・遅延履歴を記録し、申告地域と実際の出口国が違う場合は別途表示します。
-- **完全自動**：30 分ごとの更新、8 時間ごとの新規ソース探索、解析 → 実測 → チェック → 生成 → デプロイまで GitHub Actions で実行し、Cloudflare Pages に公開。`main` は GitHub / Gitee / GitCode に同期します。
-- **外部変換サービス不要**：共有リンクの解析、sing-box の outbound と設定生成は、同梱のオープンソース [submorph](https://github.com/Juwan-Hwang/submorph)（Rust → WebAssembly、MIT）でコレクターとブラウザーの両方がローカル処理します。
+```mermaid
+flowchart LR
+    A["370+ の公開ソース<br/>GitHub / Web / 日次記事"] --> B["収集と整形<br/>YAML · Base64 · 共有リンク"]
+    B --> C["Mihomo で実測<br/>遅延 · 生存"]
+    C --> D["実出口の情報<br/>地域 · 純度 · 解除 · 速度"]
+    D --> E["スナップショットと 22 本のサブスク<br/>data.json · 各形式 · サブセット"]
+    E --> F["selfcheck ゲート<br/>件数 · グループ · スナップショット"]
+    F --> G["Cloudflare Pages<br/>nodepulse.badhope.top"]
+    F --> H["30 分ごとに自動更新<br/>GitHub / Gitee / GitCode 同期"]
+```
 
 ## 主な機能
 
 | 分野 | 内容 |
 | --- | --- |
-| 収集と正規化 | GitHub リポジトリ、Web の直接購読、日次記事ソースを並列取得。Clash YAML・Base64 購読・`vless` / `vmess` / `trojan` / `ss` / `hysteria2` / `tuic` の共有リンクに対応。重複除去、プライベート IP の除外、プラグインや enum の正規化を行います。 |
-| 実測と選別 | ノード単位の遅延計測。地域は名前ではなく実際の出口国から判定。地域ごとの最低枠と上限枠、`streak` の連続生存ラウンド数を記録し、1 ラウンド最大 200 ノードを保持します。 |
-| ヘルスチェック | 出口 IP / 国、ISP / ASN、IP 種別、不正スコアから算出した純度（A/B/C/D）、Google / YouTube / GitHub / ChatGPT / Claude / Gemini / Netflix / Disney+ / TikTok / Spotify / Telegram / X の 12 サービス疎通、申告地域との一致チェック。 |
-| 購読と出力 | `clash.yaml`、`clash-lite.yaml`、`clash-stable.yaml`、`clash-pure.yaml`、`clash-ai.yaml`、`clash-media.yaml`、`clash-asia.yaml`、`clash-fast.yaml`、`clash-asia-fast.yaml`、`v2ray.txt`、`shadowrocket.txt`、`surge.conf`、`surfboard.conf`、`quantumultx.conf`、`loon.conf`、`shadowrocket.conf`、`stash.yaml`、`egern.yaml`、`xray.json`、`uri.txt`、`singbox.json`、`proxies.json`。ページ内の「カスタム購読」は地域・プロトコル・連続生存・純度・名前条件・6 種類のルールプリセット・件数を指定し、Clash / Mihomo、sing-box JSON を含む 12 種類のクライアント形式にブラウザー内で出力できます。 |
-| Web 画面 | 概要・ノード・地域・チェック・購読・IP チェック・Android・FAQ の 8 ビュー。複数選択フィルター、用途別プリセット（AI アシスタント / 動画配信 / SNS / 高純度 / 安定 / 低遅延 / 新規）、ノード詳細ダイアログ、24 時間生存バー、共有可能なフィルターハッシュ。 |
-| 自動探索 | GitHub のリポジトリ / コード検索と、非 GitHub サイト・Bing 検索結果・外部リンクを巡回。候補は同じパーサーと Mihomo のサンプル実測を通ったものだけを採用し、更新停止や壊れた記事ソースは自動で削除します。 |
-| ローカル速度再計測とソース健全性 | IP チェックにブラウザー側の再計測を追加（3 回の遅延・ジッター、1.5MB ダウンロード、512KB アップロードを Cloudflare 公開エンドポイントで計測し、収集機の平均と比較・コピー可能）。フッターのソース健全性は正常/Web ソース数と前回比の新規失敗・復旧・継続失敗を表示。モバイルのノード・比較・QR ダイアログはボトムシート化。 |
-| Android | 独立した WebView クライアント v0.14.0：Clash ワンタップ起動、Android 共有シート、カスタム設定保存、オフライン再試行、シェル更新通知。v0.11.0 以降は固定署名のため上書きインストール可能です。 |
+| 収集と実測 | GitHub リポジトリ、Web 直リンク、日次記事ソースを並行取得。Clash YAML、Base64、`vless` / `vmess` / `trojan` / `ss` / `hysteria2` / `tuic` に対応。重複排除と私有アドレス除外、Mihomo 遅延プローブ、実出口による地域判定、地域ごとの下限とソフトクォータ。 |
+| ヘルスチェック | 出口 IP、地域、ISP / ASN、IP 種別、不正スコアから換算した A–D 純度、12 サービス疎通、10 プラットフォーム解除（地域と全解除／一部解除を含む）、DL／UL 速度、パケットロス、SSH 22、EDNS DNS 地域、地域整合性、48 ラウンド履歴。 |
+| サブスクと書き出し | 22 本の固定成果物 + `/sub` スマート配信（21 クライアント経路）。ページ内ビルダーは 12 形式、6 ルーティング、7 並び順、13 プレースホルダーの名前変更、JS フィルター式、件数指定に対応し、すべてクライアント側で処理。URI／Base64 は生のまま出力します。 |
+| Web アプリ | 8 ビュー：概要、ノード、地域、ヘルスチェック、サブスク、IP チェック、Android、FAQ。ライト／ダークテーマ、シーンプリセット、複数フィルター、2 ノード × 15 指標比較、QR コード、共有可能なフィルター URL、フッターのソース健全性。 |
+| 自動化とゲート | 30 分ごとの更新、8 時間ごとのソース探索。22 本すべてが `selfcheck.py`（JSON／YAML 解析、ポリシーグループ／ルール、実件数とメタデータ、埋め込みスナップショットの一致）を通過しないとデプロイしません。全ソース失敗時は前回の公開内容を保持します。 |
+| Android | 軽量 WebView シェル v0.23.0（Android 8.0+）：Clash ワンタップ起動、共有シート、カスタム設定の Downloads 保存、オフライン再試行、更新通知。v0.11.0 から固定署名のため上書きインストール可能。 |
 
-## データフロー
+## ローカルで動かす
 
-```mermaid
-flowchart LR
-    A["公開ソース<br/>300+ GitHub / Web / 日次記事"] --> B["収集と正規化<br/>YAML · Base64 · 共有リンク"]
-    B --> C["Mihomo でノード実測<br/>遅延 · 生存"]
-    C --> D["実際の出口地域<br/>Cloudflare trace"]
-    D --> E["ヘルスチェック<br/>出口 IP · 純度 · 12 サービス"]
-    E --> F["スナップショットと購読を生成<br/>data.json · clash*.yaml · singbox.json"]
-    F --> G["Cloudflare Pages<br/>nodepulse.badhope.top"]
-    F --> H["GitHub Actions<br/>30 分ごとに更新 · 3 ミラー"]
-```
-
-## クイックスタート
-
-1. <https://nodepulse.badhope.top/> を開き、「Clash にワンクリック追加」を押すか、購読 URL を Clash Verge Rev / Clash Meta for Android / FlClash にコピーします。
-2. sing-box は <https://nodepulse.badhope.top/singbox.json> を直接読み込むか、「購読」タブでカスタム設定を作成します。
-3. Android は「Android」タブから APK をダウンロードします。WebView クライアントはサイトとダウンロードのみを扱い、ノード設定は内蔵しません。
-
-## ローカル実行
-
-**Python 3.11+**、**Node.js 18+**（同梱の submorph エンジン用）、実行可能な **Mihomo** が必要です。`site/vendor/submorph/` はリポジトリに含まれており、`npm install` や変換コンポーネントのダウンロードは不要です。
+**Python 3.11+**、**Node.js 18+**、実行可能な **Mihomo** が必要です。オープンソースの変換エンジンは `site/vendor/submorph/` に同梱済みで、`npm install` は不要です。
 
 ```bash
 python3 -m pip install -r collector/requirements.txt
 python3 collector/collect.py --mihomo /path/to/mihomo --max-alive 200
 python3 -m unittest discover -s collector/tests -v
+python3 collector/selfcheck.py --site site
 ```
 
-主なオプション：
-
-| オプション | 既定値 | 説明 |
-| --- | --- | --- |
-| `--project-root` | スクリプトの親ディレクトリ | プロジェクトルート。出力は配下の `site/` |
-| `--mihomo` | 環境変数 `MIHOMO_BIN` | Mihomo 実行ファイルのパス |
-| `--timeout-ms` | `4000` | ノードごとの遅延計測タイムアウト |
-| `--workers` | `256` | 並列計測ワーカー数 |
-| `--max-alive` | `200` | 保持する生存ノードの最大数 |
-
-すべてのソースが失敗した場合や生存ノードが 1 つもない場合は、既存の購読とページスナップショットを残して非ゼロで終了し、空のデータで本番を上書きしません。
-
-## プロジェクト構成
-
-```text
-collector/                    収集、正規化、実測、ヘルスチェック、自動探索
-  collect.py                  収集パイプラインと購読生成
-  outputs.py                  22 個の固定成果物生成・共通ポリシー/ルール・実数メタデータ
-  selfcheck.py                生成後セルフチェック（解析・ポリシー/ルール・件数・スナップショット一致）
-  sources_builtin.json        内蔵 GitHub ソース 290 件
-  submorph_client.py          常駐 Node/submorph クライアント
-  version.py                  バージョンの単一情報源
-  discover.py                 GitHub ソース探索
-  discover_web.py             Web / 日次記事ソース探索
-  submorph_bridge.mjs         同梱エンジンを呼ぶ常駐 Node ブリッジ
-  tests/                      オフライン単体テスト
-site/                         静的サイトと生成物
-  assets/                     ページ CSS と 8 つの順次読込 classic JS モジュール（core/overview/nodes/node/ip/status/custom/shell）、index.html の参照には ?v=<スナップショット版> を自動付与
-  vendor/submorph/            同梱オープンソース変換エンジン（MIT、WASM）
-  _headers                    Cloudflare Pages のキャッシュ・セキュリティヘッダー
-android/                      Android WebView クライアント（Gradle + Java）
-.github/workflows/            refresh / discover / android / cloudflare デプロイ
-ops/cloudflare-scheduler/    Cloudflare Worker Cron（30 分ごとの更新、1 日 3 回の探索）
-docs/                         ソース一覧、スクリーンショット、ブランド素材
-CHANGELOG.md                  更新履歴
-```
+主な引数：`--mihomo`（または `MIHOMO_BIN`）、`--timeout-ms 4000`、`--workers 256`、`--max-alive 200`。ソース一覧、構成、オープンソース比較の詳細は下記ドキュメントを参照してください。
 
 ## ドキュメント
 
-- [ソース一覧](docs/SOURCES.md)
-- [更新履歴](CHANGELOG.md)
-- [简体中文](README.md) · [繁體中文](README.zh-TW.md) · [English](README.en.md) · [한국어](README.ko.md) · [Русский](README.ru.md)
+- [更新履歴 CHANGELOG](CHANGELOG.md)
+- [データソース一覧](docs/SOURCES.md)
+- [オープンソース比較・機能マトリクス](docs/REFERENCES-PARITY.md)
+- [自律実行計画](docs/PARITY-MASTER-PLAN.md)
 - [MIT License](LICENSE)
 
 ## 免責事項
 
-- 無料の公開ノードは不安定で、数分で使えなくなることもあります。これは異常ではなく通常の状態です。
-- こうしたノードで機密アカウントにログインしたり、パスワードや認証コードを入力したり、カードを登録したり支払いをしたりしないでください。
-- 本プロジェクトはネットワークツールと自動化の学習目的です。利用地域の法令とネットワークポリシーに従ってください。
-
-## ライセンス
-
-[MIT](LICENSE) © 2026 badhope
+無料の公共ノードは非常に不安定で、数分で使えなくなるのが普通です。敏感なアカウントへのログイン、パスワードや認証コードの入力、カード登録、支払いには使わないでください。本プロジェクトはネットワークツールと自動化の学習を目的としています。お住まいの地域の法令とネットワーク利用ルールを守ってください。
