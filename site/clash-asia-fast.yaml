@@ -1,6 +1,6 @@
 # NodePulse 亚洲高速订阅（亚洲节点且下载测速 ≥ 1.5 MB/s）
-# 生成时间: 2027-01-01T22:48:46+08:00
-# 节点: 2 个，覆盖 1 个地区
+# 生成时间: 2027-01-01T23:51:47+08:00
+# 节点: 4 个，覆盖 3 个地区
 # 策略组: PROXY(手动) / AUTO(自动测速) / 各地区分组
 # 来源: 公开订阅源（GitHub + 非 GitHub 网站/每日文章）；公共节点不要登录敏感账号、不要输入密码/验证码/绑卡。
 mixed-port: 7890
@@ -12,7 +12,13 @@ ipv6: false
 unified-delay: true
 tcp-concurrent: true
 proxies:
-- name: TW-02
+- name: JP-06
+  type: ss
+  server: 136.176.200.9
+  port: 19999
+  cipher: aes-256-gcm
+  password: ZRpgaBeGxtENIXgvhpkZBKz9GnWRS2dYcx9O+a2iwN4=
+- name: TW-04
   server: 160.187.100.109
   port: 443
   type: hysteria2
@@ -20,7 +26,7 @@ proxies:
   skip-cert-verify: true
   up: 50
   down: 100
-- name: TW-01
+- name: TW-03
   server: vpn-tw-002.fastervpn.world
   port: 443
   type: hysteria2
@@ -28,12 +34,26 @@ proxies:
   skip-cert-verify: true
   up: 50
   down: 100
+- down: ''
+  name: KR-02
+  password: 1671a252e2a97dc2bda4e515475931da
+  port: 50160
+  server: 132.226.226.189
+  skip-cert-verify: true
+  sni: 132.226.226.189,kr
+  sub_tag: M003-260806
+  type: hysteria2
+  up: ''
+  udp: true
+  client-fingerprint: chrome
 proxy-groups:
 - name: PROXY
   type: select
   proxies:
   - AUTO
   - "\U0001F1F9\U0001F1FC 台湾"
+  - "\U0001F1EF\U0001F1F5 日本"
+  - "\U0001F1F0\U0001F1F7 韩国"
   - DIRECT
 - name: AUTO
   type: url-test
@@ -42,8 +62,10 @@ proxy-groups:
   timeout: 5000
   tolerance: 80
   proxies:
-  - TW-02
-  - TW-01
+  - JP-06
+  - TW-04
+  - TW-03
+  - KR-02
 - name: "\U0001F1F9\U0001F1FC 台湾"
   type: url-test
   url: https://www.gstatic.com/generate_204
@@ -51,8 +73,24 @@ proxy-groups:
   timeout: 5000
   tolerance: 80
   proxies:
-  - TW-02
-  - TW-01
+  - TW-04
+  - TW-03
+- name: "\U0001F1EF\U0001F1F5 日本"
+  type: url-test
+  url: https://www.gstatic.com/generate_204
+  interval: 300
+  timeout: 5000
+  tolerance: 80
+  proxies:
+  - JP-06
+- name: "\U0001F1F0\U0001F1F7 韩国"
+  type: url-test
+  url: https://www.gstatic.com/generate_204
+  interval: 300
+  timeout: 5000
+  tolerance: 80
+  proxies:
+  - KR-02
 rules:
 - DOMAIN-SUFFIX,cn,DIRECT
 - GEOIP,CN,DIRECT
