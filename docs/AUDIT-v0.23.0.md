@@ -84,3 +84,11 @@ v0.22.0 之后的 `docs/PARITY-MASTER-PLAN.md` 勾选项已全部完成；逐篇
 - 不引入 Web 管理后台、Telegram Bot、原生 VPN/TUN、账户/数据库；
 - 不复制 GPL/AGPL 源码；Android WebView 壳已在收尾轮统一升到 v0.23.0 并随 v0.23.0 Release 重新构建（固定签名不变），Worker 路由未改；
 - `clash-asia-fast.yaml` 当轮为 0 节点是严格「亚洲 + ≥1.5MB/s」口径下的合法结果，生成器仍输出完整配置并通过自检，不降低门槛伪造节点。
+
+## 6. 收尾交付（2027-01-01）
+
+- 六语言 README 重写为「重点 + 品牌 + 动态图 + 实拍截图」：顶部线上实拍 `docs/screenshots/demo.gif`（总览 → 节点 → 体检详情 → 体检页 → 订阅 → IP 自检），9 张 v0.23.0 线上新截图（`overview/nodes/node-detail/check/subscribe/ipcheck/download/mobile/mobile-node.webp`），删除旧 `regions.webp` 与全部旧图。
+- Android 壳统一升至 v0.23.0（`versionCode 2300` / `versionName "0.23.0"`），站点 `ANDROID_SHELL_VERSION` 与安卓端 / FAQ 文案同步；tag `v0.23.0` 触发 Android workflow success，Release `v0.23.0` 为 Latest，APK 18,200 B、固定签名 `bc68c704...30d1`、SHA-256 `10ab0701e7c6d0e5a36d9bc1cacb9daacde7f0cca610fdcf0f0d7861716a75ab`；固定 latest 下载 URL 302 正常。
+- 旧 Releases（v0.4.0 / v0.5.0 / v0.8.0 / v0.11.0 / v0.14.0）与旧 tags 全部删除，GitHub / Gitee / GitCode 三端仅保留 `v0.23.0`。
+- GitHub description 更新为品牌 + 能力概述，topics 20 个（新增 `nodepulse`、`android-client`，保留核心协议 / 客户端关键词）。
+- 最终 refresh run `53061354874` success（40m34s，refresh + cloudflare deploy success，bot `471aa29`），线上快照 `2027-01-01T09:00:11+08:00`：373/373 源（17/17 网页源）、collected 197,937、alive 275、stable 161、avg_purity 68、avg_speed 3686 KB/s、avg_upload 1251 KB/s、ssh22 69、dns 263、revived 80；线上 HTML 0 处 `v0.14.0`，页脚 / 内嵌快照 / 资源版本均 v0.23.0。
