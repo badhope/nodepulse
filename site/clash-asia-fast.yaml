@@ -1,6 +1,6 @@
 # NodePulse 亚洲高速订阅（亚洲节点且下载测速 ≥ 1.5 MB/s）
-# 生成时间: 2027-01-01T07:21:57+08:00
-# 节点: 1 个，覆盖 1 个地区
+# 生成时间: 2027-01-01T08:16:21+08:00
+# 节点: 4 个，覆盖 3 个地区
 # 策略组: PROXY(手动) / AUTO(自动测速) / 各地区分组
 # 来源: 公开订阅源（GitHub + 非 GitHub 网站/每日文章）；公共节点不要登录敏感账号、不要输入密码/验证码/绑卡。
 mixed-port: 7890
@@ -12,8 +12,47 @@ ipv6: false
 unified-delay: true
 tcp-concurrent: true
 proxies:
-- name: TW-03
-  server: vpn-tw-002.fastervpn.world
+- name: JP-01
+  type: vless
+  server: 104.16.244.34
+  port: 2053
+  uuid: 97514cec-cf70-42b1-9743-3f89122adc8e
+  tls: true
+  servername: cffq.pages.dev
+  network: ws
+  ws-opts:
+    path: '%2F%3Fed%3D2560'
+    headers:
+      Host: cffq.pages.dev
+- name: JP-02
+  type: vless
+  server: 172.66.214.90
+  port: 2087
+  uuid: 13a35482-25e7-4939-831f-4fb3b70c493a
+  network: ws
+  tls: true
+  servername: hhh-73a.pages.dev
+  client-fingerprint: chrome
+  ws-opts:
+    path: /%2Fretrieve%2Fcommunity%2Fhelp%2Fproxyip%3DProxyIP.JP.CMLiussss.net%3Fed%3D2560
+    headers:
+      Host: hhh-73a.pages.dev
+- name: SG-01
+  network: ws
+  port: 8080
+  server: 104.21.70.21
+  type: vless
+  udp: true
+  uuid: fc60147e-76b8-4bc5-b691-90b2da79e3d2
+  ws-opts:
+    headers:
+      Host: nautica-cff.kloningstrife002.workers.dev
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; WOW64) AppleWebKit/537.36 (KHTML,
+        like Gecko) Chrome/70.0.3538.102 Safari/537.36
+    path: /138.2.74.219-28616
+  servername: nautica-cff.kloningstrife002.workers.dev
+- name: TW-01
+  server: 160.187.100.109
   port: 443
   type: hysteria2
   password: H7mP2xY9kJ4nQ8wR5tF6vB3z
@@ -26,6 +65,8 @@ proxy-groups:
   proxies:
   - AUTO
   - "\U0001F1F9\U0001F1FC 台湾"
+  - "\U0001F1EF\U0001F1F5 日本"
+  - "\U0001F1F8\U0001F1EC 新加坡"
   - DIRECT
 - name: AUTO
   type: url-test
@@ -34,7 +75,10 @@ proxy-groups:
   timeout: 5000
   tolerance: 80
   proxies:
-  - TW-03
+  - JP-01
+  - JP-02
+  - SG-01
+  - TW-01
 - name: "\U0001F1F9\U0001F1FC 台湾"
   type: url-test
   url: https://www.gstatic.com/generate_204
@@ -42,7 +86,24 @@ proxy-groups:
   timeout: 5000
   tolerance: 80
   proxies:
-  - TW-03
+  - TW-01
+- name: "\U0001F1EF\U0001F1F5 日本"
+  type: url-test
+  url: https://www.gstatic.com/generate_204
+  interval: 300
+  timeout: 5000
+  tolerance: 80
+  proxies:
+  - JP-01
+  - JP-02
+- name: "\U0001F1F8\U0001F1EC 新加坡"
+  type: url-test
+  url: https://www.gstatic.com/generate_204
+  interval: 300
+  timeout: 5000
+  tolerance: 80
+  proxies:
+  - SG-01
 rules:
 - DOMAIN-SUFFIX,cn,DIRECT
 - GEOIP,CN,DIRECT

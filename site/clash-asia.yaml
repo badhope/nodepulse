@@ -1,6 +1,6 @@
 # NodePulse 亚洲订阅（香港 / 台湾 / 日本 / 韩国 / 新加坡 / 澳门）
-# 生成时间: 2027-01-01T07:21:57+08:00
-# 节点: 15 个，覆盖 5 个地区
+# 生成时间: 2027-01-01T08:16:21+08:00
+# 节点: 14 个，覆盖 5 个地区
 # 策略组: PROXY(手动) / AUTO(自动测速) / 各地区分组
 # 来源: 公开订阅源（GitHub + 非 GitHub 网站/每日文章）；公共节点不要登录敏感账号、不要输入密码/验证码/绑卡。
 mixed-port: 7890
@@ -13,38 +13,55 @@ unified-delay: true
 tcp-concurrent: true
 proxies:
 - name: JP-01
-  server: 149.88.103.207
-  type: ss
-  country: "\U0001F1EE\U0001F1F1 IL"
-  port: 19999
-  password: ZRpgaBeGxtENIXgvhpkZBKz9GnWRS2dYcx9O+a2iwN4=
-  cipher: aes-256-gcm
+  type: vless
+  server: 104.16.244.34
+  port: 2053
+  uuid: 97514cec-cf70-42b1-9743-3f89122adc8e
+  tls: true
+  servername: cffq.pages.dev
+  network: ws
+  ws-opts:
+    path: '%2F%3Fed%3D2560'
+    headers:
+      Host: cffq.pages.dev
 - name: JP-02
   type: vless
-  server: 38.207.136.179
-  port: 443
-  uuid: aadf7985-9cc4-456b-b8ec-7cdd7d5f11a6
+  server: 172.66.214.90
+  port: 2087
+  uuid: 13a35482-25e7-4939-831f-4fb3b70c493a
+  network: ws
   tls: true
-  servername: www.apple.com
-  client-fingerprint: safari
-  flow: xtls-rprx-vision
-  network: tcp
-  reality-opts:
-    public-key: qU5Hj4zl68gH-PoXoM8mFW0Ow0HT0xbxsbwgk5aQ0Co
-    short-id: e60808a5876b245d
-  udp: true
-- name: JP-03
+  servername: hhh-73a.pages.dev
+  client-fingerprint: chrome
+  ws-opts:
+    path: /%2Fretrieve%2Fcommunity%2Fhelp%2Fproxyip%3DProxyIP.JP.CMLiussss.net%3Fed%3D2560
+    headers:
+      Host: hhh-73a.pages.dev
+- name: SG-01
+  network: ws
+  port: 8080
+  server: 104.21.70.21
   type: vless
-  server: 177.3.88.104
-  port: 46977
-  uuid: 5ace207a-c6e5-4d76-9341-c0726e628fe1
-  flow: xtls-rprx-vision
+  udp: true
+  uuid: fc60147e-76b8-4bc5-b691-90b2da79e3d2
+  ws-opts:
+    headers:
+      Host: nautica-cff.kloningstrife002.workers.dev
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; WOW64) AppleWebKit/537.36 (KHTML,
+        like Gecko) Chrome/70.0.3538.102 Safari/537.36
+    path: /138.2.74.219-28616
+  servername: nautica-cff.kloningstrife002.workers.dev
+- name: JP-06
+  type: vmess
+  server: 136.176.200.6
+  port: 11371
+  uuid: 5c040f1d-45db-43bd-8d46-e4950e433735
+  alterId: 0
+  cipher: auto
+  udp: true
   tls: true
-  servername: www.amazon.com
-  client-fingerprint: firefox
-  reality-opts:
-    public-key: RWTIBtxJhuppZnWJWtQqYNlAIwHGPJt5m52lLdMLBB0
-    short-id: ''
+  skip-cert-verify: true
+  servername: None
 - name: JP-04
   cipher: aes-256-gcm
   password: ZRpgaBeGxtENIXgvhpkZBKz9GnWRS2dYcx9O+a2iwN4=
@@ -53,6 +70,17 @@ proxies:
   sub_tag: C001-260618
   type: ss
   udp: true
+- name: JP-05
+  server: 136.176.200.17
+  port: 1270
+  udp: true
+  type: vmess
+  uuid: 5c040f1d-45db-43bd-8d46-e4950e433735
+  alterId: 0
+  cipher: auto
+  tls: true
+  servername: xmfhlpy.com
+  skip-cert-verify: false
 - name: JP-07
   server: 136.176.200.7
   port: 52014
@@ -68,37 +96,27 @@ proxies:
     support-x25519mlkem768: true
   client-fingerprint: chrome
   network: tcp
-- name: JP-05
-  server: 136.176.200.17
-  port: 1270
-  udp: true
-  type: vmess
-  uuid: 5c040f1d-45db-43bd-8d46-e4950e433735
-  alterId: 0
-  cipher: auto
+- name: JP-03
+  type: vless
+  server: 177.3.88.104
+  port: 46977
+  uuid: 5ace207a-c6e5-4d76-9341-c0726e628fe1
+  flow: xtls-rprx-vision
   tls: true
-  servername: xmfhlpy.com
-  skip-cert-verify: false
-- name: JP-06
-  type: vmess
-  server: 136.176.200.6
-  port: 11371
-  uuid: 5c040f1d-45db-43bd-8d46-e4950e433735
-  alterId: 0
-  cipher: auto
-  udp: true
-  tls: true
-  skip-cert-verify: true
-  servername: None
-- name: TW-03
-  server: vpn-tw-002.fastervpn.world
+  servername: www.amazon.com
+  client-fingerprint: firefox
+  reality-opts:
+    public-key: RWTIBtxJhuppZnWJWtQqYNlAIwHGPJt5m52lLdMLBB0
+    short-id: ''
+- name: TW-01
+  server: 160.187.100.109
   port: 443
   type: hysteria2
   password: H7mP2xY9kJ4nQ8wR5tF6vB3z
   skip-cert-verify: true
   up: 50
   down: 100
-- name: TW-01
+- name: TW-02
   server: 35.236.181.93
   port: 443
   type: vless
@@ -113,46 +131,20 @@ proxies:
     support-x25519mlkem768: true
   client-fingerprint: chrome
   network: tcp
-- name: TW-02
-  server: ercefigyhlynzpzaax.ffssslsonline.buzz
-  port: 443
-  type: vless
-  uuid: 6fd67056-b936-4e7c-bf43-fc4b69c965d8
-  udp: true
-  tls: true
-  flow: xtls-rprx-vision
-  servername: fastcdn.hoyoverse.com
-  reality-opts:
-    public-key: zgkTzXOw0NXuaQVKrsWDyMf63cnJ8vuXSctDRDWIYxg
-    short-id: 586d97f1697041
-    support-x25519mlkem768: true
-  client-fingerprint: chrome
-  network: tcp
-- name: KR-01
-  type: vless
-  server: 141.164.34.105
-  port: 8443
-  uuid: 652c1a22-1b2a-42f0-8b01-16de5ca99da3
-  udp: true
-  flow: xtls-rprx-vision
-  tls: true
-  servername: adfstat.yandex.ru
-  client-fingerprint: chrome
-  reality-opts:
-    public-key: JUkCK2CiHZ92Em3r49FEwQ8HXflDOnPXYWnrSmDG22s
-    short-id: d4b7e8c1a9f2b3e5
 - name: HK-01
-  type: vless
-  server: 108.165.255.247
-  port: 443
-  uuid: 788e3dcd-678d-4f3b-9d05-21bba808d0a3
-  flow: xtls-rprx-vision
-  tls: true
-  servername: www.microsoft.com
-  client-fingerprint: firefox
-  reality-opts:
-    public-key: mqhLngU5Ca_Hl55BBlHU1QhNtMuac176HZhMpDY1vgA
-    short-id: 4937bba3910cddd1
+  type: vmess
+  server: 103.225.22.54
+  port: 56780
+  skip-cert-verify: true
+  udp: true
+  uuid: 17e42a50-debe-461d-91ea-0fca3b99fb9f
+  cipher: auto
+  alterId: 0
+  network: ws
+  ws-opts:
+    headers:
+      Host: www.bing.com
+    path: /17e42a50-debe-461d-91ea-0fca3b99fb9f-vm
 - port: 443
   server: fan.240104.xyz
   skip-cert-verify: true
@@ -174,21 +166,22 @@ proxies:
       asn: AS10753
     is_residential: false
   client-fingerprint: chrome
-- name: SG-01
+- name: KR-01
   type: vless
-  server: 82.110.49.7
-  port: 52014
+  server: 141.164.34.105
+  port: 8443
   uuid: 652c1a22-1b2a-42f0-8b01-16de5ca99da3
+  udp: true
   flow: xtls-rprx-vision
   tls: true
-  servername: cloudflare.com
-  client-fingerprint: firefox
+  servername: adfstat.yandex.ru
+  client-fingerprint: chrome
   reality-opts:
     public-key: JUkCK2CiHZ92Em3r49FEwQ8HXflDOnPXYWnrSmDG22s
     short-id: d4b7e8c1a9f2b3e5
 - name: SG-02
   type: vmess
-  server: 155.117.215.15
+  server: 82.110.49.15
   port: 11371
   uuid: 5c040f1d-45db-43bd-8d46-e4950e433735
   alterId: 0
@@ -196,7 +189,7 @@ proxies:
   udp: true
   tls: true
   skip-cert-verify: true
-  servername: xmfhlpy.com
+  servername: ''
 proxy-groups:
 - name: PROXY
   type: select
@@ -217,18 +210,17 @@ proxy-groups:
   proxies:
   - JP-01
   - JP-02
-  - JP-03
-  - JP-04
-  - JP-07
-  - JP-05
+  - SG-01
   - JP-06
-  - TW-03
+  - JP-04
+  - JP-05
+  - JP-07
+  - JP-03
   - TW-01
   - TW-02
-  - KR-01
   - HK-01
   - HK-02
-  - SG-01
+  - KR-01
   - SG-02
 - name: "\U0001F1ED\U0001F1F0 香港"
   type: url-test
@@ -246,7 +238,6 @@ proxy-groups:
   timeout: 5000
   tolerance: 80
   proxies:
-  - TW-03
   - TW-01
   - TW-02
 - name: "\U0001F1EF\U0001F1F5 日本"
@@ -258,11 +249,11 @@ proxy-groups:
   proxies:
   - JP-01
   - JP-02
-  - JP-03
-  - JP-04
-  - JP-07
-  - JP-05
   - JP-06
+  - JP-04
+  - JP-05
+  - JP-07
+  - JP-03
 - name: "\U0001F1F8\U0001F1EC 新加坡"
   type: url-test
   url: https://www.gstatic.com/generate_204
