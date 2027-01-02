@@ -1,6 +1,6 @@
 # NodePulse 亚洲高速订阅（亚洲节点且下载测速 ≥ 1.5 MB/s）
-# 生成时间: 2027-01-02T16:47:40+08:00
-# 节点: 3 个，覆盖 2 个地区
+# 生成时间: 2027-01-02T17:47:08+08:00
+# 节点: 1 个，覆盖 1 个地区
 # 策略组: PROXY(手动) / AUTO(自动测速) / 各地区分组
 # 来源: 公开订阅源（GitHub + 非 GitHub 网站/每日文章）；公共节点不要登录敏感账号、不要输入密码/验证码/绑卡。
 mixed-port: 7890
@@ -13,41 +13,23 @@ unified-delay: true
 tcp-concurrent: true
 proxies:
 - name: JP-01
-  type: http
-  server: brd.superproxy.io
-  port: 44445
-  username: brd-customer-hl_5922b011-zone-isp_proxy1-ip-188.221.254.254
-  password: ej99iry3hdgo
-  tls: true
-- name: JP-02
+  type: vless
   server: 129.153.71.28
   port: 28863
-  udp: true
-  type: vless
-  uuid: 4f1f5604-a256-4432-a477-52c3dce7dded
-  tls: true
-  servername: wkytah9k8oggj60.qzfi0skkopy875xhtc0l9pwds.workers.dev
-  skip-cert-verify: false
-  client-fingerprint: chrome
+  uuid: 0e296d67-6b7b-4f0e-9f84-fd5a42ecc99e
   network: ws
+  tls: true
+  servername: o-85ley6knn8ut.6nvkygqh144t7xtdyvh0y3o4gzo3ujhnk8n.workers.dev
+  client-fingerprint: chrome
   ws-opts:
     path: /@Marisa_kristi
     headers:
-      Host: wkytah9k8oggj60.qzfi0skkopy875xhtc0l9pwds.workers.dev
-- name: TW-02
-  server: vpn-tw-002.fastervpn.world
-  port: 443
-  type: hysteria2
-  password: H7mP2xY9kJ4nQ8wR5tF6vB3z
-  skip-cert-verify: true
-  up: 50
-  down: 100
+      Host: o-85ley6knn8ut.6nvkygqh144t7xtdyvh0y3o4gzo3ujhnk8n.workers.dev
 proxy-groups:
 - name: PROXY
   type: select
   proxies:
   - AUTO
-  - "\U0001F1F9\U0001F1FC 台湾"
   - "\U0001F1EF\U0001F1F5 日本"
   - DIRECT
 - name: AUTO
@@ -58,16 +40,6 @@ proxy-groups:
   tolerance: 80
   proxies:
   - JP-01
-  - JP-02
-  - TW-02
-- name: "\U0001F1F9\U0001F1FC 台湾"
-  type: url-test
-  url: https://www.gstatic.com/generate_204
-  interval: 300
-  timeout: 5000
-  tolerance: 80
-  proxies:
-  - TW-02
 - name: "\U0001F1EF\U0001F1F5 日本"
   type: url-test
   url: https://www.gstatic.com/generate_204
@@ -76,7 +48,6 @@ proxy-groups:
   tolerance: 80
   proxies:
   - JP-01
-  - JP-02
 rules:
 - DOMAIN-SUFFIX,cn,DIRECT
 - GEOIP,CN,DIRECT
